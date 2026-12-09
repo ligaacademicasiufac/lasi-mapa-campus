@@ -4,5 +4,5 @@ beautifulsoup4>=4.12
 lxml>=5.0
 pypdf>=4.0
 segno>=1.6
-waitress>=3.0
+waitress>=3.0.2
 pytest>=8.0
