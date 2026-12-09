@@ -1,6 +1,6 @@
 # Mapa do Campus (MVP 3.7 da LASI/UFAC). Construir a partir da pasta do MVP:
 #   docker build -f deploy/Dockerfile -t mapa-campus .
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     AMBIENTE=producao HOST=0.0.0.0 PORT=5037 TRUST_PROXY=1 DATA_DIR=/app/data
