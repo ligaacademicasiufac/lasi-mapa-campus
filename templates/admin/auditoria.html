@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block titulo %}Auditoria{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta" id="tour-auditoria">
+  <h1>Auditoria</h1>
+  <p class="lead">Quem fez o quê e quando. IP truncado; cada registro fica 1 ano.</p>
+</section>
+<form method="get" class="card form-grid" aria-label="Filtros da auditoria">
+  <div class="field"><label for="categoria">Categoria</label>
+    <select id="categoria" name="categoria" class="select"><option value="">Todas</option>{% for k, nome in categorias.items() %}<option value="{{ k }}"{% if f.categoria == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="usuario">Quem</label>
+    <select id="usuario" name="usuario" class="select"><option value="">Todos</option>{% for u in usuarios %}<option value="{{ u }}"{% if f.usuario == u %} selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="texto">Texto</label><input id="texto" name="texto" class="input" value="{{ f.texto }}" maxlength="100"></div>
+  <div class="field"><label for="de">De</label><input id="de" name="de" type="date" class="input" value="{{ f.de }}"></div>
+  <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="date" class="input" value="{{ f.ate }}"></div>
+  <div class="full row"><button class="btn btn-primary" type="submit">{{ icone('search') }}Filtrar</button>
+    <a class="btn btn-secondary" href="{{ url_for('admin.auditoria_csv', **f) }}">{{ icone('download') }}Baixar CSV</a></div>
+</form>
+<section class="card mt-24">
+  <h2 class="sr-only">Registros</h2>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de auditoria">
+    <table class="table" data-tabela data-filtro="Filtrar nesta página do registro"{% if not todas %} data-limite="10"{% endif %}>
+      <thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">Categoria</th><th scope="col">Ação</th><th scope="col">Detalhe</th><th scope="col">IP</th></tr></thead>
+      <tbody>
+      {% for r in linhas %}
+      <tr{% if not todas and loop.index > 10 %} hidden{% endif %}><td class="nowrap small">{{ r.quando | data_br(true) }}</td><td class="small">{{ r.usuario }}</td><td class="small">{{ categorias.get(r.categoria, r.categoria) }}</td>
+        <th scope="row">{{ r.acao }}</th><td class="small">{{ r.detalhe }}</td><td class="small mono">{{ r.ip }}</td></tr>
+      {% else %}
+      <tr><td colspan="6">Nenhum registro com esses filtros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not todas and linhas | length > 10 %}{{ m.mostrar_todas(linhas | length) }}{% endif %}
+  <p class="small muted mt-8">Até 300 registros, do mais novo para o mais antigo.</p>
+</section>
+{% endblock %}

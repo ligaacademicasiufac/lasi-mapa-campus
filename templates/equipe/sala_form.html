@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{% if nova %}Novo espaço{% else %}{{ s.titulo }}{% endif %}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('equipe.salas') }}">Salas</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{% if nova %}Novo espaço{% else %}{{ s.nome }}{% endif %}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">{% if nova %}Cadastro pela equipe{% elif s.origem == 'nurca' %}Sala da distribuição do NURCA{% elif s.origem == 'coordenacao' %}Coordenação (página do curso){% else %}Espaço criado pela equipe{% endif %}</p>
+  <h1 class="title-long">{% if nova %}Novo espaço{% else %}{{ s.titulo }}{% endif %}</h1>
+  {% if not nova %}
+  <div class="row">
+    {% if s.publica %}<a class="btn btn-secondary btn-sm" href="{{ url_for('publico.sala', chave=s.chave) }}">{{ icone('eye') }}Ver página pública</a>{% endif %}
+    {% if qr_atual %}<span class="badge badge-info">QR {{ qr_atual.codigo }}: {{ STATUS_QR[qr_atual.status] }}</span>{% endif %}
+    <span class="badge {{ 'badge-ok' if not s.faltando else 'badge-warn' }}">Cadastro {{ s.preenchimento | pct }}</span>
+  </div>
+  {% endif %}
+</section>
+
+{% if not nova %}
+<div class="duas-colunas mb-24">
+  <section class="card card-soft" aria-labelledby="t-fonte">
+    <h2 id="t-fonte">O que a fonte diz</h2>
+    <dl class="kv mt-16">
+      <dt>Fonte</dt><dd>{{ s.fonte }}{% if s.fonte_url %} · <a href="{{ s.fonte_url }}" rel="noopener">abrir</a>{% endif %}</dd>
+      {% if s.bloco_nome %}<dt>Bloco na fonte</dt><dd>{{ s.bloco_nome }}</dd>{% endif %}
+      {% if s.local_texto %}<dt>Descrição</dt><dd>{{ s.local_texto }}</dd>{% endif %}
+      <dt>Prédio no mapa</dt><dd>{% if s.local %}{{ s.local.nome }}{% else %}não localizado{% endif %}<br><span class="small muted">{{ s.local_como }}</span></dd>
+      {% if s.uso %}<dt>Uso (NURCA)</dt><dd>{% for u in s.uso %}{{ u.turno }} {{ u.horario }}: {{ u.curso }} {{ u.periodo }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>{% endif %}
+      {% for obs in s.observacoes_fonte %}<dt>Observação</dt><dd>{{ obs }}</dd>{% endfor %}
+    </dl>
+    {% if s.origem == 'nurca' %}<p class="small mt-16">Para ligar todas as salas deste bloco de uma vez a um prédio do mapa, use a tela <a href="{{ url_for('equipe.blocos') }}#bloco-{{ s.bloco_nurca }}">Blocos</a>.</p>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="t-falta">
+    <h2 id="t-falta">Campos que faltam</h2>
+    {% if s.faltando %}
+    <ul class="chips mt-16">{% for c in s.faltando %}<li class="badge badge-warn">{{ CAMPOS[c] }}</li>{% endfor %}</ul>
+    <p class="small muted mt-16">Campos obrigatórios do dicionário de dados (doc 10). Capacidade só conta para sala de aula, laboratório e auditório. A acessibilidade só fica completa quando todos os itens forem respondidos.</p>
+    {% else %}<p class="mt-16">{{ icone('circle-check') }} Cadastro completo.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+
+<form method="post" class="card stack form-sala" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+  <h2>Cadastro</h2>
+  <div class="form-grid">
+    <div class="field">
+      <label for="nome">Nome <span class="req" aria-hidden="true">*</span></label>
+      <input id="nome" name="nome" class="input" maxlength="120" value="{{ valores.nome or '' }}" required{{ m.invalido(erros, 'nome') }}>
+      {{ m.campo_erro(erros, 'nome') }}
+    </div>
+    <div class="field">
+      <label for="codigo">Código da porta</label>
+      <input id="codigo" name="codigo" class="input" maxlength="30" value="{{ valores.codigo or '' }}"{{ m.invalido(erros, 'codigo', 'codigo-dica') }}>
+      <span class="hint" id="codigo-dica">Como está na placa ou no cadastro da PREFCAM. Deixe em branco se não souber.</span>
+      {{ m.campo_erro(erros, 'codigo') }}
+    </div>
+    <div class="field">
+      <label for="tipo">Tipo</label>
+      <select id="tipo" name="tipo" class="select"{{ m.invalido(erros, 'tipo') }}>
+        {% for k, t in TIPOS.items() %}<option value="{{ k }}"{% if valores.tipo == k %} selected{% endif %}>{{ t.nome }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="andar">Andar</label>
+      <select id="andar" name="andar" class="select">
+        <option value="">Não informado</option>
+        {% for a in range(0, 5) %}<option value="{{ a }}"{% if valores.andar is not none and valores.andar|string == a|string %} selected{% endif %}>{{ andar_nome(a) }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field full">
+      <label for="local_chave">Prédio no mapa{% if nova %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+      <select id="local_chave" name="local_chave" class="select"{{ m.invalido(erros, 'local_chave', 'local-dica') }}>
+        <option value="">{% if nova %}Escolha{% else %}Seguir a ligação do bloco ({{ s.local.nome if s.local else 'sem prédio' }}){% endif %}</option>
+        {% for l in locais %}<option value="{{ l.chave }}"{% if valores.local_chave == l.chave %} selected{% endif %}>{{ rotulo_local(l) }}</option>{% endfor %}
+      </select>
+      <span class="hint" id="local-dica">Escolha só depois de conferir no local. Prédios sem nome aparecem no fim da lista com o número do OSM.</span>
+      {{ m.campo_erro(erros, 'local_chave') }}
+    </div>
+    {% if nova or s.origem == 'equipe' %}
+    <div class="field full">
+      <label for="bloco_texto">Nome do bloco como as pessoas conhecem</label>
+      <input id="bloco_texto" name="bloco_texto" class="input" maxlength="120" value="{{ valores.bloco_texto or '' }}">
+    </div>
+    {% endif %}
+    <div class="field">
+      <label for="capacidade">Capacidade (lugares sentados)</label>
+      <input id="capacidade" name="capacidade" class="input" inputmode="numeric" value="{{ valores.capacidade or '' }}"{{ m.invalido(erros, 'capacidade') }}>
+      {{ m.campo_erro(erros, 'capacidade') }}
+    </div>
+    <div class="field">
+      <label for="area_m2">Área (m²)</label>
+      <input id="area_m2" name="area_m2" class="input" inputmode="decimal" value="{{ valores.area_m2 or '' }}"{{ m.invalido(erros, 'area_m2', 'area-dica') }}>
+      <span class="hint" id="area-dica">Da planta da PREFCAM, quando houver.</span>
+      {{ m.campo_erro(erros, 'area_m2') }}
+    </div>
+  </div>
+
+  <fieldset class="mt-16">
+    <legend class="label">Recursos</legend>
+    <label class="check mt-8"><input type="checkbox" name="recursos_levantados" value="1"{% if valores.recursos is not none %} checked{% endif %}>
+      <span>Conferi os recursos no local (marque também quando a sala não tem nenhum)</span></label>
+    <div class="chips mt-8">
+      {% for k, nome in RECURSOS.items() %}
+      <label class="check check-chip"><input type="checkbox" name="recurso_{{ k }}" value="1"{% if valores.recursos and k in valores.recursos %} checked{% endif %}><span>{{ nome }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-16">
+    <legend class="label">Acessibilidade (rascunho do dicionário, a aprovar pela PREFCAM)</legend>
+    <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Tabela de acessibilidade da sala">
+      <table class="table tabela-acess">
+        <thead><tr><th scope="col">Item</th><th scope="col">Sim</th><th scope="col">Não</th><th scope="col">Não levantado</th></tr></thead>
+        <tbody>
+        {% for k, nome in ACESSIBILIDADE_SALA.items() %}
+        {% set v = (valores.acessibilidade or {}).get(k) %}
+        <tr><th scope="row">{{ nome }}{% if k == 'elevador' %} <span class="small muted">(só conta acima do térreo)</span>{% endif %}</th>
+          <td><input type="radio" name="acess_{{ k }}" value="sim" aria-label="{{ nome }}: sim"{% if v is sameas true %} checked{% endif %}></td>
+          <td><input type="radio" name="acess_{{ k }}" value="nao" aria-label="{{ nome }}: não"{% if v is sameas false %} checked{% endif %}></td>
+          <td><input type="radio" name="acess_{{ k }}" value="" aria-label="{{ nome }}: não levantado"{% if v is none %} checked{% endif %}></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+
+  <div class="form-grid mt-16">
+    <div class="field">
+      <label for="setor_responsavel">Setor responsável</label>
+      <input id="setor_responsavel" name="setor_responsavel" class="input" maxlength="120" value="{{ valores.setor_responsavel or '' }}">
+    </div>
+    <div class="field">
+      <label for="horario_funcionamento">Horário de funcionamento</label>
+      <input id="horario_funcionamento" name="horario_funcionamento" class="input" maxlength="120" value="{{ valores.horario_funcionamento or '' }}">
+    </div>
+    <div class="field">
+      <label for="ultima_verificacao">Data da conferência no local</label>
+      <input id="ultima_verificacao" name="ultima_verificacao" class="input" type="date" max="{{ agora().date().isoformat() }}" value="{{ valores.ultima_verificacao or '' }}"{{ m.invalido(erros, 'ultima_verificacao') }}>
+      {{ m.campo_erro(erros, 'ultima_verificacao') }}
+    </div>
+    <div class="field">
+      <label for="fonte">Como a equipe conferiu{% if nova %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+      <input id="fonte" name="fonte" class="input" maxlength="200" value="{{ valores.fonte or '' }}" placeholder="Ex.: visita ao local; planta da PREFCAM"{{ m.invalido(erros, 'fonte') }}>
+      {{ m.campo_erro(erros, 'fonte') }}
+    </div>
+    <div class="field">
+      <label for="visibilidade">Visibilidade</label>
+      <select id="visibilidade" name="visibilidade" class="select" aria-describedby="vis-dica">
+        <option value="publica"{% if valores.visibilidade != 'restrita' %} selected{% endif %}>Pública</option>
+        <option value="restrita"{% if valores.visibilidade == 'restrita' %} selected{% endif %}>Restrita (fora do mapa e dos arquivos abertos)</option>
+      </select>
+      <span class="hint" id="vis-dica">Salas técnicas, depósitos e rotas de segurança ficam restritos (lista de exclusões do doc 10).</span>
+    </div>
+    <div class="field full">
+      <label for="observacoes">Observações da equipe</label>
+      <textarea id="observacoes" name="observacoes" class="textarea" maxlength="1000">{{ valores.observacoes or '' }}</textarea>
+    </div>
+  </div>
+  <div class="row"><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar</button></div>
+</form>
+
+{% if not nova %}
+<form method="post" action="{{ url_for('equipe.sala_ocultar', chave=s.chave) }}" class="card card-soft mt-24 stack" data-confirmar="{{ 'Tirar este espaço do mapa público?' if not s.oculta else '' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Tirar do mapa</h2>
+  {% if s.oculta %}
+  <p class="small">Este espaço está fora do mapa público.</p>
+  <input type="hidden" name="acao" value="restaurar">
+  <div><button class="btn btn-secondary" type="submit">{{ icone('eye') }}Voltar para o mapa</button></div>
+  {% else %}
+  <p class="small">Use quando a sala não existe mais ou foi cadastrada por engano. O registro fica guardado e pode voltar.</p>
+  <input type="hidden" name="acao" value="ocultar">
+  {% if s.origem == 'equipe' %}<label class="check"><input type="checkbox" name="apagar" value="1"><span>Apagar de vez (só para espaços criados pela equipe)</span></label>{% endif %}
+  <div><button class="btn btn-danger" type="submit">{{ icone('eye-off') }}Tirar do mapa</button></div>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

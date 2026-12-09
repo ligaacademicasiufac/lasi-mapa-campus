@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ s.nome }} · campo{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('levantamento.inicio') }}">Campo</a> {{ icone('chevron-right', 'i i-sm') }}
+  {% if grupo_chave %}<a href="{{ url_for('levantamento.bloco', chave=grupo_chave) }}">{{ s.bloco_nome or (s.local.nome if s.local else '') }}</a> {{ icone('chevron-right', 'i i-sm') }}{% endif %}
+  <span aria-current="page">{{ s.nome }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ s.titulo }}</h1>
+  <p class="lead">{% if s.local %}{{ s.local.nome }}{% else %}prédio ainda não localizado{% endif %} · {{ andar_nome(s.andar) }}</p>
+  {% if s.faltando %}<p class="small">Falta: {% for c in s.faltando %}<span class="badge badge-warn">{{ CAMPOS[c] }}</span> {% endfor %}</p>{% endif %}
+</section>
+{% if pode('editar') %}
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erros.values() | join(' ') }}</p></div>{% endif %}
+  <div class="field"><label for="codigo">Código na placa da porta</label>
+    <input id="codigo" name="codigo" class="input input-lg" maxlength="30" value="{{ s.codigo }}" autocapitalize="characters"{{ m.invalido(erros, 'codigo') }}></div>
+  <div class="field"><label for="andar">Andar</label>
+    <select id="andar" name="andar" class="select input-lg">{% for a in range(0, 5) %}<option value="{{ a }}"{% if s.andar is not none and s.andar == a %} selected{% endif %}>{{ andar_nome(a) }}</option>{% endfor %}</select></div>
+  {% if TIPOS.get(s.tipo, {}).get('capacidade') %}
+  <div class="field"><label for="capacidade">Lugares sentados (conte as cadeiras)</label>
+    <input id="capacidade" name="capacidade" class="input input-lg" inputmode="numeric" value="{{ s.capacidade or '' }}"{{ m.invalido(erros, 'capacidade') }}></div>
+  {% endif %}
+  <fieldset class="campo-pergunta"><legend>O que a sala tem? <span class="small muted">(deixe desmarcado o que não tem)</span></legend>
+    <div class="chips">{% for k, nome in RECURSOS.items() %}<label class="check check-chip"><input type="checkbox" name="recurso_{{ k }}" value="1"{% if s.recursos and k in s.recursos %} checked{% endif %}><span>{{ nome }}</span></label>{% endfor %}</div>
+  </fieldset>
+  {% for k, nome in ACESSIBILIDADE_SALA.items() %}
+  {% if k != 'elevador' or (s.andar or 0) > 0 %}
+  {% set v = s.acessibilidade.get(k) %}
+  <fieldset class="campo-pergunta"><legend>{{ nome }}</legend>
+    <div class="segmented">
+      <label><input type="radio" name="acess_{{ k }}" value="sim"{% if v is sameas true %} checked{% endif %}><span>Sim</span></label>
+      <label><input type="radio" name="acess_{{ k }}" value="nao"{% if v is sameas false %} checked{% endif %}><span>Não</span></label>
+      <label><input type="radio" name="acess_{{ k }}" value="nl"{% if v is none %} checked{% endif %}><span>Não sei</span></label>
+    </div></fieldset>
+  {% endif %}
+  {% endfor %}
+  <div class="field"><label for="setor_responsavel">Setor responsável</label>
+    <input id="setor_responsavel" name="setor_responsavel" class="input input-lg" maxlength="120" value="{{ s.setor_responsavel }}" placeholder="Ex.: Coordenação de Matemática"></div>
+  <div class="field"><label for="horario_funcionamento">Horário de funcionamento</label>
+    <input id="horario_funcionamento" name="horario_funcionamento" class="input input-lg" maxlength="120" value="{{ s.horario_funcionamento }}" placeholder="Ex.: seg a sex, 7h30 às 22h30"></div>
+  <fieldset class="campo-pergunta"><legend>Ponto da porta no mapa</legend>
+    <p class="small">Fique em frente à porta e toque no botão. A rota "Como chegar" passa a terminar na porta. A posição é só da porta, não sua.</p>
+    <input type="hidden" name="porta_lon" id="porta_lon" value="">
+    <input type="hidden" name="porta_lat" id="porta_lat" value="">
+    <button type="button" class="btn btn-secondary btn-block so-js" data-gps-porta hidden>{{ icone('locate-fixed') }}Usar a posição do celular aqui</button>
+    <p class="small" data-gps-porta-estado aria-live="polite">{% if porta and porta.porta_lon is not none %}Ponto salvo: {{ '%.5f' | format(porta.porta_lat) }}, {{ '%.5f' | format(porta.porta_lon) }}.{% else %}Ainda sem ponto da porta.{% endif %}</p>
+  </fieldset>
+  <div class="field"><label for="observacoes">Observação (opcional)</label><textarea id="observacoes" name="observacoes" class="textarea" maxlength="1000" placeholder="Ex.: degrau de 15 cm na entrada do bloco"></textarea></div>
+  <p class="tiny muted">Não escreva nomes de pessoas. A data de hoje e a sua conta ficam registradas como conferência.</p>
+  <div class="barra-salvar">
+    {% if proxima %}<button class="btn btn-primary btn-block" type="submit" name="seguir" value="1">{{ icone('check') }}Salvar e ir para a próxima sala</button>{% endif %}
+    <button class="btn {{ 'btn-secondary' if proxima else 'btn-primary' }} btn-block" type="submit" name="seguir" value="0">{{ icone('check') }}Salvar</button>
+  </div>
+</form>
+{% else %}
+<p class="small">Sua conta é só de leitura.</p>
+{% endif %}
+{% endblock %}

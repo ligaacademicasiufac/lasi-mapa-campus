@@ -1,0 +1,116 @@
+{# Peças repetidas nas telas. #}
+
+{# Cabeçalho da página: assunto, título, no máximo uma linha de descrição e (com {% call %}) as ações principais. #}
+{% macro cabeca(sobre, titulo, linha='', classe='', ident='') -%}
+<section class="page-head page-head-compacta {{ classe }}"{% if ident %} id="{{ ident }}"{% endif %}>
+  {% if sobre %}<p class="eyebrow">{{ sobre }}</p>{% endif %}
+  <h1{% if titulo | length > 28 %} class="title-long"{% endif %}>{{ titulo }}</h1>
+  {% if linha %}<p class="lead">{{ linha }}</p>{% endif %}
+  {% if caller %}<div class="row acoes">{{ caller() }}</div>{% endif %}
+</section>
+{%- endmacro %}
+
+{# Listas longas (rodada 5, BRIEF_SIMPLES A.3): os 10 primeiros e este link, que funciona sem JavaScript (?todas=1,
+   mantendo o resto da consulta). #}
+{% macro mostrar_todas(total, rotulo='Mostrar todas', ancora='') -%}
+{%- set p = request.args.to_dict() -%}{%- set _ = p.update(request.view_args or {}) -%}{%- set _ = p.update({'todas': '1'}) -%}
+<p><a class="mostrar-todas" href="{{ url_for(request.endpoint, **p) }}{{ ('#' ~ ancora) if ancora else '' }}">{{ icone('list') }}{{ rotulo }} ({{ total }})</a></p>
+{%- endmacro %}
+{# Explicação longa fora da vista: abre quando a pessoa quer. #}
+{% macro como_funciona(titulo='Como funciona', classe='') -%}
+<details class="como-funciona {{ classe }}">
+  <summary>{{ icone('circle-help') }}<span>{{ titulo }}</span></summary>
+  <div class="como-funciona-corpo">{{ caller() }}</div>
+</details>
+{%- endmacro %}
+
+{# Estado vazio com um próximo passo. #}
+{% macro vazio(ic, titulo, texto='', url='', rotulo='') -%}
+<div class="empty">{{ icone(ic) }}<h3>{{ titulo }}</h3>{% if texto %}<p class="small">{{ texto }}</p>{% endif %}
+  {% if url %}<a class="btn btn-secondary btn-sm" href="{{ url }}">{{ rotulo }}</a>{% endif %}</div>
+{%- endmacro %}
+
+{# Situação sempre com texto (nunca só cor). tipo: ok, warn, danger, info ou vazio. #}
+{% macro selo(texto, tipo='', ic='') -%}
+<span class="badge{% if tipo %} badge-{{ tipo }}{% endif %}">{% if ic %}{{ icone(ic) }}{% endif %}{{ texto }}</span>
+{%- endmacro %}
+
+{% macro estado(valor) -%}
+{%- if valor is sameas true -%}<span class="estado is-sim">{{ icone('circle-check', 'i i-sm') }}Sim</span>
+{%- elif valor is sameas false -%}<span class="estado is-nao">{{ icone('circle-x', 'i i-sm') }}Não</span>
+{%- else -%}<span class="estado is-nl">{{ icone('circle-help', 'i i-sm') }}Não levantado</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro campo_erro(erros, nome) -%}
+{%- if erros and erros.get(nome) %}<span class="error-text" id="{{ nome }}-erro">{{ erros[nome] }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro invalido(erros, nome, dica='') -%}
+{%- if erros and erros.get(nome) %} aria-invalid="true" aria-describedby="{{ nome }}-erro{% if dica %} {{ dica }}{% endif %}"{% elif dica %} aria-describedby="{{ dica }}"{% endif -%}
+{%- endmacro %}
+
+{% macro mapa_mini(local, rotulo, porta=none) -%}
+<div class="mapbox mapbox-mini">
+  <div class="mapa mapa-mini" data-mapa="mini" data-api="{{ url_for('publico.api_mapa') }}" data-tiles="{{ tiles }}"
+       data-destaque="{{ local.chave }}"{% if porta %} data-porta="{{ porta[0] }},{{ porta[1] }}"{% endif %} role="region" aria-label="{{ rotulo }}"></div>
+  <p class="notice notice-warn mapa-offline" role="status" hidden>{{ icone('wifi-off') }}<span>Sem conexão com o fundo do mapa. Os prédios e as vias vêm do extrato salvo neste site.</span></p>
+</div>
+{%- endmacro %}
+
+{% macro aviso_form(alvo, tipos, pelo_qr=false) -%}
+{% set af = session.pop('aviso_form', None) %}
+{% set erros = af.erros if af else {} %}
+{# passada de interface: o formulário fica recolhido até a pessoa abrir; com erro de envio ele já vem aberto #}
+<details class="card aviso-form dobra" id="informar-erro"{% if erros %} open{% endif %}>
+  <summary><span class="dobra-titulo" id="titulo-aviso">{{ icone('message-square-warning') }}Informar erro</span>
+    <span class="small muted">Em até {{ DIAS_K7 }} dias alguém confere</span></summary>
+  <p class="small mt-8">Viu algo diferente no local? Conte para a equipe do mapa.</p>
+  {% if erros.get('geral') %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erros.geral }}</p></div>{% endif %}
+  {% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+  <form method="post" action="{{ url_for('publico.avisar') }}" class="stack mt-16" novalidate data-validar>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="alvo" value="{{ alvo }}">
+    <input type="hidden" name="pelo_qr" value="{{ '1' if pelo_qr else '0' }}">
+    <div class="isca" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+    <div class="field">
+      <label for="aviso-tipo">O que está diferente? <span class="req" aria-hidden="true">*</span></label>
+      <select id="aviso-tipo" name="tipo" class="select" required{{ invalido(erros, 'tipo') }}>
+        <option value="">Escolha</option>
+        {% for k, nome in tipos.items() %}<option value="{{ k }}"{% if af and af.tipo == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+      {{ campo_erro(erros, 'tipo') }}
+    </div>
+    <div class="field">
+      <label for="aviso-desc">O que você viu <span class="req" aria-hidden="true">*</span></label>
+      <textarea id="aviso-desc" name="descricao" class="textarea" minlength="10" maxlength="600" required{{ invalido(erros, 'descricao', 'aviso-desc-dica') }}
+        placeholder="Ex.: a placa na porta diz Sala 3, não Sala 2.">{{ af.descricao if af else '' }}</textarea>
+      <span class="hint" id="aviso-desc-dica">De 10 a 600 caracteres. Não escreva nomes, matrículas, e-mails ou telefones de ninguém.</span>
+      {{ campo_erro(erros, 'descricao') }}
+    </div>
+    <div class="field">
+      <label for="aviso-contato">Seu e-mail, se quiser resposta</label>
+      <input id="aviso-contato" name="contato" class="input" type="email" autocomplete="email" maxlength="120"
+        value="{{ af.contato if af else '' }}"{{ invalido(erros, 'contato', 'aviso-contato-dica') }}>
+      <span class="hint" id="aviso-contato-dica">Opcional. Só a equipe vê e ele é apagado quando o aviso é encerrado.</span>
+      {{ campo_erro(erros, 'contato') }}
+    </div>
+    <p class="tiny muted">Privacidade (LGPD): guardamos só o texto do aviso, o local e a data. Não guardamos seu IP nem usamos cookies de rastreamento.</p>
+    <div><button class="btn btn-primary" type="submit">{{ icone('send') }}Enviar aviso</button></div>
+  </form>
+</details>
+{%- endmacro %}
+
+{% macro fonte_osm(base) -%}
+{% set f = (base.osm or {}).get('fonte', {}) %}
+OpenStreetMap, extrato de {{ f.get('coletado_em', '') | data_br }} (base do OSM de {{ f.get('base_osm_em', '') | data_br(true) }})
+{%- endmacro %}
+
+{% macro kpi(rotulo, valor, detalhe, meta='', ok=none) -%}
+<div class="kpi">
+  <span class="kpi-num">{{ valor }}</span>
+  <span class="kpi-label">{{ rotulo }}</span>
+  {% if detalhe %}<span class="small">{{ detalhe }}</span>{% endif %}
+  {% if meta %}<span class="small {% if ok is sameas false %}kpi-alerta{% endif %}"><span class="dot {{ 'dot-ok' if ok else ('dot-warn' if ok is sameas false else 'dot-muted') }}"></span> {{ meta }}</span>{% endif %}
+</div>
+{%- endmacro %}

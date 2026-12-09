@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block titulo %}Piloto em tempo real{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Frente F3, Ocupação e IoT</p>
+  <h1>Piloto de ocupação em tempo real</h1>
+  <p class="lead">Um espaço de alto uso, contagens agregadas e nada que identifique pessoas (doc 10, seção 7). Público vê só a faixa.</p>
+</section>
+
+{% if token %}
+<div class="notice notice-warn mb-24" role="alert">{{ icone('key-round') }}<div><p><strong>Token do contador #{{ token.id }}</strong> (aparece só agora):</p>
+  <p class="mono small quebra">{{ token.valor }}</p>
+  <p class="small">Envio: <code>POST {{ api }}</code> com <code>Authorization: Bearer &lt;token&gt;</code> e corpo JSON
+    <code>{"inicio": "2027-10-05T10:00:00-05:00", "fim": "2027-10-05T10:15:00-05:00", "valor": 12}</code> (ou uma lista).</p></div></div>
+{% endif %}
+
+<section class="card" aria-labelledby="t-estado">
+  <div class="row between">
+    <h2 id="t-estado">Situação</h2>
+    {% if estado.estado == 'ativo' %}<span class="badge badge-ok">Piloto ligado desde {{ estado.ativado_em | data_br(true) }}</span>
+    {% elif estado.estado == 'suspenso' %}<span class="badge badge-danger">Coleta suspensa em {{ estado.suspenso_em | data_br(true) }}</span>
+    {% else %}<span class="badge badge-warn">Aguardando aprovações</span>{% endif %}
+  </div>
+  {% if estado.motivo %}<p class="small mt-8">Motivo da suspensão: {{ estado.motivo }}</p>{% endif %}
+  <ul class="checks mt-16">
+    <li><span>RIPD e FAQ aprovados (Procuradoria/encarregado de dados e coordenação)</span>
+      {% if estado.ripd %}<span class="estado is-sim">{{ icone('circle-check', 'i i-sm') }}{{ estado.ripd.data | data_br }}, {{ estado.ripd.referencia }}</span>{% else %}<span class="estado is-nao">{{ icone('circle-x', 'i i-sm') }}falta</span>{% endif %}</li>
+    <li><span>Autorização para instalar o contador (direção do centro, PREFCAM e NTI)</span>
+      {% if estado.instalacao %}<span class="estado is-sim">{{ icone('circle-check', 'i i-sm') }}{{ estado.instalacao.data | data_br }}, {{ estado.instalacao.referencia }}</span>{% else %}<span class="estado is-nao">{{ icone('circle-x', 'i i-sm') }}falta</span>{% endif %}</li>
+    <li><span>FAQ público</span><span class="estado is-sim">{{ icone('circle-check', 'i i-sm') }}<a href="{{ url_for('ocupacao.piloto_publico') }}">publicado</a></span></li>
+  </ul>
+  {% if estado.faltando %}<p class="small texto-aviso mt-8">Para ligar falta: {{ estado.faltando | join('; ') }}. Registre em <a href="{{ url_for('registros.lista', tipo='ripd') }}#aprovacoes">Registros</a>.</p>{% endif %}
+  <div class="row mt-16">
+    {% if estado.estado != 'ativo' and pode('piloto') %}
+    <form method="post" action="{{ url_for('ocupacao_equipe.piloto_estado') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="acao" value="ativar"><button class="btn btn-primary" type="submit"{% if not estado.pode_ativar %} disabled{% endif %}>{{ icone('play') }}Ligar o piloto</button></form>
+    {% endif %}
+  </div>
+  {% if estado.estado == 'ativo' and pode('editar') %}
+  <form method="post" action="{{ url_for('ocupacao_equipe.piloto_estado') }}" class="card card-soft stack mt-16" id="suspender" data-confirmar="Suspender a coleta agora?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="suspender">
+    <h3>{{ icone('pause') }} Suspender a coleta</h3>
+    <p class="small">Passo 1 do plano de resposta a incidente (doc 09, seção 2). Qualquer pessoa da equipe pode suspender. Para retomar é preciso nova aprovação do RIPD.</p>
+    <div class="field"><label for="motivo">Motivo</label><input id="motivo" name="motivo" class="input" maxlength="300" required></div>
+    <label class="check"><input type="checkbox" name="incidente" value="1" checked><span>Registrar como possível incidente de dados (K11) e avisar a equipe por e-mail</span></label>
+    <div><button class="btn btn-danger" type="submit">{{ icone('pause') }}Suspender agora</button></div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card mt-24" aria-labelledby="t-sens">
+  <h2 id="t-sens">{{ icone('radio') }} Contadores</h2>
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de contadores">
+    <table class="table">
+      <thead><tr><th scope="col">Contador</th><th scope="col">Espaço</th><th scope="col">Método</th><th scope="col">Última leitura</th><th scope="col" class="num">K10 (7 dias)</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for x in lista %}
+      <tr><th scope="row">#{{ x.s.id }} {{ x.s.nome }}{% if not x.s.ativo %} <span class="badge">desativado</span>{% endif %}<span class="small muted d-block">{{ x.s.funcionamento }}</span></th>
+        <td class="small">{{ x.sala.titulo if x.sala else x.s.sala_chave }}</td><td class="small">{{ METODOS[x.s.metodo] }}</td>
+        <td class="small">{% if x.ultima %}{{ x.ultima.janela_fim | data_br(true) }} · {{ FAIXAS[x.ultima.faixa] }}{% if ver_contagens %} ({{ x.ultima.valor }}){% endif %}{% else %}aguardando sensor{% endif %}</td>
+        <td class="num">{{ (x.k10.valor | pct) if x.k10 else '-' }}</td>
+        <td>{% if x.s.ativo and pode('piloto') %}<div class="row">
+          <form method="post" action="{{ url_for('ocupacao_equipe.sensor_acao', sid=x.s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="token"><button class="btn btn-ghost btn-sm" type="submit">Novo token</button></form>
+          <form method="post" action="{{ url_for('ocupacao_equipe.sensor_acao', sid=x.s.id) }}" data-confirmar="Desativar este contador?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="desativar"><button class="btn btn-ghost btn-sm" type="submit">Desativar</button></form>
+        </div>{% endif %}</td></tr>
+      {% else %}
+      <tr><td colspan="6">Nenhum contador cadastrado. A página pública mostra "aguardando sensor".</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">K10 = minutos com leitura / minutos de funcionamento (meta 95%). Sem leitura por {{ config.SENSOR_OFFLINE_MIN }} minutos no horário de funcionamento, a rotina "piloto" manda alerta por e-mail (risco R8).</p>
+</section>
+
+{% if pode('piloto') and salas %}
+<div class="duas-colunas mt-24">
+  <form method="post" action="{{ url_for('ocupacao_equipe.sensor_criar') }}" class="card stack" id="novo-sensor" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Cadastrar contador</h2>
+    <div class="field"><label for="s-nome">Nome</label><input id="s-nome" name="nome" class="input" maxlength="80" placeholder="Ex.: Porta principal" required></div>
+    <div class="field"><label for="s-sala">Espaço do piloto</label><select id="s-sala" name="sala_chave" class="select">{% for s in salas %}<option value="{{ s.chave }}">{{ s.titulo }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="s-met">Método</label><select id="s-met" name="metodo" class="select">{% for k, n in METODOS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+    <div class="form-grid">
+      <div class="field"><label for="s-cap">Capacidade de referência</label><input id="s-cap" name="capacidade_ref" class="input" inputmode="numeric" aria-describedby="s-cap-d"><span class="hint" id="s-cap-d">Base das faixas. Vazio: usa a capacidade do cadastro.</span></div>
+      <div class="field"><label for="s-fat">Dispositivos por pessoa (Wi-Fi)</label><input id="s-fat" name="fator" class="input" value="1" inputmode="decimal"></div>
+      <div class="field"><label for="s-jan">Janela (min)</label><input id="s-jan" name="janela_min" class="input" value="15" inputmode="numeric"></div>
+      <div class="field"><label for="s-fun">Funcionamento</label><input id="s-fun" name="funcionamento" class="input" value="seg-sex 07:00-22:30"></div>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icone('plus') }}Cadastrar e gerar token</button></div>
+  </form>
+  <form method="post" action="{{ url_for('ocupacao_equipe.importar_leituras') }}" enctype="multipart/form-data" class="card stack" id="importar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>{{ icone('upload') }} Importar contagens (CSV do NTI)</h2>
+    <p class="small">Para a opção A do doc 10 (Wi-Fi agregado): a exportação do NTI com o número de dispositivos por janela, sem MAC, IP ou login.
+      Colunas: <code>inicio;fim;dispositivos</code> (ou <code>valor</code>). Colunas com identificadores são recusadas.</p>
+    <div class="field"><label for="i-sens">Contador</label><select id="i-sens" name="sensor_id" class="select">{% for x in lista if x.s.ativo %}<option value="{{ x.s.id }}">#{{ x.s.id }} {{ x.s.nome }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="i-arq">Arquivo CSV</label><input id="i-arq" name="arquivo" type="file" accept=".csv,text/csv" class="input"></div>
+    <div><button class="btn btn-secondary" type="submit">{{ icone('upload') }}Importar</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if horas %}
+<section class="card mt-24" aria-labelledby="t-horas">
+  <h2 id="t-horas">Série por hora (últimas 24)</h2>
+  <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Série por hora"><table class="table">
+    <thead><tr><th scope="col">Hora</th><th scope="col">Espaço</th><th scope="col">Faixa</th><th scope="col" class="num">Minutos com dado</th>{% if ver_contagens %}<th scope="col" class="num">Média</th><th scope="col" class="num">Máximo</th>{% endif %}</tr></thead>
+    <tbody>{% for h in horas %}<tr><th scope="row" class="nowrap">{{ h.hora.replace('T', ' ') }}h</th><td class="small">{{ h.sala_chave }}</td><td>{{ FAIXAS[h.faixa] }}</td><td class="num">{{ h.minutos_com_dado }}</td>
+      {% if ver_contagens %}<td class="num">{{ '%.1f' | format(h.media) | replace('.', ',') }}</td><td class="num">{{ h.maximo }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="mt-8"><a class="btn btn-secondary btn-sm" href="{{ url_for('ocupacao_equipe.serie_csv') }}">{{ icone('download') }}Baixar a série por hora (CSV)</a></p>
+</section>
+{% endif %}
+
+{% if incidentes %}
+<section class="card mt-24"><h2>Incidentes registrados</h2>
+  <ul class="list-rows mt-8">{% for i in incidentes %}<li class="small">{{ i.data | data_br }} · {{ i.situacao }} · {{ i.descricao }}</li>{% endfor %}</ul>
+  <p class="small mt-8">Passos do plano de resposta em <a href="{{ url_for('registros.lista') }}#incidentes">Registros</a>.</p></section>
+{% endif %}
+{% endblock %}

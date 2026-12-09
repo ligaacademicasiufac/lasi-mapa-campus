@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block titulo %}Sobre{% endblock %}
+{% block conteudo %}
+{# rodada 5 (08/12/2026, agente Descoberta, BRIEF_SIMPLES A.2): o que é, como funciona em 3 passos, custo e privacidade
+   à vista; o resto no "Saiba mais". #}
+<section class="page-head page-head-compacta" id="tour-sobre">
+  <h1>Mapa do Campus</h1>
+  <p class="lead">Mapa aberto do campus, feito pela LASI.</p>
+</section>
+
+<div class="duas-colunas">
+  <div class="stack">
+    <section class="card" aria-labelledby="t-como">
+      <h2 id="t-como">Como funciona</h2>
+      <ol class="steps mt-16">
+        <li><span class="icon-ring">{{ icone('qr-code') }}</span><div class="step-body"><span class="step-title"><span class="step-num">01</span>Leia o QR da porta</span></div></li>
+        <li><span class="icon-ring">{{ icone('door-open') }}</span><div class="step-body"><span class="step-title"><span class="step-num">02</span>Veja a sala e a turma</span></div></li>
+        <li><span class="icon-ring">{{ icone('route') }}</span><div class="step-body"><span class="step-title"><span class="step-num">03</span>Siga a rota até a porta</span></div></li>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="t-custo">
+      <h2 id="t-custo">Custo e servidor</h2>
+      <ul class="list-rows">
+        <li>{{ icone('circle-check') }} Código aberto (MIT), sem licença paga.</li>
+        <li>{{ icone('circle-check') }} Servidor pequeno (Python e SQLite), cópia diária.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="privacidade">
+      <h2 id="privacidade">Privacidade (LGPD)</h2>
+      <ul class="list-rows">
+        <li><strong>Aviso de erro:</strong> guardamos o texto, o lugar, a data e, se você quiser, um e-mail para resposta. O e-mail é apagado quando o aviso é encerrado e nunca aparece nas páginas públicas.</li>
+        <li><strong>QR codes:</strong> contamos as leituras por dia. Não guardamos IP, aparelho nem quem leu.</li>
+        <li><strong>Localização e câmera:</strong> ficam no celular. A posição vai só no pedido da rota e não fica salva.</li>
+        <li><strong>Cookies:</strong> só um cookie de sessão, para proteger os formulários. Sem propaganda nem rastreamento.</li>
+      </ul>
+    </section>
+
+    <details class="como-funciona">
+      <summary>{{ icone('circle-help') }}<span>Saiba mais</span></summary>
+      <div class="como-funciona-corpo">
+        <h2 id="t-real" class="h-pequeno">O que já está pronto e o que falta</h2>
+        <ul class="list-rows">
+          <li><strong>Prédios e caminhos:</strong> vêm do OpenStreetMap. Muitos prédios ainda não têm nome e quase não há calçadas mapeadas.
+            Onde falta caminho, a rota cruza as áreas abertas entre os prédios e aparece tracejada.</li>
+          <li><strong>Salas:</strong> vêm da distribuição de salas do NURCA e das páginas dos cursos. Capacidade, recursos e acessibilidade só aparecem depois que a equipe confere no local.</li>
+          <li><strong>Ligação bloco e prédio:</strong> o NURCA usa nomes antigos dos blocos. Quando o nome bate com outra fonte, o app liga sozinho e marca "a conferir".</li>
+          <li><strong>Salas técnicas e áreas sensíveis</strong> podem ser marcadas como restritas pela equipe e saem do mapa e dos arquivos abertos.</li>
+        </ul>
+        <h2 id="como-ajudar" class="h-pequeno">Como ajudar</h2>
+        <ul class="list-rows">
+          <li>Achou algo errado? Use "Informar erro" na página do prédio ou da sala.</li>
+          <li>Sabe mapear? Corrija nomes, entradas e calçadas direto no <a href="https://www.openstreetmap.org/relation/9579465" rel="noopener">OpenStreetMap</a>, com a hashtag #MapaUFAC.</li>
+        </ul>
+        <h2 id="t-equipe" class="h-pequeno">Equipe e software</h2>
+        <p class="small">A equipe da LASI confere as salas no local, liga os blocos aos prédios, gera os QR codes e responde os avisos na
+          <a href="{{ url_for('equipe.painel') }}">área da equipe</a>.</p>
+        <p class="small mt-8">Software livre: Flask, SQLite, Leaflet 1.9.4 (BSD-2-Clause), MapLibre, three.js (MIT), segno (QR codes, BSD-3-Clause), ícones Lucide (ISC) e fonte Fredoka (SIL OFL).</p>
+      </div>
+    </details>
+  </div>
+</div>
+{% endblock %}

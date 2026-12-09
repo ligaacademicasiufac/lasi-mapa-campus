@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Importar patrimônio{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Patrimônio</p>
+  <h1>Importar o CSV do sistema de patrimônio</h1>
+  <p class="lead">Exporte a lista de bens no sistema da Ufac e envie aqui. No próximo passo você diz qual coluna é qual e em que sala fica cada localização.</p>
+</section>
+{{ pm.submenu('acervo.patrimonio_importar') }}
+{% if erro %}<div class="notice notice-danger mb-16" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+<div class="duas-colunas">
+  <form method="post" enctype="multipart/form-data" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>{{ icone('upload') }} Arquivo</h2>
+    <div class="field"><label for="arquivo">CSV (até 2,5 MB e 20.000 linhas)</label>
+      <input id="arquivo" name="arquivo" type="file" accept=".csv,text/csv,text/plain" required aria-describedby="arquivo-dica">
+      <span class="hint" id="arquivo-dica">UTF-8 ou Windows-1252, separado por ponto e vírgula, vírgula ou tabulação. O tombamento é a chave: bem que já existe é atualizado.</span></div>
+    <div><button class="btn btn-primary" type="submit">{{ icone('chevron-right') }}Ver as colunas</button></div>
+  </form>
+  <section class="card" aria-labelledby="t-campos">
+    <h2 id="t-campos">{{ icone('list-checks') }} Campos que o app guarda</h2>
+    <ul class="small mt-8">{% for campo, rotulo, obrig, _ in CAMPOS %}<li>{{ rotulo }}{% if obrig %} <strong>(obrigatório)</strong>{% endif %}</li>{% endfor %}</ul>
+    <p class="small mt-8"><a href="{{ url_for('acervo.patrimonio_modelo') }}">{{ icone('download', 'i i-sm') }} Modelo de CSV com estes cabeçalhos</a></p>
+    <p class="small muted mt-8">Esta importação é o ponto de troca para uma integração direta com o sistema de patrimônio da Ufac, quando houver.</p>
+  </section>
+</div>
+{{ pm.aviso_interno() }}
+{% endblock %}

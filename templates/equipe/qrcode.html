@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block titulo %}QR code {{ q.codigo }}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('equipe.qrcodes') }}">QR codes</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ q.codigo }}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">QR code · {{ STATUS_QR[q.status] }}</p>
+  <h1>{{ q.codigo }}</h1>
+  <p class="lead">Abre: {% if destino_existe %}<a href="{{ url_for('publico.sala' if q.alvo_tipo == 'sala' else 'publico.local', chave=q.alvo_chave) }}">{{ nome }}</a>{% else %}{{ nome }}{% endif %}</p>
+  <div class="row">
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('equipe.qrcodes_folha', c=q.codigo) }}">{{ icone('printer') }}Folha para imprimir</a>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('equipe.qrcode_svg', codigo=q.codigo) }}">{{ icone('download') }}Baixar SVG</a>
+    {# pacote C (Acervo) #}<a class="btn btn-secondary btn-sm" href="{{ url_for('acervo.placa', codigo=q.codigo) }}">{{ icone('box') }}Placa 3D com Braille (STL)</a>
+  </div>
+</section>
+
+{% if not destino_existe %}
+<div class="notice notice-danger mb-24" role="alert">{{ icone('triangle-alert') }}<p><strong>O destino deste QR não existe mais</strong>
+  (por exemplo, a sala mudou de nome na distribuição nova do NURCA). Quem ler a plaquinha vê a página "QR code sem destino".
+  Escolha o destino novo abaixo: a plaquinha colada na porta continua a mesma.</p></div>
+{% endif %}
+
+<div class="duas-colunas">
+  <section class="card stack" aria-labelledby="t-qr">
+    <h2 id="t-qr">Endereço impresso</h2>
+    <div class="qr-previa">{{ svg }}</div>
+    <p class="small"><code>{{ url }}</code></p>
+    <p class="small muted">O endereço curto não depende do nome da sala. Se a sala mudar de chave, troque só o destino aqui.</p>
+    <dl class="kv">
+      <dt>Criado em</dt><dd>{{ q.criado_em | data_br }}</dd>
+      <dt>Instalado em</dt><dd>{{ (q.instalado_em | data_br) or 'ainda não instalado' }}</dd>
+      <dt>Leituras</dt><dd>{{ total }} no total</dd>
+    </dl>
+  </section>
+
+  <div class="stack">
+    <form method="post" action="{{ url_for('equipe.qrcode_destino', codigo=q.codigo) }}" class="card stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Mudar o destino</h2>
+      <div class="field">
+        <label for="alvo">Sala ou prédio que o QR abre</label>
+        <select id="alvo" name="alvo" class="select" aria-describedby="alvo-dica">
+          <optgroup label="Salas e espaços">
+            {% for s in salas %}<option value="sala:{{ s.chave }}"{% if q.alvo_tipo == 'sala' and q.alvo_chave == s.chave %} selected{% endif %}>{{ s.titulo }}</option>{% endfor %}
+          </optgroup>
+          <optgroup label="Prédios e lugares">
+            {% for l in locais %}<option value="local:{{ l.chave }}"{% if q.alvo_tipo == 'local' and q.alvo_chave == l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endfor %}
+          </optgroup>
+        </select>
+        <span class="hint" id="alvo-dica">Use quando a sala trocou de nome ou de número, ou quando a plaquinha foi para outra porta.</span>
+      </div>
+      <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar destino</button></div>
+    </form>
+
+    <form method="post" action="{{ url_for('equipe.qrcode_status', codigo=q.codigo) }}" class="card stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="voltar" value="{{ url_for('equipe.qrcode_ver', codigo=q.codigo) }}">
+      <h2>Situação da plaquinha</h2>
+      <div class="field">
+        <label for="status">Situação</label>
+        <select id="status" name="status" class="select">
+          {% for k, nome_st in STATUS_QR.items() %}<option value="{{ k }}"{% if q.status == k %} selected{% endif %}>{{ nome_st }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('check') }}Salvar situação</button></div>
+    </form>
+
+    <section class="card" aria-labelledby="t-leituras">
+      <h2 id="t-leituras">Leituras por dia</h2>
+      {% if leituras %}
+      <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de leituras por dia">
+        <table class="table">
+          <thead><tr><th scope="col">Dia</th><th scope="col" class="num">Leituras</th></tr></thead>
+          <tbody>{% for r in leituras %}<tr><th scope="row">{{ r.dia | data_br }}</th><td class="num">{{ r.leituras }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="tiny muted mt-8">Só a contagem por dia (indicador K6). Não guardamos IP, aparelho nem quem leu.</p>
+      {% else %}
+      <p class="small mt-8">Nenhuma leitura ainda.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

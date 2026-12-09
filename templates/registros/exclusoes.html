@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block titulo %}Lista de exclusões{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Lista de exclusões</h1>
+  <p class="lead">Salas técnicas, depósitos e rotas de segurança ficam fora do mapa público, da busca e dos arquivos abertos (doc 10, seção 8).
+    A lista é validada pela segurança do campus antes de cada publicação.</p>
+</section>
+{% if validacao and not desatualizada %}
+<div class="notice notice-ok mb-24" role="status">{{ icone('shield-check') }}<p>Validada por {{ validacao.quem_aprovou }} em {{ validacao.data | data_br }} ({{ validacao.referencia }}).</p></div>
+{% elif validacao %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('triangle-alert') }}<p>A lista mudou em {{ mudou | data_br(true) }}, depois da última validação ({{ validacao.data | data_br }}). Peça uma nova validação à segurança do campus.</p></div>
+{% else %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('triangle-alert') }}<p>A lista ainda não foi validada pela segurança do campus. Registre a validação em <a href="{{ url_for('registros.lista', tipo='exclusoes') }}#aprovacoes">Registros</a>.</p></div>
+{% endif %}
+<div class="duas-colunas">
+  <section class="card" aria-labelledby="t-salas">
+    <h2 id="t-salas">Salas restritas ({{ restritas | length }})</h2>
+    <ul class="list-rows mt-8">{% for s in restritas %}<li><a href="{{ url_for('equipe.sala_editar', chave=s.chave) }}">{{ s.titulo }}</a></li>{% else %}<li class="small">Nenhuma. Uma sala fica restrita no cadastro dela (Visibilidade).</li>{% endfor %}</ul>
+  </section>
+  <section class="card" aria-labelledby="t-locais">
+    <h2 id="t-locais">Prédios e pontos fora do mapa ({{ ocultos | length }})</h2>
+    <ul class="list-rows mt-8">{% for o in ocultos %}<li><strong>{{ o.local.nome if o.local else o.local_chave }}</strong> <span class="small">{{ o.motivo }} · {{ o.criado_em | data_br }}</span>
+      {% if pode('editar') %}<form method="post" action="{{ url_for('registros.exclusao_mudar') }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="mostrar"><input type="hidden" name="local_chave" value="{{ o.local_chave }}"><button class="btn btn-ghost btn-sm" type="submit">voltar ao mapa</button></form>{% endif %}</li>
+      {% else %}<li class="small">Nenhum.</li>{% endfor %}</ul>
+    {% if pode('editar') %}
+    <form method="post" action="{{ url_for('registros.exclusao_mudar') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="ocultar">
+      <div class="field"><label for="ex-l">Lugar</label><select id="ex-l" name="local_chave" class="select">{% for l in locais %}<option value="{{ l.chave }}">{% if l.sem_nome %}Prédio sem nome (OSM {{ l.osm | join(', ') }}){% else %}{{ l.nome }}{% endif %}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ex-m">Motivo</label><input id="ex-m" name="motivo" class="input" maxlength="200" placeholder="Ex.: sala técnica de rede"></div>
+      <div><button class="btn btn-danger" type="submit">{{ icone('eye-off') }}Tirar do mapa público</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

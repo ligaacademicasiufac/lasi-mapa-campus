@@ -1,0 +1,23 @@
+# O que não entra na imagem (docker build -f deploy/Dockerfile .). Os dados do uso real ficam no volume /app/data.
+.env
+venv/
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+data/.secret_key
+data/backups/
+data/logs/
+data/outbox/
+data/cache/
+data/tiles/
+data/*.tmp
+# arquivos enviados pela equipe (fotos, fundos das plantas, gravações, termos assinados, fotos dos bens, vídeos de pessoa
+# do guia 3D em uploads/holograma) e as fotos das ocorrências
+data/uploads/
+data/plantas_fundo/
+data/acervo/
+data/ocorrencias/
+# banco e pasta do modo demonstração (são refeitos por gerenciar.py demo-preparar)
+data/demonstracao.db*
+data/demonstracao/

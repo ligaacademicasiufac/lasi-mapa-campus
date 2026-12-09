@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}Ocorrências no campus{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp.js') }}" defer></script><script src="{{ url_for('static', filename='js/ocorrencia_mapa.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta oc-cabeca">
+  <h1>Ocorrências no campus</h1>
+  <p class="muted">Viu um problema? Avise em 3 toques.</p>
+  <div class="row">
+    <a class="btn btn-primary btn-lg oc-principal" href="{{ url_for('ocorrencias.nova') }}" id="tour-oc-reportar">{{ icone('flag') }}Reportar um problema</a>
+    {% if relator %}<a class="btn btn-secondary" href="{{ url_for('ocorrencias.minhas') }}">{{ icone('bell') }}Minhas ocorrências{% if ocorrencias_avisos() %} <span class="badge badge-warn">{{ ocorrencias_avisos() }}</span>{% endif %}</a>{% endif %}
+  </div>
+</section>
+
+{{ oc.emergencia(compacta=true) }}
+
+<section class="oc-mapa-secao" aria-labelledby="t-oc-mapa">
+  <h2 id="t-oc-mapa" class="sr-only">Mapa das ocorrências abertas</h2>
+  <div class="oc-mapa" data-oc-mapa data-api="{{ url_for('ocorrencias.api_publica') }}" data-vista="{{ url_for('vista.api_vista') }}"
+       data-worker="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp-worker.js') }}" role="region"
+       aria-label="Mapa das ocorrências abertas: {{ n_pontos }} pontos e {{ n_areas }} áreas de segurança"></div>
+  <p class="small muted">{{ n_pontos }} abertas no mapa. Segurança: só a área ({{ CELULA_M }} m), depois de {{ ATRASO_SEGURANCA_H }} h.
+    <a href="{{ url_for('vista.vista') }}">Ver no mapa 3D</a></p>
+</section>
+
+<section class="stack mt-16" aria-labelledby="t-oc-recentes">
+  <h2 id="t-oc-recentes">{{ icone('flag') }}Abertas agora</h2>
+  {% if recentes %}
+  <ul class="oc-cartoes" role="list">
+    {% for f in recentes %}{% set p = f.properties %}
+    <li class="oc-cartao grp-{{ p.grupo }}">
+      <span class="oc-cartao-icone">{{ icone(p.icone) }}</span>
+      <div class="oc-cartao-corpo">
+        <a class="oc-cartao-titulo" href="{{ p.url }}">{{ p.nome }}</a>
+        <span class="small muted">{{ p.lugar }} · {{ p.idade }}{% if p.confirmacoes %} · {{ p.confirmacoes }} também {{ 'viu' if p.confirmacoes == 1 else 'viram' }}{% endif %}</span>
+      </div>
+      <form method="post" action="{{ url_for('ocorrencias.voto', protocolo=p.protocolo) }}" class="oc-voto">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="volta" value="{{ url_for('ocorrencias.inicio') }}">
+        <button class="btn btn-secondary btn-sm" type="submit" name="tipo" value="confirma">{{ icone('thumbs-up') }}Também vi</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vazio"><p><strong>Nada aberto no mapa agora.</strong> Se viu um problema, você pode ser a primeira pessoa a avisar.</p>
+    <a class="btn btn-primary" href="{{ url_for('ocorrencias.nova') }}">{{ icone('flag') }}Reportar</a></div>
+  {% endif %}
+</section>
+
+<details class="como-funciona mt-16">
+  <summary>{{ icone('info') }}<span>Como funciona e privacidade</span></summary>
+  <div class="stack">
+    <p>Problema de estrutura: confirme o seu e-mail da UFAC uma vez (link de uso único). Segurança: pode ser sem identificação.</p>
+    <p>No mapa público não aparecem texto, foto nem quem reportou. Fotos e texto ficam só com a equipe.</p>
+    <p><a href="{{ url_for('ocorrencias.acompanhar') }}">Acompanhar uma ocorrência sem identificação</a> · <a href="{{ url_for('publico.sobre') }}#privacidade">Privacidade</a></p>
+  </div>
+</details>
+{% endblock %}

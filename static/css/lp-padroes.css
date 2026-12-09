@@ -1,0 +1,260 @@
+﻿/* Trechos de interface LASI (os trechos de interface da LASI), 07/12/2026. Variáveis --lp-* usadas por todos os trechos.
+ *
+ * Copie este bloco para o CSS do MVP e ligue cada variável a um token do próprio MVP. Todo trecho tem um valor
+ * padrão (fallback) igual aos daqui, então ele funciona mesmo se uma variável faltar.
+ *
+ * Nos MVPs que usam static/css/lasi.css, a ligação é esta (cole depois de lasi.css):
+ *
+ *   :root{--lp-cor:var(--purple-ink);--lp-cor-forte:var(--purple-deep);--lp-cor-clara:var(--purple-100);
+ *     --lp-texto:var(--ink);--lp-suave:var(--muted);--lp-fundo:var(--bg);--lp-fundo-pagina:var(--bg-soft);
+ *     --lp-borda:var(--line-2);--lp-ok:var(--ok);--lp-ok-fundo:var(--ok-bg);--lp-aviso:var(--warn);
+ *     --lp-aviso-fundo:var(--warn-bg);--lp-perigo:var(--danger);--lp-foco:var(--purple-ink);
+ *     --lp-raio:var(--radius);--lp-raio-p:var(--radius-sm);--lp-fonte-titulo:var(--font-display)}
+ *
+ * Contraste dos valores padrão (WCAG 2.2 AA; texto precisa de 4,5:1, bordas e marcadores de 3:1):
+ * --lp-cor no branco e branco sobre --lp-cor 6,35:1; branco sobre --lp-cor-forte 8,54:1; --lp-cor sobre
+ * --lp-cor-clara 5,39:1; --lp-texto no branco 17:1; --lp-suave no branco 5,43:1 e sobre --lp-fundo-pagina 5,21:1;
+ * --lp-ok sobre --lp-ok-fundo 4,81:1; --lp-aviso sobre --lp-aviso-fundo 5,46:1; --lp-borda-controle no branco 3,41:1.
+ * Ao ligar a outros tokens, confira de novo esses pares.
+ */
+:root {
+  --lp-cor: #4f51c4;            /* ação principal, links, item atual */
+  --lp-cor-forte: #3d3fa6;      /* hover da ação principal */
+  --lp-cor-clara: #ebebfd;      /* fundo do item atual e realces */
+  --lp-sobre-cor: #ffffff;      /* texto sobre --lp-cor */
+  --lp-texto: #1c1c1f;
+  --lp-suave: #696973;          /* texto secundário */
+  --lp-fundo: #ffffff;          /* cartões, barras, folhas, gavetas */
+  --lp-fundo-pagina: #fafafc;
+  --lp-borda: #d3d3dc;          /* bordas decorativas (cartões, divisões) */
+  --lp-borda-controle: #8a8a96; /* bordas que precisam de 3:1: campos, marcadores */
+  --lp-ok: #1e7a4c;
+  --lp-ok-fundo: #ebf6f0;
+  --lp-aviso: #8a5a00;
+  --lp-aviso-fundo: #fdf5e4;
+  --lp-perigo: #b42318;
+  --lp-foco: #4f51c4;           /* contorno de foco (3 px) */
+  --lp-raio: 14px;
+  --lp-raio-p: 10px;
+  --lp-sombra: 0 12px 32px rgba(28, 28, 31, .16);
+  --lp-veu: rgba(20, 20, 40, .45);   /* fundo atrás de folhas e gavetas */
+  --lp-fonte-titulo: inherit;
+  --lp-z: 60;                   /* camada de barras fixas, folhas e balões */
+  --lp-abas-altura: 64px;       /* altura da barra de abas do celular, sem a área segura */
+  --lp-recuo: 0px;              /* recuo lateral do conteúdo; a ação fixa usa para ir de borda a borda */
+}
+
+/* Utilitário comum: texto só para leitores de tela. */
+.lp-sr {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Botões usados pelos trechos (troque pelas classes do MVP, como .btn e .btn-primary, se preferir). */
+.lp-botao, .lp-botao-sec {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px;
+  padding: .6rem 1.1rem; border-radius: var(--lp-raio-p, 10px); font: inherit; font-weight: 600; line-height: 1.2;
+  text-decoration: none; cursor: pointer; text-align: center;
+}
+.lp-botao { background: var(--lp-cor, #4f51c4); color: var(--lp-sobre-cor, #fff); border: 1px solid var(--lp-cor, #4f51c4); }
+.lp-botao:hover { background: var(--lp-cor-forte, #3d3fa6); border-color: var(--lp-cor-forte, #3d3fa6); }
+.lp-botao-sec { background: var(--lp-fundo, #fff); color: var(--lp-cor, #4f51c4); border: 1px solid var(--lp-cor, #4f51c4); }
+.lp-botao-sec:hover { background: var(--lp-cor-clara, #ebebfd); }
+.lp-botao:focus-visible, .lp-botao-sec:focus-visible {
+  outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: 2px;
+}
+/* o atributo hidden precisa vencer o display acima (etapas.js esconde Voltar/Continuar assim) */
+.lp-botao[hidden], .lp-botao-sec[hidden] { display: none; }
+/* Barra de abas do celular (até 640 px) com a folha "Mais". Trecho LASI, 07/12/2026. CSP estrita: só classes.
+ * Precisa da área segura: <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">.
+ * Acima de 640 px a barra some e vale o menu do topo do MVP. */
+.lp-abas { display: none; }
+@media (max-width: 640px) {
+  .lp-abas {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--lp-z, 60);
+    background: var(--lp-fundo, #fff); border-top: 1px solid var(--lp-borda, #d3d3dc);
+    box-shadow: 0 -4px 16px rgba(28, 28, 31, .08);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  /* o fim da página não fica escondido atrás da barra */
+  body:has(.lp-abas) { padding-bottom: calc(var(--lp-abas-altura, 64px) + env(safe-area-inset-bottom, 0px)); }
+  /* WCAG 2.4.11 (foco não encoberto): o elemento com foco para acima da barra ao andar com Tab */
+  html:has(.lp-abas) { scroll-padding-bottom: calc(var(--lp-abas-altura, 64px) + env(safe-area-inset-bottom, 0px) + 1rem); }
+}
+@media (max-width: 640px) {
+  /* para navegadores sem :has(): ponha class="lp-com-abas" no <body> */
+  .lp-com-abas { padding-bottom: calc(var(--lp-abas-altura, 64px) + env(safe-area-inset-bottom, 0px)); }
+}
+.lp-abas-lista {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.lp-aba {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: 100%; min-height: var(--lp-abas-altura, 64px); padding: 6px 2px; margin: 0; border: 0; background: none;
+  font: inherit; font-size: .75rem; font-weight: 600; line-height: 1.15; color: var(--lp-suave, #696973);
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.lp-aba-ic { width: 24px; height: 24px; flex: none; }
+.lp-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-aba:hover { color: var(--lp-cor, #4f51c4); }
+.lp-aba[aria-current="page"], .lp-aba.lp-atual { color: var(--lp-cor, #4f51c4); font-weight: 700; }
+/* página atual: cor, negrito e um traço em cima (não depende só da cor) */
+.lp-aba[aria-current="page"]::before, .lp-aba.lp-atual::before {
+  content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--lp-cor, #4f51c4);
+}
+.lp-aba:focus-visible { outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: -4px; border-radius: 12px; }
+
+/* Folha "Mais": <dialog> que sobe da parte de baixo */
+.lp-mais {
+  position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: 85vh; padding: 0;
+  border: 0; border-radius: 16px 16px 0 0; background: var(--lp-fundo, #fff); color: var(--lp-texto, #1c1c1f);
+  box-shadow: var(--lp-sombra, 0 12px 32px rgba(28, 28, 31, .16)); overflow: auto; overscroll-behavior: contain;
+}
+.lp-mais::backdrop { background: var(--lp-veu, rgba(20, 20, 40, .45)); }
+.lp-mais[open] { animation: lp-mais-sobe .2s ease-out; }
+@keyframes lp-mais-sobe { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.lp-mais-caixa { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.lp-mais-cab {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .75rem .4rem 1.25rem;
+}
+.lp-mais-titulo { margin: 0; font-size: 1.05rem; font-family: var(--lp-fonte-titulo, inherit); }
+.lp-mais-fechar {
+  min-width: 44px; min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--lp-borda-controle, #8a8a96);
+  border-radius: var(--lp-raio-p, 10px); background: var(--lp-fundo, #fff); color: var(--lp-cor, #4f51c4);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.lp-mais-lista { list-style: none; margin: 0; padding: 0 .5rem .9rem; }
+.lp-mais-lista a {
+  display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: .5rem .75rem;
+  border-radius: var(--lp-raio-p, 10px); color: var(--lp-texto, #1c1c1f); text-decoration: none; font-weight: 600;
+}
+.lp-mais-lista a:hover { background: var(--lp-cor-clara, #ebebfd); }
+.lp-mais-lista a[aria-current="page"] { color: var(--lp-cor, #4f51c4); background: var(--lp-cor-clara, #ebebfd); }
+.lp-mais-lista .lp-aba-ic { color: var(--lp-cor, #4f51c4); }
+.lp-mais-fechar:focus-visible, .lp-mais-lista a:focus-visible {
+  outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: 2px;
+}
+@media (min-width: 641px) {
+  /* se a tela crescer com a folha aberta (celular girado), ela vira um diálogo central */
+  .lp-mais { inset: 0; margin: auto; width: min(26rem, calc(100% - 2rem)); max-height: 80vh; border-radius: var(--lp-raio, 14px); }
+}
+@media (prefers-reduced-motion: reduce) { .lp-mais[open] { animation: none; } }
+@media print { .lp-abas, .lp-mais { display: none !important; } }
+/* Gaveta de ajuda da tela (botão "?", conteúdo de um bloco JSON). Trecho LASI, 07/12/2026.
+ * Lateral à direita no computador, folha embaixo no celular (até 640 px). */
+.lp-ajuda-bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px;
+  padding: .35rem .8rem .35rem .4rem; border: 1px solid var(--lp-borda-controle, #8a8a96); border-radius: 999px;
+  background: var(--lp-fundo, #fff); color: var(--lp-cor, #4f51c4); font: inherit; font-weight: 600; cursor: pointer;
+}
+.lp-ajuda-q {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none;
+  background: var(--lp-cor, #4f51c4); color: var(--lp-sobre-cor, #fff); font-weight: 700; font-size: 1.05rem; line-height: 1;
+}
+.lp-ajuda-bt:hover { background: var(--lp-cor-clara, #ebebfd); }
+.lp-ajuda-bt:focus-visible { outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: 2px; }
+.lp-ajuda-bt[hidden] { display: none; }
+@media (max-width: 640px) {
+  /* no celular só o "?" aparece; "Ajuda" continua sendo o nome do botão para leitores de tela */
+  .lp-ajuda-bt { padding: .35rem; }
+  .lp-ajuda-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+.lp-ajuda {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(24rem, 100%); max-width: none; height: 100%; max-height: none;
+  padding: 0; border: 0; border-left: 1px solid var(--lp-borda, #d3d3dc); background: var(--lp-fundo, #fff);
+  color: var(--lp-texto, #1c1c1f); box-shadow: var(--lp-sombra, 0 12px 32px rgba(28, 28, 31, .16));
+  overflow: auto; overscroll-behavior: contain;
+}
+.lp-ajuda::backdrop { background: var(--lp-veu, rgba(20, 20, 40, .45)); }
+.lp-ajuda[open] { animation: lp-ajuda-entra .2s ease-out; }
+@keyframes lp-ajuda-entra { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.lp-ajuda-caixa {
+  min-height: 100%; padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: .9rem;
+}
+.lp-ajuda-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.lp-ajuda-sobre { margin: 0; font-size: .78rem; letter-spacing: 0; text-transform: none; color: var(--lp-suave, #696973); font-weight: 700; }
+.lp-ajuda-titulo { margin: .1rem 0 0; font-size: 1.2rem; line-height: 1.25; font-family: var(--lp-fonte-titulo, inherit); }
+.lp-ajuda-fechar {
+  min-width: 44px; min-height: 44px; padding: .4rem .9rem; flex: none; border: 1px solid var(--lp-borda-controle, #8a8a96);
+  border-radius: var(--lp-raio-p, 10px); background: var(--lp-fundo, #fff); color: var(--lp-cor, #4f51c4);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.lp-ajuda-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.lp-ajuda-linhas li {
+  position: relative; padding-left: 1.6rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.lp-ajuda-linhas li::before {
+  content: ""; position: absolute; left: .35rem; top: .55em; width: .5rem; height: .5rem; border-radius: 50%;
+  background: var(--lp-cor, #4f51c4);
+}
+.lp-ajuda-links { list-style: none; margin: auto 0 0; padding: .9rem 0 0; display: grid; gap: .5rem; border-top: 1px solid var(--lp-borda, #d3d3dc); }
+.lp-ajuda-acao {
+  display: flex; align-items: center; width: 100%; min-height: 44px; padding: .5rem .8rem; border-radius: var(--lp-raio-p, 10px);
+  border: 1px solid var(--lp-cor, #4f51c4); background: var(--lp-fundo, #fff); color: var(--lp-cor, #4f51c4);
+  font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+}
+.lp-ajuda-acao:hover { background: var(--lp-cor-clara, #ebebfd); }
+.lp-ajuda-fechar:focus-visible, .lp-ajuda-acao:focus-visible { outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .lp-ajuda {
+    inset: auto 0 0 0; width: 100%; height: auto; max-height: 85vh; border-left: 0; border-radius: 16px 16px 0 0;
+  }
+  .lp-ajuda[open] { animation-name: lp-ajuda-sobe; }
+  .lp-ajuda-caixa { min-height: 0; }
+  .lp-ajuda-links { margin-top: 0; }
+}
+@keyframes lp-ajuda-sobe { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lp-ajuda[open] { animation: none; } }
+@media print { .lp-ajuda-bt, .lp-ajuda { display: none !important; } }
+/* Cartões de persona ("Entrar como...") e "Quem é você?". Trecho LASI, 07/12/2026. Sem JavaScript. */
+.lp-personas { margin: 1.5rem 0; }
+.lp-personas-titulo { margin: 0 0 .25rem; font-family: var(--lp-fonte-titulo, inherit); font-size: 1.35rem; line-height: 1.25; }
+.lp-personas-nota { margin: 0 0 1rem; color: var(--lp-suave, #696973); }
+.lp-personas-lista {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+}
+.lp-persona, .lp-persona-form {
+  display: flex; flex-direction: column; gap: .55rem; height: 100%; min-width: 0;
+}
+.lp-persona {
+  position: relative; padding: 1.1rem; background: var(--lp-fundo, #fff); color: var(--lp-texto, #1c1c1f);
+  border: 1px solid var(--lp-borda, #d3d3dc); border-radius: var(--lp-raio, 14px); overflow-wrap: anywhere;
+}
+.lp-persona-cab { display: flex; align-items: center; gap: .75rem; }
+.lp-persona-avatar {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--lp-cor-clara, #ebebfd); color: var(--lp-cor, #4f51c4); font-weight: 700; letter-spacing: .02em;
+}
+.lp-persona-avatar svg { width: 24px; height: 24px; }
+.lp-persona-nome { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.25; }
+.lp-persona-faz { margin: 0; }
+.lp-persona-ve { margin: 0; padding-left: 1.15rem; color: var(--lp-suave, #696973); font-size: .92rem; }
+.lp-persona-acoes { margin-top: auto; padding-top: .35rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.lp-persona-acoes > * { flex: 1 1 10rem; }
+/* persona em uso: borda forte e selo com texto (não depende só da cor) */
+.lp-persona[aria-current="true"] { border-color: var(--lp-cor, #4f51c4); box-shadow: inset 0 0 0 1px var(--lp-cor, #4f51c4); }
+.lp-persona-selo {
+  align-self: flex-start; padding: .1rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700;
+  background: var(--lp-cor-clara, #ebebfd); color: var(--lp-cor, #4f51c4);
+}
+/* variante "Quem é você?": o cartão inteiro é um link */
+a.lp-persona { text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.lp-persona:hover { border-color: var(--lp-cor, #4f51c4); box-shadow: 0 8px 22px rgba(79, 81, 196, .15); transform: translateY(-2px); }
+a.lp-persona:focus-visible { outline: 3px solid var(--lp-foco, #4f51c4); outline-offset: 2px; }
+.lp-persona-ir {
+  margin-top: auto; display: inline-flex; align-items: center; gap: .35rem; min-height: 24px;
+  color: var(--lp-cor, #4f51c4); font-weight: 700;
+}
+.lp-persona-ir svg { width: 18px; height: 18px; flex: none; }
+@media (prefers-reduced-motion: reduce) { a.lp-persona { transition: none; } a.lp-persona:hover { transform: none; } }
+
+/* ligação dos trechos LASI (os trechos de interface da LASI, 07/12/2026) aos tokens do lasi.css deste MVP (PADROES.md, passo 2) */
+:root{--lp-cor:var(--purple-ink);--lp-cor-forte:var(--purple-deep);--lp-cor-clara:var(--purple-100);
+  --lp-texto:var(--ink);--lp-suave:var(--muted);--lp-fundo:var(--bg);--lp-fundo-pagina:var(--bg-soft);
+  --lp-borda:var(--line-2);--lp-ok:var(--ok);--lp-ok-fundo:var(--ok-bg);--lp-aviso:var(--warn);
+  --lp-aviso-fundo:var(--warn-bg);--lp-perigo:var(--danger);--lp-foco:var(--purple-ink);
+  --lp-raio:var(--radius);--lp-raio-p:var(--radius-sm);--lp-fonte-titulo:var(--font-display)}

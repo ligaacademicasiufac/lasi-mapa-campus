@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+{# passada de interface (06/12/2026): código grande, uma frase, a busca e os caminhos principais (403, 404, 429 e 500) #}
+<section class="erro-pagina" aria-labelledby="t-erro">
+  <p class="erro-codigo" aria-hidden="true">{{ codigo }}</p>
+  <h1 id="t-erro">{{ titulo }}</h1>
+  <p class="lead">{{ mensagem }}</p>
+  {% if codigo == 500 and pedido_id %}<p class="small">Código do pedido: <code>{{ pedido_id }}</code></p>{% endif %}
+  {# rodada 5 (BRIEF_SIMPLES B.11): na demonstração, a tela negada diz quem você é e oferece a troca de usuário #}
+  {% if codigo == 403 and demo %}{% set _p = demo.personas | selectattr('papel', 'equalto', demo.atual) | list %}
+  <p class="erro-demo">Na demonstração, você está como <strong>{{ (_p[0].rotulo if _p else 'visitante') | replace(' (sem conta)', '') }}</strong>.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('demo.pagina') }}" id="erro-trocar">{{ icone('users') }}Trocar usuário</a></p>
+  {% endif %}
+  {% if codigo in (404, 403) %}
+  <form class="busca" action="{{ url_for('publico.buscar') }}" method="get" role="search">
+    <label for="q-erro" class="label">Procure a sala, o prédio ou o serviço</label>
+    <div class="busca-linha">
+      <div class="input-icon grow">{{ icone('search') }}<input id="q-erro" name="q" class="input" type="search" placeholder="Ex.: sala 2 A07, biblioteca" data-atalho-busca></div>
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </div>
+  </form>
+  {% endif %}
+  <div class="erro-links">
+    <a class="btn btn-secondary" href="{{ url_for('publico.mapa') }}">{{ icone('map') }}Mapa</a>
+    <a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">{{ icone('building-2') }}Lugares</a>
+    <a class="btn btn-secondary" href="{{ url_for('publico.rota') }}">{{ icone('route') }}Como chegar</a>
+    {% if codigo == 403 and not usuario %}<a class="btn btn-primary" href="{{ url_for('acesso.entrar') }}">{{ icone('log-in') }}Entrar</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

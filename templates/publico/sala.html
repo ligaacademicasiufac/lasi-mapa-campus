@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ s.titulo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }}
+  {% if s.local %}<a href="{{ url_for('publico.local', chave=s.local.chave) }}">{{ s.local.nome }}</a> {{ icone('chevron-right', 'i i-sm') }}{% endif %}
+  <span aria-current="page">{{ s.nome }}</span>
+</nav>
+{# passada de interface (06/12/2026): a sala é o que importa; Como chegar, a planta e o guia com câmera ficam a um toque #}
+{% set _planta = interior_da_sala(s.chave) if s.local else none %}
+{% set _qr_lido = (request.args.get('qr') or '') if pelo_qr else '' %}
+{% set _ancora = interior_ancora(_qr_lido) if _qr_lido else none %}
+{% set _url_planta = _ancora.url if _ancora else (_planta.url if _planta else '') %}
+<section class="page-head page-head-compacta sala-topo" id="tour-sala">
+  {# rodada 5 (A.1): o título é o nome da sala; o código (A07-02) fica em "Sobre a sala" #}
+  <p class="eyebrow">{{ TIPOS.get(s.tipo, {}).get('nome', 'Espaço') }}</p>
+  <h1 class="title-long">{{ s.nome or s.titulo }}</h1>
+  <p class="lead">{% if s.local %}{{ s.local.nome }}{% else %}{{ s.bloco_nome or 'Prédio não informado' }}{% endif %}{% if s.andar is not none %} · {{ andar_nome(s.andar) }}{% endif %}</p>
+  <div class="selos-linha">
+    {% from 'camera_selo.html' import selo_guia with context %}{{ selo_guia('sala', s.chave, link=true) }}{# rodada 5 (D4) #}
+    {% if pelo_qr %}{{ m.selo('Você leu o QR code da porta', 'ok', 'qr-code') }}{% endif %}
+    {% if agora_plano %}
+      {% if agora_plano.situacao == 'em_uso' %}{{ m.selo('Turma até ' ~ agora_plano.ate, 'warn', 'clock') }}{% if agora_plano.cursos %}<span class="small">{{ agora_plano.cursos | join(', ') }}</span>{% endif %}
+      {% elif agora_plano.situacao == 'livre' %}{{ m.selo('Livre agora no plano', 'ok', 'clock') }}
+      {% else %}{{ m.selo('Fora do horário das aulas', '', 'clock') }}{% endif %}
+    {% endif %}
+    {% if s.capacidade %}{{ m.selo(s.capacidade ~ ' lugares', '', 'users') }}{% endif %}
+    {% if not s.local %}{{ m.selo('Prédio ainda não localizado', 'warn', 'triangle-alert') }}
+    {% elif not s.local_confirmado %}{{ m.selo('Local a conferir', 'warn', 'info') }}{% endif %}
+  </div>
+  {% if s.local %}
+  <div class="acoes-grandes">
+    {# rodada 5 (agente Salas): "Ir até aqui" abre o passo a passo até a sala (/ir) #}
+    <a class="btn btn-primary" href="{{ url_ir('sala', s.chave) }}" id="tour-sala-ir">{{ icone('route') }}Ir até aqui</a>
+    {# rodada 6 (agente Maquete, M4): o trajeto até a sala na maquete 3D #}{% set _mq = maquete_da_sala(s.chave) %}
+    {% if _mq %}<a class="btn btn-secondary" href="{{ _mq }}" id="tour-sala-maquete">{{ icone('box') }}Ver na maquete</a>{% endif %}
+    {% if _url_planta %}<a class="btn btn-secondary" href="{{ _url_planta }}">{{ icone('layers') }}Ver na planta</a>
+    {% else %}<a class="btn btn-secondary" href="{{ url_for('publico.local', chave=s.local.chave) }}">{{ icone('building-2') }}Ver o prédio</a>{% endif %}
+    <a class="btn btn-secondary" href="{{ _ancora.ar if _ancora else url_for('ar.guia', para='sala:' ~ s.chave) }}">{{ icone('navigation') }}{{ 'Guia daqui' if _ancora else 'Guia com câmera' }}</a>
+  </div>
+  <p class="acoes-mais small">
+    {# ocorrências (07/12/2026): o QR da porta já diz o lugar #}<a href="{{ url_for('ocorrencias.nova', sala=s.chave) }}">{{ icone('flag', 'i i-sm') }}Reportar problema aqui</a>
+    <a href="{{ url_for('vista.vista') }}#predio={{ s.local.chave }}">{{ icone('box', 'i i-sm') }}Ver em 3D</a>
+    {% if _url_planta %}<a href="{{ url_for('publico.local', chave=s.local.chave) }}">{{ icone('building-2', 'i i-sm') }}Página do prédio</a>{% endif %}
+  </p>
+  {% endif %}
+</section>
+{# holograma (07/12/2026): convite "Ver o guia" (guia 3D que conta a história), em destaque para quem leu o QR #}{% include 'holograma_oferta.html' %}
+{# pacote B (Guia): "você está aqui" quando o QR da porta é âncora numa planta #}{% include 'interior_aqui.html' %}
+{# pacote C (Acervo): história da sala, com o tocador (a página que o QR code da porta abre) #}{% include 'historia_secao.html' %}
+
+{% if not s.local or not s.local_confirmado %}
+<details class="como-funciona mb-16">
+  <summary>{{ icone('info') }}<span>{% if not s.local %}Por que o prédio não aparece no mapa?{% else %}Por que o local está "a conferir"?{% endif %}</span></summary>
+  <div class="como-funciona-corpo">
+    {% if not s.local %}
+    <p>{% if s.origem == 'coordenacao' %}A página do curso diz "{{ s.local_texto }}", mas esse código de bloco ainda não aparece no OpenStreetMap nem no mapa oficial da UFAC.
+      {% else %}A fonte diz "{{ s.bloco_nome }}", mas esse nome não aparece no OpenStreetMap nem no mapa oficial da UFAC.{% endif %}
+      A equipe vai conferir no local. Se você sabe onde fica, use o "Informar erro" abaixo.</p>
+    {% else %}
+    <p>O app ligou o bloco "{{ s.bloco_nome }}" ao prédio {{ s.local.nome }} porque {{ s.local_motivo or 'os nomes batem' }}. A equipe ainda vai
+      confirmar no local; confira a placa da porta.</p>
+    {% endif %}
+  </div>
+</details>
+{% endif %}
+
+<div class="duas-colunas">
+  <div class="stack">
+    {% if s.local %}{{ m.mapa_mini(s.local, 'Mapa com o prédio ' ~ s.local.nome ~ ' destacado', s.porta) }}{% endif %}
+
+    {% if piloto %}
+    <section class="card card-tight" aria-labelledby="t-agora">
+      <h2 id="t-agora">{{ icone('radio') }} Ocupação em tempo real</h2>
+      {% if piloto.estado == 'ativo' and piloto.faixa %}<p>{{ m.selo(FAIXAS[piloto.faixa], 'info') }} <span class="small">atualizado há {{ piloto.idade_min }} min</span></p>
+      {% elif piloto.estado == 'sem_leitura_recente' %}<p>{{ m.selo('Sem leitura recente', 'warn') }}</p>
+      {% elif piloto.estado == 'suspenso' %}<p>{{ m.selo('Coleta suspensa') }}</p>
+      {% else %}<p>{{ m.selo('Aguardando sensor') }} <span class="small">o piloto começa depois do RIPD aprovado</span></p>{% endif %}
+      <p class="tiny muted">Só a faixa (vazio, baixo, médio, alto), nunca a contagem. <a href="{{ url_for('ocupacao.piloto_publico') }}">Como funciona</a></p>
+    </section>
+    {% endif %}
+
+    {% if s.uso %}
+    <details class="card card-tight dobra" aria-labelledby="t-uso">
+      <summary id="t-uso"><span class="dobra-titulo">{{ icone('calendar') }}Uso planejado em {{ nurca.get('semestre', '') }}</span>
+        <span class="small muted">{{ s.uso | length }} turno(s)</span></summary>
+      <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de uso da sala por turno">
+        <table class="table tabela-uso">
+          <caption class="sr-only">Uso da sala por turno</caption>
+          <thead><tr><th scope="col">Turno e horário</th><th scope="col">Curso</th><th scope="col">Período</th></tr></thead>
+          <tbody>
+          {% for u in s.uso %}
+            <tr><th scope="row">{{ u.turno }}{% if u.horario %}<span class="small muted d-block nowrap">{{ u.horario }}</span>{% endif %}</th><td>{{ u.curso }}{% if u.codigo_curso %} <span class="small muted">({{ u.codigo_curso }})</span>{% endif %}</td><td>{{ u.periodo or '-' }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% for obs in s.observacoes_fonte %}<p class="small mt-8">{{ icone('info', 'i i-sm') }} Observação do NURCA: {{ obs }}</p>{% endfor %}
+      <p class="tiny muted mt-8">Distribuição do NURCA (doc. de {{ nurca.get('data_documento', '') | data_br }}), sem nomes de pessoas. Pode mudar no semestre.
+        <a href="{{ url_for('ocupacao.agora') }}">Todas as salas agora</a></p>
+    </details>
+    {% elif s.origem == 'nurca' %}
+    <p class="small muted">A distribuição do NURCA de {{ nurca.get('semestre', '') }} lista esta sala sem turmas.</p>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="t-cad">
+      <h2 id="t-cad">Sobre a sala</h2>
+      <dl class="kv kv-compacta">
+        <dt>Código</dt><dd>{{ s.codigo or 'ainda não definido' }}</dd>
+        <dt>Andar</dt><dd>{{ andar_nome(s.andar) }}</dd>
+        {% if TIPOS.get(s.tipo, {}).get('capacidade') %}<dt>Capacidade</dt><dd>{% if s.capacidade %}{{ s.capacidade }} lugares{% else %}não levantada{% endif %}</dd>{% endif %}
+        <dt>Recursos</dt><dd>{% if s.recursos is none %}não levantados{% elif s.recursos %}{% for r in s.recursos %}{{ RECURSOS.get(r, r) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}nenhum dos itens da lista{% endif %}</dd>
+        {% if s.setor_responsavel %}<dt>Responsável</dt><dd>{{ s.setor_responsavel }}</dd>{% endif %}
+        {% if s.horario_funcionamento %}<dt>Funcionamento</dt><dd>{{ s.horario_funcionamento }}</dd>{% endif %}
+        <dt>Conferida</dt><dd>{{ (s.ultima_verificacao | data_br) or 'ainda não, no local' }}</dd>
+      </dl>
+      <h3 class="mt-24">Acessibilidade</h3>
+      <ul class="selos-acess" role="list">
+        {% for k, nome in ACESSIBILIDADE_SALA.items() %}
+          {% if k != 'elevador' or (s.andar or 0) > 0 %}<li>{{ m.estado(s.acessibilidade.get(k)) }}<span>{{ nome }}</span></li>{% endif %}
+        {% endfor %}
+      </ul>
+      {% call m.como_funciona('Fonte e cadastro') %}
+        <p class="small">{{ s.fonte }}{% if s.fonte_url %} · <a href="{{ s.fonte_url }}" rel="noopener">abrir a fonte</a>{% endif %}</p>
+        {% if s.fonte_equipe %}<p class="small">Conferência da equipe: {{ s.fonte_equipe }}</p>{% endif %}
+        {% if s.numero %}<p class="small">Número na fonte: {% if s.origem == 'nurca' %}Sala {{ s.numero }}{% else %}{{ s.numero }}{% endif %}</p>{% endif %}
+        {% if s.local_texto %}<p class="small">Como a fonte descreve: {{ s.local_texto }}</p>{% endif %}
+        {% if s.area_m2 %}<p class="small">Área: {{ s.area_m2 | round | int }} m²</p>{% endif %}
+        <p class="tiny muted">"Não levantado" quer dizer que a equipe ainda não conferiu esse item no local.</p>
+      {% endcall %}
+    </section>
+
+    {# pacote C (Acervo): só os recursos que a equipe escolheu mostrar (ex.: "Projetor: sim"), sem dado dos bens #}{% include 'patrimonio_resumo_publico.html' %}
+    {{ m.aviso_form('sala:' ~ s.chave, tipos_aviso, pelo_qr) }}
+  </div>
+</div>
+{% endblock %}

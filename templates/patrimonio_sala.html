@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Patrimônio · {{ s.titulo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+{% set aberta = conferencias | selectattr('situacao', 'equalto', 'aberta') | first %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }}
+  {% if s.local %}<a href="{{ url_for('acervo.patrimonio_bloco', chave=s.local.chave) }}">{{ s.local.nome }}</a> {{ icone('chevron-right', 'i i-sm') }}{% endif %}
+  <span aria-current="page">{{ s.nome }}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Patrimônio · {{ s.local.nome if s.local else (s.bloco_nome or 'prédio não localizado') }}{% if s.andar is not none %} · {{ andar_nome(s.andar) }}{% endif %}</p>
+  <h1 class="title-long">{{ s.titulo }}</h1>
+  <div class="row">
+    <form method="post" action="{{ url_for('acervo.patrimonio_conferir', chave=s.chave) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-lg" type="submit">{{ icone('clipboard-check') }}{{ 'Continuar a conferência' if aberta else 'Conferir esta sala' }}</button></form>
+    <a class="btn btn-secondary" href="{{ url_for('acervo.patrimonio_bem_novo', sala=s.chave) }}">{{ icone('plus') }}Novo bem nesta sala</a>
+  </div>
+</section>
+
+<section class="mb-24" aria-labelledby="t-bens">
+  <h2 id="t-bens" class="mb-16">Bens registrados aqui ({{ bens | length }})</h2>
+  {% if bens %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Bens da sala">
+    <table class="table tabela-compacta" data-tabela data-filtro="Filtrar bens: tombamento, descrição">
+      <thead><tr><th scope="col">Tombamento</th><th scope="col">Descrição</th><th scope="col">Categoria</th><th scope="col">Estado</th><th scope="col">Situação</th><th scope="col">Conferido em</th></tr></thead>
+      <tbody>{% for b in bens %}
+        <tr><th scope="row"><a href="{{ url_for('acervo.patrimonio_bem_ver', bid=b.id) }}" class="mono">{{ b.tombamento }}</a></th>
+          <td>{{ b.descricao }}{% if b.marca or b.modelo %}<span class="d-block small muted">{{ [b.marca, b.modelo] | select | join(' ') }}</span>{% endif %}</td>
+          <td>{{ b.categoria or '-' }}</td><td>{{ pm.estado_badge(b.estado, ESTADOS) }}</td><td>{{ SITUACOES[b.situacao] }}</td><td>{{ (b.ultima_conferencia | data_br) or 'nunca' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty card">{{ icone('package') }}<h3>Nenhum bem registrado nesta sala</h3>
+    <p class="small">Importe o CSV do sistema de patrimônio (e diga em que sala fica cada localização) ou cadastre os bens. Na conferência, os bens achados aqui sem cadastro entram como divergência.</p></div>
+  {% endif %}
+</section>
+
+<div class="duas-colunas">
+  <section class="card" aria-labelledby="t-conf">
+    <h2 id="t-conf">{{ icone('list-checks') }} Conferências</h2>
+    {% if conferencias %}
+    <ul class="list-rows mt-16">{% for c in conferencias %}
+      <li>{% if c.situacao == 'aberta' %}<a href="{{ url_for('acervo.patrimonio_conferencia', cid=c.id) }}">Em andamento desde {{ c.iniciada_em | data_br(true) }}</a>
+        {% else %}<a href="{{ url_for('acervo.patrimonio_relatorio', cid=c.id) }}">{{ c.concluida_em | data_br(true) }}</a> <span class="small muted">· {{ c.conferente_nome }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="small">Esta sala ainda não foi conferida.</p>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="t-pub">
+    <h2 id="t-pub">{{ icone('eye') }} Na página pública da sala</h2>
+    {% if resumo %}<p class="small">Aparece: {{ resumo.rotulos | join(', ') }} (só "sim", sem nenhum dado dos bens).</p>
+    {% else %}<p class="small">Nada do patrimônio aparece no público. Para mostrar um resumo (ex.: "Projetor: sim"), escolha as categorias em
+      <a href="{{ url_for('acervo.patrimonio_resumo') }}">Resumo público</a>.</p>{% endif %}
+  </section>
+</div>
+{{ pm.aviso_interno() }}
+{% endblock %}

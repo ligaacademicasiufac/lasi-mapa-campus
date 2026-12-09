@@ -1,0 +1,52 @@
+{# Pacote C (Acervo): peças das histórias (tocador, texto em frases, cartão). #}
+
+{% macro duracao(segundos) -%}
+{%- if segundos -%}{{ (segundos // 60) | int }}:{{ '%02d' % ((segundos % 60) | int) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro tocador(p, rotulo='Ouvir a história') -%}
+{% if p.audio %}
+<div class="tocador" data-tocador="audio"{% if p.audio.duracao_s %} data-duracao-s="{{ p.audio.duracao_s }}"{% endif %}>
+  <button type="button" class="tocador-botao" data-tocar aria-label="Tocar a gravação">{{ icone('play', 'i i-tocar') }}{{ icone('pause', 'i i-pausa') }}</button>
+  <div class="tocador-corpo">
+    <span class="tocador-rotulo">{{ rotulo }}</span>
+    <span class="tocador-quem">{{ icone('mic', 'i i-sm') }}{{ p.narrador.rotulo }}</span>
+    <input type="range" class="tocador-barra so-js-tocador" min="0" max="1000" step="1" value="0" aria-label="Posição na gravação" data-barra>
+    <div class="tocador-linha so-js-tocador"><span data-tempo>0:00</span><span aria-hidden="true">/</span><span data-duracao>{{ duracao(p.audio.duracao_s) }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-velocidade aria-label="Velocidade da gravação: normal">1x</button></div>
+  </div>
+  <audio controls preload="metadata" src="{{ url_for('acervo.midia_publica', hid=p.h.id, mid=p.audio.id) }}">Seu navegador não toca áudio. Leia a transcrição abaixo.</audio>
+</div>
+{% else %}
+<div class="tocador tocador-sintetica" data-tocador="voz" data-texto="#leitura-{{ p.h.id }}">
+  <button type="button" class="tocador-botao" data-tocar aria-label="Ouvir com a voz do navegador">{{ icone('play', 'i i-tocar') }}{{ icone('pause', 'i i-pausa') }}</button>
+  <div class="tocador-corpo">
+    <span class="tocador-rotulo">{{ rotulo }}</span>
+    <span class="tocador-quem">{{ icone('volume-2', 'i i-sm') }}Voz sintética do navegador</span>
+    <div class="progress so-js-tocador" aria-hidden="true"><span data-progresso></span></div>
+    <div class="tocador-linha so-js-tocador"><span data-situacao aria-live="polite">Cerca de {{ p.minutos }} min</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-velocidade aria-label="Velocidade da leitura: normal">1x</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-parar hidden>{{ icone('square', 'i i-sm') }}Parar</button></div>
+  </div>
+  <p class="tocador-aviso" data-sem-voz hidden>Este navegador não lê textos em voz alta. O texto está logo abaixo.</p>
+  <noscript><p class="tocador-aviso">Ligue o JavaScript para ouvir com a voz do navegador. O texto está logo abaixo.</p></noscript>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro leitura(p, oculto=false) -%}
+<div class="transcricao" id="leitura-{{ p.h.id }}" lang="pt-BR"{% if oculto %} hidden{% endif %}>
+  {% for paragrafo in p.frases %}<p>{% for f in paragrafo %}<span class="frase" data-frase>{{ f }}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro cartao(p) -%}
+<a class="cartao-historia" href="{{ url_for('acervo.ver', hid=p.h.id) }}">
+  <span class="miniatura">{% if p.capa %}<img src="{{ url_for('acervo.midia_publica', hid=p.h.id, mid=p.capa.id) }}" alt="" loading="lazy"{% if p.capa.largura_px %} width="{{ p.capa.largura_px }}" height="{{ p.capa.altura_px }}"{% endif %}>{% else %}{{ icone('history') }}{% endif %}</span>
+  <span class="corpo">
+    <strong>{{ p.h.titulo }}</strong>
+    <span class="small">{{ p.h.resumo }}</span>
+    <span class="meta">{% if p.audio %}{{ icone('mic', 'i i-sm') }}{{ p.narrador.rotulo }}{% else %}{{ icone('volume-2', 'i i-sm') }}Para ouvir com a voz do navegador{% endif %}</span>
+  </span>
+</a>
+{%- endmacro %}

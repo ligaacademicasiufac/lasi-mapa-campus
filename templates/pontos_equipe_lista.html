@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block titulo %}Pontos · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('vista.equipe.painel') }}">Vista e pontos</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Pontos</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Pontos que o OSM não tem</h1>
+  <div class="vista-resumo">
+    {% for k, nome in SITUACOES.items() %}<span class="vista-fato"><strong>{{ contagem.get(k, 0) }}</strong> {{ nome | lower }}</span>{% endfor %}
+  </div>
+  <div class="row mt-8"><a class="btn btn-primary" href="{{ url_for('vista.pontos_equipe.novo') }}">{{ icone('plus') }}Novo ponto</a>
+    <a class="btn btn-secondary" href="{{ url_for('vista.pontos.campus') }}">{{ icone('layers') }}Ver no campus</a></div>
+</section>
+{% if linhas %}
+<ul class="lista-campo">
+  {% for p in linhas %}
+  <li><a class="campo-item" href="{{ url_for('vista.pontos_equipe.editar', pid=p.id) }}">
+    <span class="campo-nome"><strong>{{ p.nome }}</strong><span class="small muted d-block">{{ tipo_info(p.categoria).nome }}{% if p.local %} · {{ p.local.nome }}{% endif %} · {{ p.fotos | length }} foto(s)</span></span>
+    <span class="campo-marcas"><span class="badge {{ {'publicado': 'badge-ok', 'rascunho': 'badge-warn'}.get(p.situacao, '') }}">{{ SITUACOES[p.situacao] }}</span></span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty">{{ icone('map-pin') }}<h2 class="empty-titulo">Nenhum ponto ainda</h2><p class="small">Reprografia, cantina, ponto de táxi, tomada para recarga... Cadastre no local, com o GPS do celular.</p></div>
+{% endif %}
+{% endblock %}

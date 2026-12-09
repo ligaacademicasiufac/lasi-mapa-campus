@@ -1,0 +1,84 @@
+{% import 'vista_macros.html' as v with context %}
+<div class="vista-painel-topo">
+  <div>
+    <span class="vista-eyebrow cat-{{ d.categoria }}"><span class="vista-cor"></span>{{ categoria.nome }}{% if d.codigo %} · Bloco {{ d.codigo }}{% endif %}</span>
+    <h2 tabindex="-1" data-painel-titulo>{{ l.nome }}</h2>
+    {% from 'camera_selo.html' import selo_guia with context %}{{ selo_guia('local', l.chave, link=true) }}{# rodada 5 (D4) #}
+  </div>
+  <button type="button" class="vista-fechar" data-painel-fechar aria-label="Fechar o painel">{{ icone('x') }}</button>
+</div>
+
+<div class="vista-fatos">
+  <span class="vista-fato{% if d.estimada %} is-aviso{% endif %}">{{ icone('box') }}{{ '%g' | format(d.altura) | replace('.', ',') }} m{% if d.estimada %} · estimada{% endif %}</span>
+  {% if d.andares and not d.estimada %}<span class="vista-fato">{{ d.andares }} {{ 'andar' if d.andares == 1 else 'andares' }}</span>{% endif %}
+  <span class="vista-fato">{{ icone('door-open') }}{{ salas | length }} {{ 'sala' if salas | length == 1 else 'salas' }}</span>
+  {% if pesquisa %}<span class="vista-fato">{{ icone('flask-conical') }}{{ pesquisa | length }} pesquisa</span>{% endif %}
+  {% if servicos %}<span class="vista-fato">{{ icone('map-pin') }}{{ servicos | length }} {{ 'serviço' if servicos | length == 1 else 'serviços' }}</span>{% endif %}
+</div>
+
+<div class="vista-acoes">
+  <a class="btn btn-primary btn-sm" href="{{ url_for('publico.rota', para='local:' ~ l.chave) }}">{{ icone('route') }}Como chegar</a>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('publico.local', chave=l.chave) }}">{{ icone('building-2') }}Página do prédio</a>
+  {% for x in links %}<a class="btn btn-secondary btn-sm" href="{{ x.url }}">{{ icone(x.icone) }}{{ x.rotulo }}</a>{% endfor %}
+</div>
+
+{# mapa 3D em camadas (07/12/2026): andares com planta e banheiros, com "Ver em 3D" #}
+{% include 'mapa3d_painel_andares.html' ignore missing %}
+
+<section aria-label="Salas por andar">
+  <h3>{{ icone('door-open') }}Salas por andar</h3>
+  {% if andares %}
+  <div class="stack">
+    {% for andar, lista in andares %}
+    <details class="vista-andar"{% if loop.first %} open{% endif %}>
+      <summary>{{ andar_nome(andar) }} <span class="count small muted">{{ lista | length }}</span></summary>
+      <ul>
+        {% for s in lista[:10] %}
+        <li><a href="{{ url_for('publico.sala', chave=s.chave) }}"><span>{{ s.titulo }}</span><span class="small muted nowrap">{{ TIPOS.get(s.tipo, {}).get('nome', '') }}</span></a></li>
+        {% endfor %}
+        {% if lista | length > 10 %}<li><a href="{{ url_for('publico.local', chave=l.chave) }}#t-salas-bloco"><span>Mais {{ lista | length - 10 }}</span></a></li>{% endif %}
+      </ul>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="vista-vazio">{{ icone('door-open') }}Nenhuma sala ligada a este prédio ainda.</p>
+  {% endif %}
+</section>
+
+{% if servicos %}
+<section aria-label="Serviços neste prédio">
+  <h3>{{ icone('map-pin') }}Aqui tem</h3>
+  <ul class="vista-linhas">
+    {% for p in servicos %}
+    <li class="grp-{{ p.info.grupo }}">{{ icone(p.info.icone) }}<span class="grow">{{ p.nome or p.info.nome }}{% if p.nome %} <span class="small muted">{{ p.info.nome }}</span>{% endif %}{% if p.horario %} · <span class="small">{{ p.horario }}</span>{% endif %}</span>
+      <span class="badge badge-outline">{{ 'Equipe' if p.origem == 'equipe' else 'OSM' }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if pesquisa %}
+<section aria-label="Pesquisa e laboratórios">
+  <h3>{{ icone('flask-conical') }}Pesquisa e laboratórios</h3>
+  <ul class="vista-linhas">
+    {% for it in pesquisa %}
+    <li><span class="grow">{{ it.titulo }} <span class="small muted">· {{ it.fonte }}</span></span>{{ v.estado(it) }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if estacionamentos %}
+<section aria-label="Estacionar perto">
+  <h3>{{ icone('square-parking') }}Estacionar perto</h3>
+  <ul class="vista-linhas">
+    {% for x in estacionamentos %}
+    <li><span class="grow"><a href="{{ url_for('vista.estacionamentos') }}#e-{{ x.e.osm | replace('/', '-') }}">{{ x.e.nome or 'Estacionamento sem nome' }}</a></span><span class="small muted">{{ v.metros(x.reta_m) }} em linha reta</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<p class="vista-fonte">Categoria: {{ d.categoria_fonte }}. Altura: {{ d.altura_fonte }}.
+  {% for ref in l.osm[:1] %}<a href="https://www.openstreetmap.org/{{ ref }}" rel="noopener">OSM {{ ref }}</a>{% endfor %}</p>

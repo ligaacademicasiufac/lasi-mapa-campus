@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): prédios com planta interna publicada. #}
+{% block titulo %}Prédios por dentro{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <h1>Prédios por dentro</h1>
+  <p class="lead">Escolha o prédio e veja os andares.</p>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('ir.inicio') }}">{{ icone('search') }}Ir para uma sala</a>
+  </div>
+</section>
+
+{% if predios %}
+{# rodada 5: os 10 primeiros e "Mostrar todas (N)" (funciona sem JavaScript, ?todas=1) #}
+{% set todas = request.args.get('todas') == '1' %}
+<ul class="guia-lista-predios mt-16">
+  {% for p in (predios if todas else predios[:10]) %}
+  <li>
+    <a class="card guia-predio-cartao" href="{{ url_for('interior.ver', chave=p.loc.chave) }}">
+      {{ icone('layers') }}
+      <span><strong>{{ nome_curto(p.loc) }}</strong>{% if p.loc.codigo and p.loc.codigo not in p.loc.nome %}<span class="small muted d-block">{{ p.loc.nome }}</span>{% endif %}
+        <span class="small d-block">{% for a in p.andares %}{{ nome_andar(a) }}{% if not loop.last %}, {% endif %}{% endfor %}</span></span>
+      {{ icone('chevron-right') }}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+<p class="small muted mt-16">{{ predios | length }} de {{ total }} prédios com nome já têm planta publicada.</p>
+{% if predios | length > 10 and not todas %}<p class="mt-16"><a class="btn btn-secondary" href="{{ url_for('interior.lista', todas='1') }}">Mostrar todas ({{ predios | length }})</a></p>{% endif %}
+{% else %}
+<section class="card guia-vazio" aria-labelledby="t-vazio">
+  {{ icone('layers') }}
+  <h2 id="t-vazio">Nenhuma planta publicada ainda</h2>
+  <p>As plantas não vêm prontas de nenhuma fonte: a equipe do mapa desenha cada andar no levantamento em campo (salas, corredores, portas, escadas, rampas, elevadores e banheiros) e a coordenação revisa antes de publicar.</p>
+  <p class="small">Enquanto isso, cada sala tem a página dela com o prédio no mapa e o caminho a pé até ele.</p>
+  <div class="row"><a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">{{ icone('door-open') }}Ver as salas</a></div>
+</section>
+{% endif %}
+{% endblock %}

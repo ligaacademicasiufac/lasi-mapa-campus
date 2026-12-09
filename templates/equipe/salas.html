@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block titulo %}Salas{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta">
+  <h1>Salas e espaços</h1>
+  <p class="lead">Abra uma sala para conferir e completar.</p>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('equipe.sala_nova') }}">{{ icone('plus') }}Novo espaço</a>
+    <a class="btn btn-secondary" href="{{ url_for('equipe.salas_csv') }}">{{ icone('download') }}Baixar CSV completo</a>
+  </div>
+</section>
+<nav class="chips" aria-label="Filtrar salas">
+  {% for k, nome in filtros.items() %}
+  <a class="chip{% if f == k %} is-active{% endif %}" href="{{ url_for('equipe.salas', f=k) }}"{% if f == k %} aria-current="true"{% endif %}>{{ nome }} <span class="count">{{ contagem[k] }}</span></a>
+  {% endfor %}
+</nav>
+<details class="como-funciona">
+  <summary>{{ icone('circle-help') }}<span>De onde vêm as salas</span></summary>
+  <div class="como-funciona-corpo"><p class="small">Salas da distribuição do NURCA, coordenações das páginas dos cursos e espaços criados pela equipe.
+    "Cadastro" é a parte dos campos do dicionário já preenchida; a página de cada sala diz o que falta.</p></div>
+</details>
+{% if salas %}
+<div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de salas e espaços">
+  <table class="table" data-tabela data-filtro="Filtrar salas: nome, bloco, curso"{% if not todas %} data-limite="10"{% endif %}>
+    <caption class="sr-only">Salas: {{ filtros[f] }}</caption>
+    <thead><tr><th scope="col">Espaço</th><th scope="col">Prédio no mapa</th><th scope="col">Uso (NURCA)</th><th scope="col">Cadastro</th><th scope="col">QR</th></tr></thead>
+    <tbody>
+    {% for s in salas %}
+    <tr{% if not todas and loop.index > 10 %} hidden{% endif %}>
+      <th scope="row"><a href="{{ url_for('equipe.sala_editar', chave=s.chave) }}">{{ s.titulo }}</a>
+        <span class="small muted d-block">{{ TIPOS.get(s.tipo, {}).get('nome', '') }}{% if s.andar is not none %} · {{ andar_nome(s.andar) }}{% endif %}{% if s.origem == 'equipe' %} · criado pela equipe{% endif %}</span>
+        {% if s.visibilidade == 'restrita' %}<span class="badge badge-danger">Restrita</span>{% endif %}
+        {% if s.oculta %}<span class="badge">Fora do mapa</span>{% endif %}</th>
+      <td>{% if s.local %}{{ s.local.nome }}{% if not s.local_confirmado %}<br><span class="badge badge-warn">a conferir</span>{% endif %}{% else %}<span class="texto-aviso">sem prédio</span><span class="small muted d-block">{{ s.bloco_nome }}</span>{% endif %}</td>
+      <td class="small">{% if s.uso %}{{ s.cursos | join(', ') }}{% elif s.origem == 'coordenacao' %}Coordenação{% else %}-{% endif %}{% if s.ccet %}<br><span class="badge badge-info">CCET</span>{% endif %}</td>
+      <td><div class="progress {{ 'ok' if s.preenchimento >= 0.999 else ('warn' if s.preenchimento >= 0.5 else 'danger') }}" title="{{ s.preenchimento | pct }}"><span data-largura="{{ (s.preenchimento * 100) | round | int }}"></span></div>
+        <span class="small">{{ s.preenchimento | pct }}</span>{% if s.faltando %}<span class="small muted d-block">faltam {{ s.faltando | length }}</span>{% endif %}</td>
+      <td>{% if s.qr %}<span class="badge {{ 'badge-ok' if s.qr.status == 'ativo' else ('badge-danger' if s.qr.status == 'danificado' else 'badge-info') }}" title="{{ STATUS_QR[s.qr.status] }}">{{ s.qr.codigo }} · {{ {'ativo': 'instalado', 'gerado': 'gerado', 'danificado': 'danificado', 'removido': 'removido'}[s.qr.status] }}</span>{% else %}<span class="small muted" aria-hidden="true">–</span><span class="sr-only">sem QR</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not todas and salas | length > 10 %}{{ m.mostrar_todas(salas | length) }}{% endif %}
+{% else %}
+<div class="empty">{{ icone('door-open') }}<h2 class="empty-titulo">Nenhum espaço neste filtro</h2>
+  <p class="small">{% if f == 'equipe' %}Use "Novo espaço" para cadastrar laboratórios, setores e salas que não estão na distribuição do NURCA.{% else %}Escolha outro filtro acima.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

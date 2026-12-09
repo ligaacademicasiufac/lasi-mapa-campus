@@ -1,0 +1,1653 @@
+{
+ "projeto": "3.7 Mapeamento Inteligente do Campus",
+ "nome_curto": "Mapa do Campus",
+ "sigla": "3.7",
+ "descricao": "Demonstração do Mapa do Campus da LASI (UFAC): o campus Rio Branco em 3D andar por andar, salas e banheiros, ocorrências com foto como no Waze, vista aérea do satélite CBERS-4A, guia 3D pelo QR code e navegação com câmera.",
+ "nota_dados": "Dados públicos coletados em 28/11/2026 e 06/12/2026 (OpenStreetMap, NURCA 2026.2, PROPPI, páginas da UFAC e cópia do mapa oficial no Internet Archive); imagem do satélite CBERS-4A de 06/07/2025 (INPE, CC BY 4.0). Telas e vídeos de 07 e 08/12/2026, no modo demonstração: usuários e registros de teste marcados \"Demonstração LASI\", que só existem no banco da demonstração. Preços de 05, 06 e 08/12/2026.",
+ "rodape_md": "LASI · Liga Acadêmica de Sistemas de Informação · UFAC, Rio Branco, Acre. **Código do MVP:** licença MIT; Leaflet 1.9.4 (BSD-2-Clause), MapLibre GL JS 5.24.1 (BSD-3-Clause), three.js 0.185.0 (MIT), fonte Fredoka (SIL OFL 1.1), ícones Lucide (ISC) e segno (BSD-3-Clause), com as licenças em `static/LICENCAS.txt`. **Dados:** mapa, prédios e vias © colaboradores do OpenStreetMap, licença ODbL 1.0; imagem CBERS-4A/WPM de 06/07/2025 © INPE, licença CC BY 4.0 (recorte e contraste da equipe LASI); salas e turnos da distribuição pública do NURCA (2026.2); laboratórios da página pública da PROPPI.",
+ "trilha": [
+  {
+   "titulo": "Entenda",
+   "icone": "lampada",
+   "paginas": [
+    "index.html"
+   ]
+  },
+  {
+   "titulo": "Veja funcionando",
+   "icone": "play",
+   "paginas": [
+    "como-funciona.html",
+    "telas.html"
+   ]
+  },
+  {
+   "titulo": "Experimente",
+   "icone": "mao",
+   "paginas": [
+    "usar.html"
+   ]
+  },
+  {
+   "titulo": "Por dentro",
+   "icone": "engrenagem",
+   "paginas": [
+    "arquitetura.html",
+    "dados.html"
+   ]
+  },
+  {
+   "titulo": "É real?",
+   "icone": "escudo",
+   "paginas": [
+    "conformidade.html",
+    "matriz.html"
+   ]
+  },
+  {
+   "titulo": "Custos e adoção",
+   "icone": "dinheiro",
+   "paginas": [
+    "custos.html",
+    "custos-completo.html",
+    "producao.html",
+    "glossario.html"
+   ]
+  }
+ ],
+ "glossario": {
+  "mapa 3D": "Vista do campus em que cada prédio sobe andar por andar. Dá para tirar o telhado e ver as salas de cada andar.",
+  "andar estimado": "Altura de um prédio que ninguém levantou ainda: 1 andar, até a equipe conferir no local ou o OpenStreetMap informar.",
+  "planta publicada": "Desenho do andar feito pela equipe e aprovado pela coordenação. Só ela vira salas no mapa 3D e caminho no guia.",
+  "importância da sala": "Etiqueta que a equipe dá à sala (aula, laboratório, pesquisa, atendimento, administrativo, apoio). Define a cor e o tamanho do nome no 3D.",
+  "ocorrência": "Aviso de um problema no campus: de estrutura (goteira, rachadura, luz queimada) ou de segurança (furto, briga, área escura).",
+  "fila da equipe": "Lista das ocorrências para a equipe tratar, com prazo por categoria, setor, notas internas e e-mail para quem avisou.",
+  "área aproximada": "Como uma ocorrência de segurança aparece no mapa público: um círculo de 150 m, duas horas depois, sem texto e sem foto.",
+  "vista aérea": "Camada do mapa 3D com a imagem do satélite CBERS-4A recortada pelo contorno do campus.",
+  "CBERS-4A": "Satélite do Brasil e da China. A câmera WPM fotografa com 2 m por pixel; o INPE publica as imagens com licença CC BY 4.0.",
+  "CC BY 4.0": "Licença Creative Commons que deixa usar e adaptar a obra, desde que o crédito ao autor apareça.",
+  "maquete ilustrada": "Imagem PNG do campus inteiro em 3D, gerada pelo próprio app, no estilo pergaminho ou moderno.",
+  "guia 3D": "Personagem desenhado no código que conta a história publicada de um lugar. Abre pelo QR code da porta.",
+  "AR simplificado": "A câmera de trás no fundo e o guia por cima, preso pelos sensores do celular. É o modo do iPhone.",
+  "WebXR": "Padrão da web para realidade aumentada. No Android com ARCore, o guia fica no chão, onde a pessoa tocar.",
+  "QR code": "Código na porta da sala ou do prédio. Abre a página do lugar, o guia 3D e o reporte de problema.",
+  "OpenStreetMap": "Mapa livre feito por voluntários. Prédios, vias e nomes do campus vêm dele (licença ODbL).",
+  "NURCA": "Setor da UFAC que publica a distribuição dos cursos por bloco e sala a cada semestre.",
+  "modo demonstração": "Jeito de rodar o app com usuários e dados de teste num banco próprio, com troca de usuário e tours.",
+  "persona": "Usuário de teste da demonstração: visitante, estudante, equipe de campo, ocupação, patrimônio, leitura ou administração.",
+  "tour": "Passeio guiado pelas telas que importam para cada persona, com balões curtos.",
+  "LGPD": "Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).",
+  "CSP": "Content Security Policy: cabeçalho que só deixa o navegador rodar scripts e estilos do próprio app.",
+  "Permissions-Policy": "Cabeçalho que diz quais páginas podem usar câmera, localização, sensores e microfone.",
+  "HTTPS": "Conexão com criptografia. Câmera, GPS e bússola do celular só funcionam com ela."
+ },
+ "glossario_pagina": {
+  "subtitulo": "Os termos do Mapa do Campus em poucas palavras.",
+  "resumo": [
+   "Termos do mapa 3D, das ocorrências, do guia 3D e da operação.",
+   "Cada termo aparece explicado na primeira vez em cada página."
+  ]
+ },
+ "paginas_md": [
+  {
+   "arquivo": "matriz.html",
+   "fonte": "../docs/CONFORMIDADE.md",
+   "sobretitulo": "Matriz completa",
+   "rotulo": "Matriz",
+   "resumo": [
+    "Cada requisito dos documentos e dos pedidos da equipe, como estava e como está.",
+    "As linhas XQ (maquete) e XE (editor) trazem o pedido de 08/12/2026."
+   ]
+  },
+  {
+   "arquivo": "custos-completo.html",
+   "fonte": "../custos/CUSTOS.md",
+   "sobretitulo": "Documento de custos",
+   "rotulo": "Custos completos",
+   "resumo": [
+    "Todos os itens de custo, com a fonte de cada valor.",
+    "A planilha refaz as contas quando uma premissa muda."
+   ]
+  },
+  {
+   "arquivo": "producao.html",
+   "fonte": "../docs/PRODUCAO.md",
+   "sobretitulo": "Guia de produção",
+   "rotulo": "Produção",
+   "resumo": [
+    "Instalação, rotinas, LGPD e as medições.",
+    "A seção 13 traz as fotos, os vídeos e o HTTPS do celular."
+   ]
+  }
+ ],
+ "paginas": [
+  {
+   "arquivo": "index.html",
+   "titulo": "Mapa do Campus",
+   "menu": "Início",
+   "resumo": [
+    {
+     "icone": "mapa",
+     "texto": "Digite a sala e siga até a porta."
+    },
+    {
+     "icone": "camera",
+     "texto": "A câmera lê o QR da porta."
+    },
+    {
+     "icone": "alerta",
+     "texto": "Avise um problema em 3 toques."
+    }
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Ache a sala e o caminho no campus da UFAC.",
+     "botoes": [
+      {
+       "rotulo": "Ver funcionando",
+       "href": "como-funciona.html"
+      },
+      {
+       "rotulo": "Experimentar",
+       "href": "usar.html"
+      }
+     ],
+     "imagem": "midia/00-maquete-ilustrada.webp",
+     "alt": "Maquete ilustrada do campus Rio Branco no estilo pergaminho, exportada pelo próprio app: prédios em 3D, lagos, matas, vias e pontos de serviço, com o crédito do OpenStreetMap"
+    },
+    {
+     "tipo": "cartoes",
+     "id": "novidades",
+     "titulo": "Novidades",
+     "itens": [
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "Maquete do prédio",
+       "texto": "Andares, salas, paredes e portas em 3D, com zoom.",
+       "valor": "Novo",
+       "href": "telas.html#maquete",
+       "acao": "Ver a maquete",
+       "detalhes": "- Todos, Térreo ou 1º andar, com os andares afastados.\n- \"Tirar o teto\" e a legenda por uso, que filtra.\n- Toque numa sala: nome, uso, andar, área e turma agora.\n- Sem WebGL: a lista de salas e as plantas 2D."
+      },
+      {
+       "icone": "seta",
+       "cor": "rosa",
+       "titulo": "Trajeto entre andares",
+       "texto": "Setas da entrada, pela escada, até a porta da sala.",
+       "valor": "Térreo → 1º",
+       "href": "como-funciona.html#maquete-trajeto",
+       "acao": "Ver o vídeo",
+       "detalhes": "- Um passo por vez, com Anterior e Próximo.\n- \"Sem escadas\" usa o elevador ou a rampa.\n- Em \"Ir para uma sala\", a maquete aparece nos passos de dentro."
+      },
+      {
+       "icone": "ferramenta",
+       "cor": "verde",
+       "titulo": "Editor de medidas",
+       "texto": "Largura, comprimento e uso de cada sala, em metros.",
+       "valor": "13 usos",
+       "href": "telas.html#maquete",
+       "acao": "Ver o editor",
+       "detalhes": "- Arrastar as bordas ou digitar as medidas, de 5 em 5 cm.\n- Girar, duplicar, dividir ao meio e juntar.\n- Cada uso com ícone, cor e nome.\n- Sala fora do contorno ou sobreposta não é publicada."
+      },
+      {
+       "icone": "raio",
+       "cor": "azul",
+       "titulo": "Mapa mais leve",
+       "texto": "Salas só do prédio aberto; 45 marcas em vez de 581.",
+       "valor": "227 KB",
+       "detalhes": "- Primeiro arquivo do mapa: de 1.135 KB para 227 KB.\n- Girando o mapa: de 5 para 21 quadros por segundo (sem placa de vídeo).\n- As salas de um prédio chegam quando ele é escolhido (23 KB)."
+      }
+     ]
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "O que dá para fazer",
+     "itens": [
+      {
+       "icone": "mapa",
+       "titulo": "Ir para uma sala",
+       "texto": "Busca pelo número, bloco ou curso e um passo por tela até a porta.",
+       "href": "como-funciona.html#ir-para-uma-sala",
+       "acao": "Ver o passo a passo"
+      },
+      {
+       "icone": "cubo",
+       "titulo": "Mapa 3D com andares",
+       "texto": "Cada andar com as salas; satélite ou pergaminho num toque.",
+       "href": "telas.html#mapa-3d",
+       "acao": "Ver o mapa 3D"
+      },
+      {
+       "icone": "camera",
+       "titulo": "Câmera",
+       "texto": "Ler o QR da porta, seguir a seta na câmera e abrir o guia 3D.",
+       "href": "telas.html#camera",
+       "acao": "Ver a Câmera"
+      },
+      {
+       "icone": "qrcode",
+       "titulo": "Guia 3D pelo QR",
+       "texto": "Um personagem conta a história do lugar, com legendas.",
+       "href": "telas.html#guia-3d",
+       "acao": "Ver o guia"
+      },
+      {
+       "icone": "alerta",
+       "titulo": "Reportar problema",
+       "texto": "Goteira, luz queimada ou risco: foto, lugar e resposta.",
+       "href": "telas.html#ocorrencias",
+       "acao": "Ver o reporte"
+      },
+      {
+       "icone": "usuarios",
+       "titulo": "Fila da equipe",
+       "texto": "Situação, setor, prazo e mapa de calor das ocorrências.",
+       "href": "telas.html#ocorrencias",
+       "acao": "Ver a fila"
+      }
+     ]
+    },
+    {
+     "tipo": "numeros",
+     "titulo": "Dados reais no sistema",
+     "itens": [
+      {
+       "valor": "118",
+       "rotulo": "prédios do OpenStreetMap em 3D",
+       "icone": "predio"
+      },
+      {
+       "valor": "95",
+       "rotulo": "salas do NURCA 2026.2",
+       "icone": "calendario"
+      },
+      {
+       "valor": "17",
+       "rotulo": "categorias de ocorrência, 5 de segurança",
+       "icone": "alerta"
+      },
+      {
+       "valor": "8",
+       "rotulo": "tours, um por ponto de vista",
+       "icone": "usuarios"
+      }
+     ]
+    },
+    {
+     "tipo": "demo",
+     "porta": 5037,
+     "tour": "primeira-visita",
+     "caminho": "/demonstracao/entrar/visitante",
+     "titulo": "Experimente",
+     "rotulo": "Começar a primeira visita",
+     "dica": "Abre a demonstração neste computador (demonstrar.bat) e começa o tour sem login.",
+     "rotulo_personas": "Ou veja pelo olhar de:",
+     "personas": [
+      {
+       "nome": "Tour do visitante",
+       "papel": "Chegar ao campus e achar o prédio.",
+       "tour": "visitante",
+       "caminho": "/demonstracao/entrar/visitante",
+       "icone": "usuario"
+      },
+      {
+       "nome": "Tour do estudante",
+       "papel": "Ir à sala, QR e reportar problemas.",
+       "tour": "estudante",
+       "caminho": "/demonstracao/entrar/estudante",
+       "icone": "alerta"
+      },
+      {
+       "nome": "Tour da administração",
+       "papel": "Fila, plantas, guia 3D, contas e auditoria.",
+       "tour": "admin",
+       "caminho": "/demonstracao/entrar/admin",
+       "icone": "engrenagem"
+      },
+      {
+       "nome": "Tour da equipe de campo",
+       "papel": "Levantamento, QR codes, plantas e banheiros.",
+       "tour": "equipe",
+       "caminho": "/demonstracao/entrar/equipe",
+       "icone": "mapa"
+      }
+     ]
+    }
+   ],
+   "tempo_leitura": false
+  },
+  {
+   "arquivo": "como-funciona.html",
+   "titulo": "Como funciona",
+   "menu": "Como funciona",
+   "resumo": [
+    "No mapa 3D, tocar num prédio e num andar mostra as salas.",
+    "Uma ocorrência sai em 3 toques e chega à fila da equipe.",
+    "O QR da porta abre o guia 3D; o guia com câmera leva até a sala."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Do prédio à sala, do problema à resposta, do QR à história.",
+     "video": "midia/video-mapa3d-e-ocorrencias.webm",
+     "poster": "midia/m3d-03-primeiro-andar.webp",
+     "legenda": "Vídeo de 43 s, sem som: mapa 3D, andares, pergaminho, vista aérea e uma ocorrência em 3 toques. Modo demonstração, 1366 × 768."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Nesta página",
+     "itens": [
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "Maquete e trajeto",
+       "texto": "Do térreo ao 1º andar, um passo por vez.",
+       "valor": "Novo",
+       "href": "#maquete-trajeto",
+       "acao": "Ver o vídeo"
+      },
+      {
+       "icone": "mapa",
+       "cor": "azul",
+       "titulo": "Ir para uma sala",
+       "texto": "Busca, entrada e passos até a porta.",
+       "valor": "1 passo por tela"
+      },
+      {
+       "icone": "camera",
+       "cor": "verde",
+       "titulo": "Câmera e guia 3D",
+       "texto": "O QR da porta abre a história do lugar."
+      },
+      {
+       "icone": "alerta",
+       "cor": "ambar",
+       "titulo": "Ocorrências",
+       "texto": "Foto, lugar e resposta da equipe.",
+       "valor": "3 toques"
+      }
+     ]
+    },
+    {
+     "tipo": "video",
+     "id": "maquete-trajeto",
+     "titulo": "Maquete: do térreo ao 1º andar",
+     "arquivo": "midia/r6-video-maquete-rota.webm",
+     "poster": "midia/r6-video-maquete-rota.webp",
+     "legenda": "Bloco A07: da entrada principal à Sala 5, no 1º andar, pela escada, em 4 passos. Sem som."
+    },
+    {
+     "tipo": "video",
+     "titulo": "Ir para uma sala",
+     "arquivo": "midia/r5-video-ir-para-a-sala.webm",
+     "poster": "midia/r5-ir-02-passo-celular.webp",
+     "legenda": "Da busca à porta da Sala 5 do Bloco A07, um passo por tela (planta sugerida). Sem som."
+    },
+    {
+     "tipo": "video",
+     "titulo": "Vídeo: Câmera, QR da porta e guia 3D",
+     "arquivo": "midia/r5-video-camera.webm",
+     "poster": "midia/r5-03-camera-celular.webp",
+     "legenda": "No celular: a Câmera, o código do QR da porta, a sala e o guia 3D. Sem som."
+    },
+    {
+     "tipo": "video",
+     "titulo": "Vídeo: mapa 3D com andares, satélite e pergaminho",
+     "arquivo": "midia/r5-video-3d-andares.webm",
+     "poster": "midia/r5-08-3d-satelite.webp",
+     "legenda": "Bloco A07 aberto, andar por andar, e a barra Mapa, Satélite e Pergaminho. Sem som, 1366 × 768."
+    },
+    {
+     "tipo": "passos",
+     "titulo": "Mapa 3D em 6 telas",
+     "carrossel": true,
+     "itens": [
+      {
+       "titulo": "Ver o campus",
+       "md": "Prédios em 3D e 13 camadas: banheiros, acessibilidade, ocorrências, vista aérea e outras.",
+       "imagem": "midia/m3d-01-mapa3d.webp",
+       "alt": "Mapa 3D do campus com os prédios em 3D, rótulos dos blocos, mini mapa com o norte e o painel de camadas",
+       "legenda": "`/vista`"
+      },
+      {
+       "titulo": "Tirar o telhado",
+       "md": "Toque num prédio e escolha o andar. As salas vêm das plantas publicadas.",
+       "imagem": "midia/m3d-03-primeiro-andar.webp",
+       "alt": "Bloco A07 com o 1º andar escolhido na pilha de andares e as salas com nome e ícone",
+       "legenda": "pilha de andares"
+      },
+      {
+       "titulo": "Separar os andares",
+       "md": "Os andares se afastam para ver os dois de uma vez.",
+       "imagem": "midia/m3d-04-andares-separados.webp",
+       "alt": "Bloco A07 com o térreo e o 1º andar afastados, cada um com as salas",
+       "legenda": "Separar andares"
+      },
+      {
+       "titulo": "Cartão da sala",
+       "md": "O que é, turma de agora, lugares, recursos, banheiro mais perto e Como chegar.",
+       "imagem": "midia/m3d-07-cartao-da-sala.webp",
+       "alt": "Cartão da sala no painel do mapa 3D com a turma de agora, o banheiro mais perto e o botão Como chegar",
+       "legenda": "cartão da sala"
+      },
+      {
+       "titulo": "Banheiros",
+       "md": "Por andar e por tipo, com o mais perto de você ou da sala.",
+       "imagem": "midia/m3d-08-banheiros.webp",
+       "alt": "Lista de banheiros por prédio e andar, com os tipos masculino, feminino e acessível",
+       "legenda": "`/banheiros`"
+      },
+      {
+       "titulo": "Vista aérea",
+       "md": "O campus sobre a imagem do satélite CBERS-4A, com o crédito do INPE no canto.",
+       "imagem": "midia/m3d-06-vista-aerea.webp",
+       "alt": "Mapa 3D no estilo pergaminho sobre a imagem do satélite recortada pelo contorno do campus",
+       "legenda": "camada Vista aérea"
+      }
+     ]
+    },
+    {
+     "tipo": "passos",
+     "titulo": "Ocorrências em 3 toques",
+     "carrossel": true,
+     "itens": [
+      {
+       "titulo": "O que aconteceu",
+       "md": "Estrutura ou segurança. Segurança mostra 190, 193 e 192 antes.",
+       "imagem": "midia/cel-03-reportar-1.webp",
+       "alt": "Celular com a etapa 1 de 3: categorias de estrutura e de segurança em botões grandes",
+       "legenda": "`/ocorrencias/nova`"
+      },
+      {
+       "titulo": "Onde",
+       "md": "Localização do celular, ponto no mapa ou a sala do QR.",
+       "imagem": "midia/cel-04-reportar-2.webp",
+       "alt": "Celular com a etapa 2 de 3: Usar minha localização, Marcar no mapa e a escolha do prédio",
+       "legenda": "etapa 2"
+      },
+      {
+       "titulo": "Foto e uma frase",
+       "md": "Até 3 fotos, comprimidas no celular e sem a localização da foto.",
+       "imagem": "midia/cel-05-reportar-3.webp",
+       "alt": "Celular com a etapa 3 de 3: foto escolhida com o aviso sem localização e o texto da ocorrência",
+       "legenda": "etapa 3"
+      },
+      {
+       "titulo": "Protocolo",
+       "md": "O código para acompanhar. Cada mudança chega por e-mail.",
+       "imagem": "midia/cel-06-recebida.webp",
+       "alt": "Celular com a ocorrência recebida, o protocolo e o prazo da categoria",
+       "legenda": "recebida"
+      },
+      {
+       "titulo": "Segurança primeiro",
+       "md": "Furto ou briga: telefones de emergência no topo, e pode ser sem identificação.",
+       "imagem": "midia/cel-07-seguranca.webp",
+       "alt": "Celular com a faixa de emergência 190, 193 e 192 antes do formulário de furto ou roubo",
+       "legenda": "segurança"
+      },
+      {
+       "titulo": "Mapa público",
+       "md": "Ícone e idade de cada ponto. Segurança só como área aproximada, 2 h depois.",
+       "imagem": "midia/oc-01-ocorrencias.webp",
+       "alt": "Mapa das ocorrências abertas com ícones por categoria e áreas aproximadas das de segurança",
+       "legenda": "`/ocorrencias`"
+      },
+      {
+       "titulo": "Fila da equipe",
+       "md": "Números no topo, filtros, mapa de calor e CSV sem dados pessoais.",
+       "imagem": "midia/oc-05-fila-da-equipe.webp",
+       "alt": "Fila das ocorrências da equipe com os números no topo, os filtros e o mapa",
+       "legenda": "`/equipe/ocorrencias/`"
+      },
+      {
+       "titulo": "Tratar",
+       "md": "Situação, setor, notas internas, linha do tempo e e-mail para quem avisou.",
+       "imagem": "midia/oc-06-detalhe.webp",
+       "alt": "Detalhe de uma ocorrência na equipe com fotos, situação, setor, notas e a linha do tempo",
+       "legenda": "detalhe"
+      }
+     ]
+    },
+    {
+     "tipo": "video",
+     "titulo": "Vídeo: guia 3D e navegação com câmera",
+     "arquivo": "midia/video-holograma-e-ar.webm",
+     "poster": "midia/p03-guia-3d-celular.webp",
+     "legenda": "36 s no celular: QR da sala, guia 3D, AR simplificado, pessoa com fundo verde (figura de teste) e navegação até a chegada. Câmera falsa do navegador de teste."
+    },
+    {
+     "tipo": "passos",
+     "titulo": "Guia 3D e navegação AR",
+     "carrossel": true,
+     "itens": [
+      {
+       "titulo": "Ler o QR da porta",
+       "md": "A sala abre com \"O guia 3D conta a história daqui\".",
+       "imagem": "midia/p01-sala-pelo-qr-celular.webp",
+       "alt": "Celular com a Sala 2 aberta pelo QR e o convite Ver o guia em destaque",
+       "legenda": "`/q/<código>`"
+      },
+      {
+       "titulo": "Escolher o modo",
+       "md": "Com câmera, em 3D sem câmera ou em texto. A tela diz o que o celular oferece.",
+       "imagem": "midia/p02-guia-inicio-celular.webp",
+       "alt": "Celular com a escolha Ver com a câmera, Ver em 3D sem câmera e Ler em texto, e o aviso de privacidade",
+       "legenda": "`/holograma/sala/<chave>`"
+      },
+      {
+       "titulo": "O guia conta",
+       "md": "A história publicada, com legenda e cartões de fatos reais.",
+       "imagem": "midia/p03-guia-3d-computador.webp",
+       "alt": "Guia 3D em azul ciano contando a história do Bloco A07, com legenda, cartão de fato e os botões Pausar, Legendas e Com câmera",
+       "legenda": "guia 3D sem câmera"
+      },
+      {
+       "titulo": "Com a câmera",
+       "md": "No iPhone e nos outros, o guia fica preso pelos sensores; no Android com ARCore, no chão.",
+       "imagem": "midia/p04-guia-ar-simplificado-celular.webp",
+       "alt": "Celular com a câmera no fundo e o guia 3D por cima, contando a gravação",
+       "legenda": "AR simplificado"
+      },
+      {
+       "titulo": "Pessoa como holograma",
+       "md": "Vídeo com fundo verde, só com a autorização assinada.",
+       "imagem": "midia/p05-pessoa-holograma-celular.webp",
+       "alt": "Celular com o vídeo de teste sem o fundo verde no palco do guia",
+       "legenda": "figura de teste, não é uma pessoa"
+      },
+      {
+       "titulo": "Seta 3D e trilha",
+       "md": "O guia anda junto e aponta o caminho; o celular vibra antes das curvas.",
+       "imagem": "midia/a02-ar-seta-3d-celular.webp",
+       "alt": "Celular com a seta 3D, a distância, as marcas no chão e o guia apontando o caminho",
+       "legenda": "`/ar`"
+      },
+      {
+       "titulo": "Chegada",
+       "md": "O guia comemora e oferece a história do lugar.",
+       "imagem": "midia/a03-ar-chegada-celular.webp",
+       "alt": "Celular com Você chegou e o botão Ouvir a história deste lugar",
+       "legenda": "chegada"
+      }
+     ]
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "Regras que o sistema aplica",
+     "itens": [
+      {
+       "titulo": "Andares e salas",
+       "md": "Altura de cada prédio: andares do levantamento em campo, `building:levels` do OSM ou 1 andar estimado. Salas só de plantas publicadas pela coordenação; sem planta, \"planta não levantada\". Sala restrita aparece sem nome e sem cartão."
+      },
+      {
+       "titulo": "Ocorrências e privacidade",
+       "md": "E-mail da UFAC confirmado por link de uso único (30 min); segurança pode ser sem identificação. Até 6 reportes por hora por aparelho. Furto, briga e área escura aparecem como área de 150 m, 2 horas depois; assédio nunca vai ao mapa. Quem reportou deixa de estar ligado à ocorrência 30 dias depois do fechamento; as fotos saem em 180 dias. O canal da segurança do campus não foi achado em fonte pública: a tela diz \"a confirmar\"."
+      },
+      {
+       "titulo": "Vista aérea",
+       "md": "Cena CBERS-4A da câmera WPM, 2 m por pixel, de 06/07/2025, do INPE pelo Brazil Data Cube (CC BY 4.0). Recorte e contraste da equipe LASI. A imagem fica no próprio app: nada é baixado de fora, e o crédito aparece no mapa quando a camada liga."
+      },
+      {
+       "titulo": "Guia 3D e navegação",
+       "md": "O guia só conta histórias publicadas e fatos do próprio app, cada um com a fonte. Câmera, sensores e posição ficam no celular. Câmera, bússola e GPS exigem HTTPS. WebXR só no Chrome do Android com ARCore; falta testar em celulares reais."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "telas.html",
+   "titulo": "Telas",
+   "menu": "Telas",
+   "resumo": [
+    "As telas novas, no modo demonstração, de 07 a 09/12/2026.",
+    "Clique numa tela para ampliar."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "As telas que importam, do mapa 3D à fila da equipe."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Nesta página",
+     "itens": [
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "Maquete e editor",
+       "texto": "Salas em 3D, trajeto entre andares e medidas.",
+       "valor": "Novo",
+       "href": "#maquete",
+       "acao": "Ver as telas"
+      },
+      {
+       "icone": "mapa",
+       "cor": "azul",
+       "titulo": "Mapa 3D",
+       "texto": "Prédios, andares, satélite e pergaminho.",
+       "href": "#mapa-3d",
+       "acao": "Ver as telas"
+      },
+      {
+       "icone": "camera",
+       "cor": "verde",
+       "titulo": "Câmera e guia 3D",
+       "texto": "QR da porta, seta na câmera e história.",
+       "href": "#camera",
+       "acao": "Ver as telas"
+      },
+      {
+       "icone": "alerta",
+       "cor": "ambar",
+       "titulo": "Ocorrências",
+       "texto": "Reporte em 3 toques e a fila da equipe.",
+       "href": "#ocorrencias",
+       "acao": "Ver as telas"
+      },
+      {
+       "icone": "usuarios",
+       "cor": "cinza",
+       "titulo": "Área da equipe",
+       "texto": "Plantas, QR codes, banheiros e auditoria.",
+       "href": "#equipe",
+       "acao": "Ver as telas"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "maquete",
+     "titulo": "Maquete, trajeto e editor",
+     "itens": [
+      {
+       "imagem": "midia/r6-01-maquete.webp",
+       "legenda": "Maquete do Bloco A07, andares afastados",
+       "alt": "Maquete 3D do Bloco A07 com os dois andares afastados, as salas na cor do uso com ícone e nome, e a lista de salas por andar ao lado"
+      },
+      {
+       "imagem": "midia/r6-02-rota-terreo-1-andar.webp",
+       "legenda": "Trajeto do térreo à Sala 5, no 1º andar",
+       "alt": "Trajeto na maquete do Bloco A07: linha com setas pelo corredor do térreo, subida pela escada e a Sala 5 em amarelo no 1º andar, com os 4 passos ao lado"
+      },
+      {
+       "imagem": "midia/r6-03-editor-medidas.webp",
+       "legenda": "Editor da planta: medidas e uso da Sala 1",
+       "alt": "Editor da planta do térreo do Bloco A07 com a Sala 1 escolhida e o painel com nome, uso, posição, largura, comprimento e área em metros"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "mapa-3d",
+     "titulo": "Mapa 3D",
+     "itens": [
+      {
+       "imagem": "midia/m3d-01-mapa3d.webp",
+       "alt": "Mapa 3D do campus com o painel de camadas",
+       "legenda": "`/vista`"
+      },
+      {
+       "imagem": "midia/r5-08-3d-satelite.webp",
+       "alt": "Mapa 3D com a vista de satélite e a barra Mapa, Satélite e Pergaminho",
+       "legenda": "Satélite"
+      },
+      {
+       "imagem": "midia/m3d-02-predio.webp",
+       "alt": "Bloco A07 escolhido, com a pilha de andares e o painel do prédio",
+       "legenda": "prédio escolhido"
+      },
+      {
+       "imagem": "midia/m3d-03-primeiro-andar.webp",
+       "alt": "1º andar do Bloco A07 com as salas",
+       "legenda": "1º andar"
+      },
+      {
+       "imagem": "midia/m3d-04-andares-separados.webp",
+       "alt": "Andares do Bloco A07 separados",
+       "legenda": "andares separados"
+      },
+      {
+       "imagem": "midia/m3d-05-pergaminho.webp",
+       "alt": "O mesmo mapa no estilo pergaminho",
+       "legenda": "estilo pergaminho"
+      },
+      {
+       "imagem": "midia/m3d-06-vista-aerea.webp",
+       "alt": "Mapa sobre a imagem do satélite CBERS-4A recortada pelo campus",
+       "legenda": "vista aérea (INPE, CC BY 4.0)"
+      },
+      {
+       "imagem": "midia/m3d-07-cartao-da-sala.webp",
+       "alt": "Cartão da sala com turma, banheiro mais perto e Como chegar",
+       "legenda": "cartão da sala"
+      },
+      {
+       "imagem": "midia/m3d-08-banheiros.webp",
+       "alt": "Banheiros por prédio e andar",
+       "legenda": "`/banheiros`"
+      },
+      {
+       "imagem": "midia/maquete-campus-moderna.webp",
+       "alt": "Maquete ilustrada do campus no estilo moderno",
+       "legenda": "maquete em PNG, estilo moderno"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "camera",
+     "titulo": "Câmera: QR, AR e guia 3D",
+     "itens": [
+      {
+       "imagem": "midia/r5-03-camera-celular.webp",
+       "alt": "Câmera no celular: Ler o QR da porta, Ir com a câmera e Guia 3D",
+       "legenda": "`/camera`"
+      },
+      {
+       "imagem": "midia/r5-04-camera-computador.webp",
+       "alt": "Câmera no computador, com o QR desta página e uma prévia de cada opção",
+       "legenda": "no computador"
+      },
+      {
+       "imagem": "midia/r5-05-leitor-qr-celular.webp",
+       "alt": "Leitor de QR com o campo do código impresso",
+       "legenda": "ler o QR"
+      },
+      {
+       "imagem": "midia/r5-15-sala-pelo-qr-celular.webp",
+       "alt": "Sala 2 aberta pelo QR, com o convite do guia 3D",
+       "legenda": "sala pelo QR"
+      },
+      {
+       "imagem": "midia/r5-06-guias-3d-celular.webp",
+       "alt": "Lugares com guia 3D publicado",
+       "legenda": "lugares com guia 3D"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "ir-sala",
+     "titulo": "Ir para uma sala",
+     "itens": [
+      {
+       "imagem": "midia/r5-ir-01-busca-celular.webp",
+       "alt": "Busca Para onde você vai? com as salas encontradas",
+       "legenda": "busca"
+      },
+      {
+       "imagem": "midia/r5-ir-02-passo-celular.webp",
+       "alt": "Um passo do caminho: instrução grande, trecho do mapa e Próximo",
+       "legenda": "passo a passo"
+      },
+      {
+       "imagem": "midia/r5-ir-03-chegada-celular.webp",
+       "alt": "Você chegou: a sala no fim do caminho",
+       "legenda": "chegada"
+      },
+      {
+       "imagem": "midia/r5-ir-05-planta-celular.webp",
+       "alt": "Planta do Térreo do Bloco A07: salas divididas, com nome e cor por uso",
+       "legenda": "planta do andar"
+      },
+      {
+       "imagem": "midia/r5-ir-04-passo-computador.webp",
+       "alt": "No computador: os passos ao lado da planta com o caminho",
+       "legenda": "no computador"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "ocorrencias",
+     "titulo": "Ocorrências",
+     "itens": [
+      {
+       "imagem": "midia/oc-01-ocorrencias.webp",
+       "alt": "Mapa das ocorrências abertas",
+       "legenda": "`/ocorrencias`"
+      },
+      {
+       "imagem": "midia/cel-03-reportar-1.webp",
+       "alt": "Reporte no celular, etapa 1",
+       "legenda": "etapa 1: o que"
+      },
+      {
+       "imagem": "midia/cel-04-reportar-2.webp",
+       "alt": "Reporte no celular, etapa 2",
+       "legenda": "etapa 2: onde"
+      },
+      {
+       "imagem": "midia/cel-05-reportar-3.webp",
+       "alt": "Reporte no celular, etapa 3",
+       "legenda": "etapa 3: foto"
+      },
+      {
+       "imagem": "midia/cel-06-recebida.webp",
+       "alt": "Ocorrência recebida com o protocolo",
+       "legenda": "protocolo"
+      },
+      {
+       "imagem": "midia/cel-07-seguranca.webp",
+       "alt": "Faixa de emergência antes do formulário de segurança",
+       "legenda": "segurança"
+      },
+      {
+       "imagem": "midia/oc-05-fila-da-equipe.webp",
+       "alt": "Fila das ocorrências da equipe",
+       "legenda": "fila da equipe"
+      },
+      {
+       "imagem": "midia/oc-06-detalhe.webp",
+       "alt": "Detalhe de uma ocorrência na equipe, página inteira",
+       "legenda": "tratar uma ocorrência"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "guia-3d",
+     "titulo": "Guia 3D e navegação com câmera",
+     "itens": [
+      {
+       "imagem": "midia/p01-sala-pelo-qr-celular.webp",
+       "alt": "Sala aberta pelo QR com o convite do guia 3D",
+       "legenda": "pelo QR"
+      },
+      {
+       "imagem": "midia/p02-guia-inicio-celular.webp",
+       "alt": "Escolha do modo do guia 3D",
+       "legenda": "escolha do modo"
+      },
+      {
+       "imagem": "midia/p03-guia-3d-celular.webp",
+       "alt": "Guia 3D sem câmera no celular, com legenda e cartão de fato",
+       "legenda": "3D sem câmera"
+      },
+      {
+       "imagem": "midia/p04-guia-ar-simplificado-celular.webp",
+       "alt": "Guia 3D sobre a câmera",
+       "legenda": "AR simplificado"
+      },
+      {
+       "imagem": "midia/p05-pessoa-holograma-celular.webp",
+       "alt": "Vídeo de teste sem o fundo verde",
+       "legenda": "pessoa como holograma (teste)"
+      },
+      {
+       "imagem": "midia/p06-guia-texto-celular.webp",
+       "alt": "Modo texto do guia com a história e os fatos",
+       "legenda": "modo texto"
+      },
+      {
+       "imagem": "midia/p07-sem-historia-celular.webp",
+       "alt": "Lugar sem história, com o próximo passo",
+       "legenda": "estado vazio"
+      },
+      {
+       "imagem": "midia/a01-ar-inicio-celular.webp",
+       "alt": "Guia com câmera com as opções de seta 3D, guia junto e voz",
+       "legenda": "`/ar`, início"
+      },
+      {
+       "imagem": "midia/a02-ar-seta-3d-celular.webp",
+       "alt": "Seta 3D, trilha no chão e o guia",
+       "legenda": "seta 3D"
+      },
+      {
+       "imagem": "midia/a03-ar-chegada-celular.webp",
+       "alt": "Chegada com o guia comemorando",
+       "legenda": "chegada"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "celular",
+     "titulo": "No celular",
+     "itens": [
+      {
+       "imagem": "midia/r5-01-inicio-celular.webp",
+       "alt": "Início no celular: Para onde você vai?, 6 blocos e o mapa",
+       "legenda": "início"
+      },
+      {
+       "imagem": "midia/r5-07-3d-barra-celular.webp",
+       "alt": "Mapa 3D no celular com Mapa, Satélite e Pergaminho",
+       "legenda": "mapa 3D"
+      },
+      {
+       "imagem": "midia/r5-13-mais-celular.webp",
+       "alt": "Folha Mais aberta no celular",
+       "legenda": "folha Mais"
+      },
+      {
+       "imagem": "midia/cel-09-sala-pelo-qr.webp",
+       "alt": "Sala aberta pelo QR no celular",
+       "legenda": "sala pelo QR"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "equipe",
+     "titulo": "Área da equipe",
+     "itens": [
+      {
+       "imagem": "midia/m3d-09-equipe-banheiros-salas.webp",
+       "alt": "Cadastro de banheiros por andar e importância das salas",
+       "legenda": "banheiros e salas 3D"
+      },
+      {
+       "imagem": "midia/x-05-equipe-guia-3d.webp",
+       "alt": "Lugares com guia 3D e a situação de cada um",
+       "legenda": "guia 3D"
+      },
+      {
+       "imagem": "midia/x-06-equipe-guia-3d-lugar.webp",
+       "alt": "Guia 3D de um lugar: história, fatos, vídeo de pessoa e publicar, página inteira",
+       "legenda": "guia 3D de um lugar"
+      },
+      {
+       "imagem": "midia/nav-03-ajuda.webp",
+       "alt": "Gaveta de ajuda com três linhas sobre a tela",
+       "legenda": "ajuda em toda tela"
+      },
+      {
+       "imagem": "midia/x-04-patrimonio.webp",
+       "alt": "Patrimônio por sala, só para a equipe",
+       "legenda": "patrimônio"
+      }
+     ]
+    },
+    {
+     "tipo": "galeria",
+     "id": "demonstracao",
+     "titulo": "Demonstração e outras telas",
+     "itens": [
+      {
+       "imagem": "midia/r5-16-personas.webp",
+       "alt": "Página das personas com Começar o tour",
+       "legenda": "personas"
+      },
+      {
+       "imagem": "midia/r5-10-tour-primeira-visita.webp",
+       "alt": "Tour Primeira visita: balão com o nome do tour e o botão Ouvir",
+       "legenda": "tour"
+      },
+      {
+       "imagem": "midia/x-01-rota-sem-escadas.webp",
+       "alt": "Rota a pé sem escadas com distância e tempo",
+       "legenda": "`/rota`"
+      },
+      {
+       "imagem": "midia/x-02-planta-do-predio.webp",
+       "alt": "Prédio por dentro com a planta do andar",
+       "legenda": "`/interior/A07`"
+      },
+      {
+       "imagem": "midia/x-03-sala.webp",
+       "alt": "Página da sala com Como chegar, Ver na planta e Guia com câmera",
+       "legenda": "`/sala/<chave>`"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "usar.html",
+   "titulo": "Como usar",
+   "menu": "Como usar",
+   "resumo": [
+    "Abra a demonstração e comece pela Primeira visita.",
+    "No fim de cada tour, escolha outro ponto de vista.",
+    "No celular, use o endereço com HTTPS: câmera, bússola e GPS dependem dele."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Experimente com usuários de teste: um tour por ponto de vista."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Em resumo",
+     "itens": [
+      {
+       "icone": "play",
+       "cor": "roxo",
+       "titulo": "Primeira visita",
+       "texto": "Começa sem login e passa pela maquete do A07.",
+       "valor": "7 passos"
+      },
+      {
+       "icone": "usuarios",
+       "cor": "azul",
+       "titulo": "Um tour por papel",
+       "texto": "Visitante, estudante, equipe de campo e administração.",
+       "valor": "8 tours"
+      },
+      {
+       "icone": "cubo",
+       "cor": "rosa",
+       "titulo": "Maquete com trajeto",
+       "texto": "Em /maquete/A07, toque numa sala e em \"Ir até aqui\"."
+      },
+      {
+       "icone": "camera",
+       "cor": "verde",
+       "titulo": "Celular com HTTPS",
+       "texto": "Câmera, bússola e GPS dependem do HTTPS."
+      }
+     ]
+    },
+    {
+     "tipo": "demo",
+     "porta": 5037,
+     "tour": "primeira-visita",
+     "caminho": "/demonstracao/entrar/visitante",
+     "titulo": "Experimente",
+     "rotulo": "Começar a primeira visita",
+     "dica": "Abre a demonstração neste computador (demonstrar.bat) e começa o tour sem login.",
+     "rotulo_personas": "Tours por ponto de vista:",
+     "personas": [
+      {
+       "nome": "Tour do visitante",
+       "papel": "Chegar ao campus e achar o prédio.",
+       "tour": "visitante",
+       "caminho": "/demonstracao/entrar/visitante",
+       "icone": "usuario"
+      },
+      {
+       "nome": "Tour do estudante",
+       "papel": "Ir à sala, QR e reportar problemas.",
+       "tour": "estudante",
+       "caminho": "/demonstracao/entrar/estudante",
+       "icone": "alerta"
+      },
+      {
+       "nome": "Tour da administração",
+       "papel": "Fila, plantas, guia 3D, contas e auditoria.",
+       "tour": "admin",
+       "caminho": "/demonstracao/entrar/admin",
+       "icone": "engrenagem"
+      },
+      {
+       "nome": "Tour da equipe de campo",
+       "papel": "Levantamento, QR codes, plantas e banheiros.",
+       "tour": "equipe",
+       "caminho": "/demonstracao/entrar/equipe",
+       "icone": "mapa"
+      },
+      {
+       "nome": "Tour de ocupação e IoT",
+       "papel": "Salas por horário e o que o público vê.",
+       "tour": "ocupacao",
+       "caminho": "/demonstracao/entrar/ocupacao",
+       "icone": "relogio"
+      },
+      {
+       "nome": "Tour do patrimônio",
+       "papel": "Bens por sala e conferência no celular.",
+       "tour": "patrimonio",
+       "caminho": "/demonstracao/entrar/patrimonio",
+       "icone": "cadeado"
+      },
+      {
+       "nome": "Tour de somente leitura",
+       "papel": "Painel, indicadores e dados abertos.",
+       "tour": "leitura",
+       "caminho": "/demonstracao/entrar/leitura",
+       "icone": "olho"
+      }
+     ]
+    },
+    {
+     "tipo": "passos",
+     "titulo": "Em 3 passos",
+     "itens": [
+      {
+       "titulo": "Abrir",
+       "md": "Dê dois cliques em `demonstrar.bat` (Linux e macOS: `sh demonstrar.sh`). O navegador abre em http://127.0.0.1:5037/demonstracao.",
+       "imagem": "midia/r5-16-personas.webp",
+       "alt": "Página das personas com Começar o tour e Só entrar",
+       "legenda": "`/demonstracao`"
+      },
+      {
+       "titulo": "Seguir o tour",
+       "md": "Comece pela **Primeira visita** ou escolha uma persona e clique em **Começar o tour**. O balão diz de quem é o tour e tem o botão **Ouvir**.",
+       "imagem": "midia/r5-10-tour-primeira-visita.webp",
+       "alt": "Balão do tour Primeira visita sobre a busca Para onde você vai?",
+       "legenda": "Primeira visita · 1 de 6"
+      },
+      {
+       "titulo": "Ver o que falta",
+       "md": "Na faixa da demonstração, **O que ver** marca o que já foi visto. No celular, tudo fica em **Opções**.",
+       "imagem": "midia/r5-12-faixa-opcoes-celular.webp",
+       "alt": "Faixa da demonstração no celular com o menu Opções aberto",
+       "legenda": "Opções, no celular"
+      }
+     ]
+    },
+    {
+     "tipo": "aviso",
+     "tom": "atencao",
+     "md": "O modo demonstração nunca vai para produção: recusa o banco do pacote, só abre para a rede com `DEMO_PUBLICA=1` e não envia e-mail."
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "Celular, uso real e produção",
+     "itens": [
+      {
+       "titulo": "Ver no celular",
+       "md": "Para ver no celular, rode a ferramenta interna de celular da LASI (mesma rede Wi-Fi). O endereço é HTTPS: câmera, bússola e GPS do guia só funcionam assim. Na primeira vez, aceite o aviso do certificado."
+      },
+      {
+       "titulo": "Uso real neste computador",
+       "md": "Dê dois cliques em `iniciar.bat` e abra http://127.0.0.1:5037. Enquanto não há conta, a área da equipe abre sem login, só neste computador. Primeira conta: `python gerenciar.py usuario-criar --email voce@ufac.br --nome \"Seu nome\" --papel admin`."
+      },
+      {
+       "titulo": "Produção",
+       "md": "`python servir.py` atrás de Caddy ou nginx com HTTPS e `python tarefas.py loop`. As migrações 0008 (guia 3D) e 0009 (mapa 3D e ocorrências) rodam sozinhas na subida. Manual: [Produção](producao.html)."
+      }
+     ]
+    },
+    {
+     "tipo": "tabela",
+     "titulo": "Decisões que a equipe precisa tomar",
+     "colunas": [
+      "Decisão",
+      "Hoje",
+      "Onde"
+     ],
+     "linhas": [
+      [
+       "Canal da segurança do campus nas ocorrências",
+       "não achamos canal público; a tela diz \"a confirmar\"",
+       "`OCORRENCIAS_CANAL_SEGURANCA` no `.env`"
+      ],
+      [
+       "Prazos de guarda das ocorrências",
+       "quem reportou some 30 dias depois de fechar; fotos e texto de segurança em 180",
+       "`.env` (PRODUCAO.md, seção 13)"
+      ],
+      [
+       "Guia 3D automático",
+       "todo lugar com história publicada já mostra o guia",
+       "ou a coordenação publica cada guia"
+      ],
+      [
+       "Vídeo de pessoa no guia",
+       "90 s recomendados; 3 min e 30 MB no máximo",
+       "`holograma.py`"
+      ],
+      [
+       "Quem publica plantas, histórias e guias",
+       "o papel `admin`",
+       "ou um papel próprio de coordenação"
+      ],
+      [
+       "Voz das instruções do /ar",
+       "desligada por padrão",
+       "ligar por padrão?"
+      ],
+      [
+       "Imagem aérea",
+       "CBERS-4A, 2 m por pixel, de graça",
+       "ou drone para mais detalhe (custos, seção 4.6)"
+      ],
+      [
+       "Testes em celulares reais",
+       "falta Android com ARCore e iPhone",
+       "com o projeto 3.2, antes de divulgar"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "arquitetura.html",
+   "titulo": "Arquitetura",
+   "menu": "Arquitetura",
+   "resumo": [
+    "Flask, SQLite e JavaScript sem framework; bibliotecas guardadas no projeto.",
+    "MapLibre desenha o mapa 3D; three.js desenha o guia 3D.",
+    "Câmera, sensores e posição ficam no celular."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Um app, um banco e nenhum serviço de fora em tempo de execução, além dos tiles do mapa."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Em resumo",
+     "itens": [
+      {
+       "icone": "servidor",
+       "cor": "cinza",
+       "titulo": "Flask e SQLite",
+       "texto": "Um app e um banco; JavaScript sem framework."
+      },
+      {
+       "icone": "mapa",
+       "cor": "azul",
+       "titulo": "MapLibre no campus",
+       "texto": "Mapa 3D dos prédios sobre os tiles do mapa."
+      },
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "three.js na maquete",
+       "texto": "Guia 3D e maquete, guardados no projeto, sem addons.",
+       "valor": "0.185",
+       "detalhes": "- `/api/maquete/<prédio>.json`: contorno, salas, portas, escadas e elevadores por andar.\n- Paredes calculadas no servidor: a parede comum entre duas salas sai uma vez.\n- Geometrias unidas por andar e nomes só nos andares à vista."
+      },
+      {
+       "icone": "escudo",
+       "cor": "verde",
+       "titulo": "CSP estrita",
+       "texto": "Nenhum estilo ou script em linha nas páginas."
+      },
+      {
+       "icone": "camera",
+       "cor": "ambar",
+       "titulo": "Sensores no celular",
+       "texto": "Câmera, bússola e posição ficam no aparelho."
+      }
+     ]
+    },
+    {
+     "tipo": "pre",
+     "titulo": "Diagrama",
+     "texto": "Celular e navegador (PWA; QR codes nas portas)\n   |  HTTPS 443 (câmera, bússola e GPS só com HTTPS)       tiles do mapa\n   v                                                       v\nProxy HTTPS (Caddy ou nginx)                          tile.openstreetmap.org\n   |  HTTP 127.0.0.1:5037\n   v\nApp Flask no waitress (servir.py)\n   |-- mapa3d.py       andares, salas, banheiros, vista aérea (/api/mapa3d.json)\n   |-- ocorrencias.py  reportes, fila da equipe, e-mails, retenção\n   |-- holograma.py    guia 3D, vídeos de pessoa, camada 3D do /ar\n   v\nSQLite data/mapa.db (migrações 0001 a 0009) + extratos públicos + arquivos enviados\n   (data/ocorrencias/, data/uploads/holograma/, data/acervo/, ...)\n   ^\n   |  tarefas.py loop: e-mails, backup (banco e arquivos), limpeza (prazos da LGPD),\n   |  indicadores e a coleta semanal (OSM, UFAC)\nNo navegador: MapLibre GL JS 5.24.1 (mapa 3D) e three.js 0.185.0 (guia 3D)",
+     "alt": "Diagrama: o celular fala com o proxy HTTPS, que repassa ao app Flask no waitress; o app tem os módulos do mapa 3D, das ocorrências e do guia 3D, usa o SQLite, os extratos públicos e os arquivos enviados; as rotinas mandam e-mails, fazem backup, aplicam a retenção e coletam os dados; o navegador desenha o mapa com MapLibre e o guia com three.js"
+    },
+    {
+     "tipo": "tabela",
+     "titulo": "Módulos novos",
+     "colunas": [
+      "Arquivo",
+      "O que faz"
+     ],
+     "linhas": [
+      [
+       "`mapa3d.py`",
+       "andares por prédio, salas das plantas publicadas, banheiros, importância das salas, vista aérea"
+      ],
+      [
+       "`static/js/mapa3d.js`",
+       "cena 3D em camadas, pilha de andares, pergaminho, mini mapa, maquete em PNG, modo leve"
+      ],
+      [
+       "`ocorrencias.py`",
+       "reporte, link de e-mail, camada pública, fila, situação, setor, CSV, prazo, retenção"
+      ],
+      [
+       "`static/js/ocorrencia_nova.js`",
+       "3 toques, fotos comprimidas sem metadados, localização, ponto no mapa"
+      ],
+      [
+       "`holograma.py`",
+       "guia 3D pelo QR, fatos do lugar, vídeo de pessoa com autorização"
+      ],
+      [
+       "`static/js/holograma*.js`, `ar_nav*.js`",
+       "personagem em three.js, AR simplificado, WebXR, seta 3D e trilha do /ar"
+      ],
+      [
+       "`mapa3d_navegacao.py`",
+       "tours por persona, checklist e ajuda das telas da equipe"
+      ],
+      [
+       "`migracoes/0008_holograma.sql`, `0009_mapa3d.sql`",
+       "tabelas novas, vazias no banco do pacote"
+      ]
+     ]
+    },
+    {
+     "tipo": "tabela",
+     "titulo": "O que cada página pode usar",
+     "colunas": [
+      "Página",
+      "Libera"
+     ],
+     "linhas": [
+      [
+       "`/ar` (guia com câmera)",
+       "câmera, localização, sensores e WebXR"
+      ],
+      [
+       "`/holograma/...` (guia 3D)",
+       "câmera, sensores e WebXR; sem localização"
+      ],
+      [
+       "`/vista`, `/rota`, `/ocorrencias/nova`",
+       "localização"
+      ],
+      [
+       "gravador das histórias (equipe)",
+       "microfone"
+      ],
+      [
+       "todas as outras",
+       "nada: câmera, localização e microfone bloqueados"
+      ]
+     ],
+     "nota_md": "Conferido por HTTPS em 08/12/2026, com o `proxy_tls.py` da LASI na frente do app e o Edge com câmera falsa: as páginas começam e usam só o que liberam."
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "Segurança e LGPD",
+     "itens": [
+      {
+       "titulo": "Fotos e vídeos enviados",
+       "md": "Tipo conferido pelo conteúdo, nome aleatório, fora de `static/`, servidos com `default-src 'none'; sandbox` e `nosniff`. Fotos sem EXIF, GPS e XMP. Vídeo de pessoa só com o termo assinado; a revogação apaga. Tudo entra no backup."
+      },
+      {
+       "titulo": "Quem vê o quê",
+       "md": "Público: pontos de estrutura sem texto e áreas aproximadas de segurança, sem foto nem nome. Equipe: a fila, sem os detalhes de segurança. Coordenação (`admin`): tudo, com auditoria."
+      },
+      {
+       "titulo": "Onde hospedar",
+       "md": "O mesmo servidor de antes: 1 vCPU, 1 GB de memória e 10 GB de disco. Comparação no [documento de custos](custos-completo.html) e operação no [guia de produção](producao.html)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "dados.html",
+   "titulo": "Dados reais",
+   "menu": "Dados reais",
+   "resumo": [
+    "Prédios do OSM, salas do NURCA e a imagem do satélite do INPE, com data e licença.",
+    "Andares, salas e banheiros vêm do levantamento e das plantas da equipe.",
+    "O banco do pacote vai vazio: ocorrências e guias nascem do uso."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Cada dado vem de uma fonte pública citada, com a data, ou do trabalho da equipe."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Em números",
+     "itens": [
+      {
+       "icone": "predio",
+       "cor": "azul",
+       "titulo": "Prédios em 3D",
+       "texto": "Contornos e alturas do OpenStreetMap (ODbL).",
+       "valor": "118"
+      },
+      {
+       "icone": "globo",
+       "cor": "verde",
+       "titulo": "Vista aérea",
+       "texto": "Metros por pixel, do satélite CBERS-4A (INPE).",
+       "valor": "2 m"
+      },
+      {
+       "icone": "calendario",
+       "cor": "ambar",
+       "titulo": "Salas do NURCA",
+       "texto": "Salas e turmas do semestre 2026.2.",
+       "valor": "95"
+      },
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "Plantas de andar",
+       "texto": "Sugestões para 64 prédios, marcadas como demonstração.",
+       "valor": "106"
+      },
+      {
+       "icone": "cadeado",
+       "cor": "cinza",
+       "titulo": "Banco do pacote",
+       "texto": "Contas e ocorrências começam vazias.",
+       "valor": "0"
+      }
+     ]
+    },
+    {
+     "tipo": "tabela",
+     "titulo": "Fontes, datas e licenças",
+     "colunas": [
+      "Fonte",
+      "O que traz",
+      "Coleta",
+      "Licença ou uso"
+     ],
+     "linhas": [
+      [
+       "OpenStreetMap, relação 9579465 (UFAC)",
+       "contornos e nomes dos prédios, `building:levels`, vias, estacionamentos, verde e água",
+       "28/11 e 06/12/2026",
+       "ODbL 1.0, © colaboradores do OpenStreetMap"
+      ],
+      [
+       "CBERS-4A, câmera WPM, cena 233/126 de 06/07/2025 (INPE, Brazil Data Cube)",
+       "vista aérea de 2 m por pixel, recortada pelo campus",
+       "07/12/2026",
+       "CC BY 4.0, crédito no mapa"
+      ],
+      [
+       "Distribuição dos cursos por bloco e sala, 2026.2 (NURCA)",
+       "salas e turmas por turno, sem nomes de pessoas",
+       "28/11/2026",
+       "documento público da UFAC"
+      ],
+      [
+       "Laboratórios multiusuário da PROPPI",
+       "nome, sigla e texto de localização",
+       "06/12/2026",
+       "página pública da UFAC"
+      ],
+      [
+       "Mapa oficial pela cópia do Internet Archive",
+       "nomes antigos e códigos dos blocos",
+       "28/11/2026",
+       "cópia pública"
+      ],
+      [
+       "Anatel e Ministério das Mulheres",
+       "190, 193, 192 e 180 na faixa de emergência",
+       "07/12/2026",
+       "páginas públicas do governo"
+      ],
+      [
+       "Equipe LASI (levantamento em campo e plantas)",
+       "andares, salas, banheiros e importância das salas",
+       "a fazer",
+       "dados do projeto"
+      ]
+     ]
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "Imagem aérea, o que começa vazio e os dados de teste",
+     "itens": [
+      {
+       "titulo": "Por que o CBERS-4A",
+       "md": "Pesquisa de 07/12/2026: o OpenAerialMap não tinha imagem do campus; a Esri pede conta e proíbe guardar a imagem; o Sentinel-2 é livre, mas tem 10 m por pixel. A cena CBERS-4A fundida tem 2 m por pixel e licença CC BY 4.0. Para mais detalhe, só drone (custos, seção 4.6)."
+      },
+      {
+       "titulo": "O que começa vazio",
+       "md": "Plantas, banheiros, importância das salas, ocorrências, guias 3D e vídeos: o banco do pacote vai migrado e vazio. Sem planta publicada, o prédio mostra \"planta não levantada\" e o andar fica estimado. Nada é inventado."
+      },
+      {
+       "titulo": "Dados de teste da demonstração",
+       "md": "Planta do Bloco A07, 4 banheiros, 4 salas com importância, 7 ocorrências, 2 guias 3D, histórias e bens de teste, todos com \"Demonstração LASI\", só no banco da demonstração. O vídeo de pessoa é uma figura de formas sobre fundo verde, não uma pessoa."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "conformidade.html",
+   "titulo": "Conformidade",
+   "menu": "Conformidade",
+   "resumo": [
+    "Cada requisito dos documentos e dos pedidos da equipe, antes e agora.",
+    "As linhas de 08/12/2026 trazem a maquete, o trajeto entre andares e o editor.",
+    "A matriz completa fica na página seguinte."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "O que os documentos e a equipe pedem, e o que o app faz."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Em resumo",
+     "itens": [
+      {
+       "icone": "check",
+       "cor": "verde",
+       "titulo": "Documentos da LASI",
+       "texto": "Cada requisito com a situação e como verificar."
+      },
+      {
+       "icone": "cubo",
+       "cor": "roxo",
+       "titulo": "Maquete e editor",
+       "texto": "Pedido de 08/12/2026: maquete, trajeto e medidas.",
+       "valor": "Rodada 6",
+       "href": "matriz.html",
+       "acao": "Ver na matriz"
+      },
+      {
+       "icone": "escudo",
+       "cor": "azul",
+       "titulo": "Segurança e LGPD",
+       "texto": "CSRF, papéis, auditoria e CSP estrita mantidos."
+      },
+      {
+       "icone": "alerta",
+       "cor": "ambar",
+       "titulo": "O que falta",
+       "texto": "Os itens em aberto ficam marcados na matriz."
+      }
+     ]
+    },
+    {
+     "tipo": "conformidade",
+     "titulo": "Situação dos requisitos",
+     "arquivo": "../docs/CONFORMIDADE.md",
+     "nota_md": "Cada linha, com a origem e como verificar, está na [matriz completa](matriz.html)."
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "O que mudou e o que depende de outros",
+     "itens": [
+      {
+       "titulo": "Rodada 4 (07 e 08/12/2026)",
+       "md": "- **Mapa 3D em camadas** (linhas XM): andares, salas das plantas publicadas, banheiros, importância das salas, 13 camadas, pergaminho, mini mapa e maquete em PNG.\n- **Ocorrências** (XM): reporte em 3 toques com foto, segurança com faixa de emergência e área aproximada, fila da equipe, e-mails e prazos da LGPD.\n- **Vista aérea** (XM): satélite CBERS-4A do INPE, 2 m por pixel, CC BY 4.0.\n- **Guia 3D e navegação** (XH): personagem pelo QR, AR simplificado, WebXR, seta 3D e trilha no /ar.\n- **Navegação que ensina** (XN): cabeçalho com 5 itens e busca, barra de abas no celular, tours e ajuda."
+      },
+      {
+       "titulo": "Antes (05 a 07/12/2026)",
+       "md": "Vista 3D, plantas por dentro, guia com câmera, histórias, placa 3D com Braille e patrimônio (XA, XB, XC); integração (XI); passada de interface e modo demonstração (XU)."
+      },
+      {
+       "titulo": "O que depende de outros",
+       "md": "- **Segurança do campus:** um canal público para as ocorrências de segurança.\n- **PREFCAM:** plantas, banheiros e a revisão de segurança antes de publicar.\n- **Projeto 3.2:** testes do guia 3D e do AR em Android com ARCore e iPhone.\n- **NTI:** endereço com HTTPS, VM e SMTP."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "custos.html",
+   "titulo": "Custos",
+   "menu": "Custos",
+   "resumo": [
+    "Três cenários, cada preço com fonte, medição ou premissa.",
+    "A imagem do satélite é livre: o mapa 3D não muda os custos.",
+    "Fotos das ocorrências e vídeos do guia cabem no disco já previsto."
+   ],
+   "blocos": [
+    {
+     "tipo": "hero",
+     "texto": "Três cenários com os mesmos nomes nos 7 projetos da LASI."
+    },
+    {
+     "tipo": "cartoes",
+     "titulo": "Para onde vai o dinheiro",
+     "itens": [
+      {
+       "icone": "qrcode",
+       "titulo": "Placas nas portas",
+       "texto": "R$ 10,99 cada, mediana de 22 compras públicas.",
+       "cor": "ambar",
+       "valor": "R$ 10,99"
+      },
+      {
+       "icone": "sinal",
+       "titulo": "Kit do piloto",
+       "texto": "6 contadores ESP32 com sensores para o piloto de ocupação.",
+       "cor": "azul",
+       "valor": "6 ESP32"
+      },
+      {
+       "icone": "usuario",
+       "titulo": "Bolsa PIBIT",
+       "texto": "R$ 700,00 por mês, a maior parte do Recomendado.",
+       "cor": "verde",
+       "valor": "R$ 700/mês"
+      },
+      {
+       "icone": "servidor",
+       "titulo": "Servidor",
+       "texto": "R$ 11,86 por mês: a parte do Mapa na máquina dos 7 MVPs.",
+       "cor": "cinza",
+       "valor": "R$ 11,86/mês"
+      }
+     ]
+    },
+    {
+     "tipo": "custos"
+    },
+    {
+     "tipo": "detalhes",
+     "titulo": "Mais sobre os custos",
+     "itens": [
+      {
+       "titulo": "Imagem aérea",
+       "md": "A vista aérea usa a cena CBERS-4A do INPE, de graça (CC BY 4.0). Drone fica como opção, fora dos totais, para mais detalhe: aerolevantamento contratado (R$ 6.154,35), drone próprio (R$ 13.337,00) ou um parceiro com drone (R$ 0)."
+      },
+      {
+       "titulo": "Fotos e vídeos",
+       "md": "As fotos das ocorrências e os vídeos do guia 3D cabem no volume de 10 GiB já previsto. A cópia fora da máquina passou de 1 para 2 GiB: R$ 0,10 a mais por mês no Recomendado."
+      },
+      {
+       "titulo": "Fundo verde do guia (opcional)",
+       "md": "Para gravar uma pessoa no guia 3D: fundo chroma key de R$ 139,99 (uma loja, 08/12/2026), a cotar no Compras.gov.br. Uma parede lisa pintada de verde também serve."
+      }
+     ]
+    },
+    {
+     "tipo": "botoes",
+     "itens": [
+      {
+       "rotulo": "Documento de custos completo",
+       "href": "custos-completo.html"
+      },
+      {
+       "rotulo": "Planilha com fórmulas",
+       "href": "arquivos/planilha_custos.xlsx"
+      },
+      {
+       "rotulo": "Baixar o PDF",
+       "href": "arquivos/CUSTOS.pdf"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block titulo %}Folha de QR codes{% endblock %}
+{% block corpo %}pagina-impressao{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta no-print">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Folha de QR codes</h1>
+  <p class="lead">{{ itens | length }} QR code(s), {{ por_folha }} por folha A4. Imprima em tamanho real (100%, sem "ajustar à página").</p>
+  <div class="row">
+    <button type="button" class="btn btn-primary so-js" data-imprimir hidden>{{ icone('printer') }}Imprimir</button>
+    <a class="btn btn-secondary" href="{{ url_for('equipe.qrcodes') }}">{{ icone('arrow-left') }}Voltar</a>
+  </div>
+  {% if local_demais %}
+  <div class="notice notice-warn mt-16" role="status">{{ icone('triangle-alert') }}<p>Estes QR codes apontam para {{ base_url }}, que só abre neste computador. Defina o endereço público em Configurações antes de imprimir para as portas.</p></div>
+  {% endif %}
+  <p class="small muted mt-8">Depois de colar na porta, marque o QR como "Instalado" na tela de QR codes.</p>
+</section>
+{% if itens %}
+<div class="folha folha-{{ formato }}">
+  {% for it in itens %}
+  <article class="etiqueta">
+    <div class="etiqueta-topo"><span class="etiqueta-marca">Mapa do Campus · UFAC</span><span class="etiqueta-cod">{{ it.codigo }}</span></div>
+    <div class="etiqueta-corpo">
+      <div class="etiqueta-qr">{{ it.svg }}</div>
+      <div class="etiqueta-texto">
+        <strong class="etiqueta-titulo">{{ it.titulo }}</strong>
+        {% if it.subtitulo %}<span>{{ it.subtitulo }}</span>{% endif %}
+        {% if it.linha3 %}<span>{{ it.linha3 }}</span>{% endif %}
+        <span class="etiqueta-dica">Aponte a câmera para ver o mapa, a sala e como chegar.</span>
+      </div>
+    </div>
+    <span class="etiqueta-url">{{ it.url }}</span>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">{{ icone('qr-code') }}<h2 class="empty-titulo">Nenhum QR code nesta folha</h2><p class="small"><a href="{{ url_for('equipe.qrcodes') }}">Escolha as salas</a> primeiro.</p></div>
+{% endif %}
+{% endblock %}

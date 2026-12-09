@@ -1,0 +1,58 @@
+# Mapa do Campus: app (waitress), rotinas (tarefas.py loop) e Caddy (HTTPS automático).
+# Rode sempre a partir da pasta do MVP (os caminhos abaixo são relativos a ela):
+#   cp .env.example .env    (preencha SECRET_KEY, BASE_URL, DOMINIO, SMTP_*)
+#   docker compose --project-directory . -f deploy/docker-compose.yml up -d --build
+# Primeira conta:
+#   docker compose --project-directory . -f deploy/docker-compose.yml exec app python gerenciar.py usuario-criar --email ... --nome ... --papel admin
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    environment:
+      AMBIENTE: producao
+      HOST: 0.0.0.0
+      TRUST_PROXY: "1"
+      DATA_DIR: /app/data
+    volumes:
+      - dados:/app/data
+    restart: unless-stopped
+    expose:
+      - "5037"
+
+  tarefas:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    environment:
+      AMBIENTE: producao
+      DATA_DIR: /app/data
+    volumes:
+      - dados:/app/data
+    command: ["python", "tarefas.py", "loop"]
+    healthcheck:
+      disable: true
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file: .env             # usa DOMINIO (o nome público, sem https://)
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  dados:
+  caddy_dados:
+  caddy_config:

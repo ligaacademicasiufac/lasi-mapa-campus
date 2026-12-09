@@ -1,0 +1,15 @@
+# Caddy: HTTPS automático (Let's Encrypt) para o domínio em DOMINIO (ex.: mapa.ufac.br, subdomínio pedido ao NTI).
+{$DOMINIO} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@estaticos path /static/*
+	header @estaticos Cache-Control "public, max-age=604800"
+	reverse_proxy app:5037
+	log {
+		output stdout
+		format console
+	}
+}

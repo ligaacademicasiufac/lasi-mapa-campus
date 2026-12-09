@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Cadastro de {{ l.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('equipe.blocos') }}">Blocos</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ l.nome }}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Cadastro do prédio · {{ categoria }}</p>
+  <h1 class="title-long">{{ l.nome }}</h1>
+  <div class="row">
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('publico.local', chave=l.chave) }}">{{ icone('eye') }}Ver página pública</a>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('equipe.sala_nova', local=l.chave) }}">{{ icone('plus') }}Novo espaço neste prédio</a>
+    {% if qr_atual %}<span class="badge badge-info">QR {{ qr_atual.codigo }}: {{ STATUS_QR[qr_atual.status] }}</span>{% endif %}
+  </div>
+</section>
+<div class="duas-colunas">
+  <form method="post" class="card stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+    <p class="small">Atributos institucionais ficam aqui, na base do projeto, e não no OpenStreetMap (doc 10, seção 2).</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="codigo">Código do bloco</label>
+        {% if l.codigo %}
+        <input id="codigo" class="input" value="{{ l.codigo }}" disabled aria-describedby="cod-dica">
+        <span class="hint" id="cod-dica">Vem de: {{ l.codigo_fonte }}.</span>
+        {% else %}
+        <input id="codigo" name="codigo" class="input" maxlength="4" value="{{ bloco.codigo or '' }}" placeholder="Ex.: D02"{{ m.invalido(erros, 'codigo', 'cod-dica') }}>
+        <span class="hint" id="cod-dica">Só se a placa ou a PREFCAM confirmar. Melhor ainda: coloque no OSM (etiqueta ref).</span>
+        {{ m.campo_erro(erros, 'codigo') }}
+        {% endif %}
+      </div>
+      <div class="field">
+        <label for="centro">Centro</label>
+        <select id="centro" name="centro" class="select">
+          <option value="">Não informado</option>
+          {% for c in centros %}<option value="{{ c }}"{% if bloco.centro == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="andares">Andares</label>
+        <input id="andares" name="andares" class="input" inputmode="numeric" value="{{ bloco.andares or '' }}"{{ m.invalido(erros, 'andares') }}>
+        {{ m.campo_erro(erros, 'andares') }}
+      </div>
+      <div class="field">
+        <label for="ultima_verificacao">Data da conferência no local</label>
+        <input id="ultima_verificacao" name="ultima_verificacao" type="date" class="input" max="{{ agora().date().isoformat() }}" value="{{ bloco.ultima_verificacao or '' }}"{{ m.invalido(erros, 'ultima_verificacao') }}>
+        {{ m.campo_erro(erros, 'ultima_verificacao') }}
+      </div>
+      <div class="field full">
+        <label for="responsavel_atualizacao">Responsável pela atualização</label>
+        <input id="responsavel_atualizacao" name="responsavel_atualizacao" class="input" maxlength="120" value="{{ bloco.responsavel_atualizacao or '' }}" placeholder="Setor ou frente da equipe (sem nome de pessoa)">
+      </div>
+    </div>
+    <fieldset>
+      <legend class="label">Acessibilidade do prédio (doc 10)</legend>
+      <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Tabela de acessibilidade do prédio">
+        <table class="table tabela-acess">
+          <thead><tr><th scope="col">Item</th><th scope="col">Sim</th><th scope="col">Não</th><th scope="col">Não levantado</th></tr></thead>
+          <tbody>
+          {% for k, nome in ACESSIBILIDADE_BLOCO.items() %}
+          {% set v = (bloco.acessibilidade or {}).get(k) %}
+          <tr><th scope="row">{{ nome }}</th>
+            <td><input type="radio" name="acess_{{ k }}" value="sim" aria-label="{{ nome }}: sim"{% if v is sameas true %} checked{% endif %}></td>
+            <td><input type="radio" name="acess_{{ k }}" value="nao" aria-label="{{ nome }}: não"{% if v is sameas false %} checked{% endif %}></td>
+            <td><input type="radio" name="acess_{{ k }}" value="" aria-label="{{ nome }}: não levantado"{% if v is none %} checked{% endif %}></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="observacoes">Observações</label>
+      <textarea id="observacoes" name="observacoes" class="textarea" maxlength="1000">{{ bloco.observacoes or '' }}</textarea>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar</button></div>
+  </form>
+  <section class="card" aria-labelledby="t-salas">
+    <h2 id="t-salas">Espaços ligados a este prédio</h2>
+    {% if salas %}
+    <ul class="list-rows mt-16">{% for s in salas %}<li><a href="{{ url_for('equipe.sala_editar', chave=s.chave) }}">{{ s.titulo }}</a> <span class="small muted">{{ s.preenchimento | pct }} do cadastro</span></li>{% endfor %}</ul>
+    {% else %}
+    <div class="empty">{{ icone('door-open') }}<h3>Nenhum espaço ainda</h3><p class="small">Ligue um bloco do NURCA a este prédio ou cadastre um espaço novo.</p></div>
+    {% endif %}
+    <h3 class="mt-24">No OpenStreetMap</h3>
+    <p class="small">{% for ref in l.osm %}<a href="https://www.openstreetmap.org/{{ ref }}" rel="noopener">{{ ref }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if not l.osm %}sem contorno no OSM (ponto do mapa oficial){% endif %}</p>
+  </section>
+</div>
+{% endblock %}

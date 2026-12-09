@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ p.nome }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('vista.pontos.campus') }}">No campus</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ p.nome }}</span></nav>
+{% if p.situacao != 'publicado' %}<div class="notice notice-warn mt-16" role="status">{{ icone('eye-off') }}<p>{{ SITUACOES[p.situacao] }}: só a equipe vê esta página.</p></div>{% endif %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow grp-{{ info.grupo }}"><span class="vista-cor vista-cor-redonda"></span> {{ info.nome }} · {{ info.grupo_nome }}</p>
+  <h1 class="title-long">{{ p.nome }}</h1>
+  <div class="vista-fatos">
+    {% if l %}<a class="vista-fato" href="{{ url_for('publico.local', chave=l.chave) }}">{{ icone('building-2') }}{{ l.nome }}</a>{% endif %}
+    {% if p.andar is not none %}<span class="vista-fato">{{ andar_nome(p.andar) }}</span>{% endif %}
+    {% if p.horario %}<span class="vista-fato">{{ icone('clock') }}{{ p.horario }}</span>{% endif %}
+    {% if p.acessivel %}<span class="vista-fato{% if p.acessivel == 'sim' %} is-ok{% endif %}">{{ icone('accessibility') }}{{ ACESSIVEL[p.acessivel] }}</span>{% endif %}
+  </div>
+  <div class="row mt-8">
+    {% if l %}<a class="btn btn-primary" href="{{ url_for('publico.rota', para='local:' ~ l.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+    <a class="btn btn-secondary" href="{{ url_for('vista.vista') }}#ponto=eq:{{ p.id }}">{{ icone('box') }}Ver no mapa</a>
+  </div>
+</section>
+{% if p.descricao %}<p>{{ p.descricao }}</p>{% endif %}
+{% if p.fotos %}
+<div class="vista-fotos mt-16">
+  {% for f in p.fotos %}<figure><img src="{{ url_for('vista.pontos.foto', fid=f.id) }}" alt="{{ f.descricao }}" loading="lazy" width="{{ f.largura }}" height="{{ f.altura }}"><figcaption>{{ f.credito }} · {{ f.licenca }}</figcaption></figure>{% endfor %}
+</div>
+{% endif %}
+<p class="vista-fonte mt-16">Fonte: {{ p.fonte }}{% if p.fonte_url %} (<a href="{{ p.fonte_url }}" rel="noopener">link</a>){% endif %}.{% if p.verificado_em %} Conferido no local em {{ p.verificado_em | data_br }}.{% endif %} Cadastro da equipe do Mapa do Campus.</p>
+{% endblock %}

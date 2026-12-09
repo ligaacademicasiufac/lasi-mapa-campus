@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block titulo %}{% if a %}Autorização de {{ a.pessoa_nome }}{% else %}Nova autorização{% endif %}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/historia_gravador.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set f = form or {} %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.equipe_historias') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('acervo.equipe_editar', hid=h.id) }}">{{ h.titulo }}</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Autorização</span></nav>
+{% if not a %}
+<section class="page-head page-head-compacta">
+  <h1>Nova autorização</h1>
+  <p class="lead">Preencha com a pessoa. O app gera o termo com os dados desta história para imprimir e assinar.</p>
+</section>
+<form method="post" class="card stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+  <div class="field"><label for="pessoa_nome">Nome completo de quem autoriza <span class="req" aria-hidden="true">*</span></label>
+    <input id="pessoa_nome" name="pessoa_nome" class="input" maxlength="120" required value="{{ f.pessoa_nome or '' }}" autocomplete="off"></div>
+  <fieldset class="campo-pergunta">
+    <legend>O que a pessoa autoriza</legend>
+    <label class="check-linha"><input type="checkbox" name="usa_voz" value="1"{% if not f or f.usa_voz %} checked{% endif %}> A gravação da voz</label>
+    <label class="check-linha"><input type="checkbox" name="usa_texto" value="1"{% if not f or f.usa_texto %} checked{% endif %}> O texto que ela narra ou escreve (direitos autorais, Lei nº 9.610/1998)</label>
+    <label class="check-linha"><input type="checkbox" name="usa_imagem" value="1"{% if f.usa_imagem %} checked{% endif %}> Fotos em que ela aparece</label>
+    <label class="check-linha"><input type="checkbox" name="usa_nome" value="1"{% if not f or f.usa_nome %} checked{% endif %}> O nome dela na página (sem isso, aparece "pessoa entrevistada")</label>
+  </fieldset>
+  <label class="check-linha"><input type="checkbox" name="dados_sensiveis" value="1"{% if f.dados_sensiveis %} checked{% endif %}> A história fala de saúde, religião, opinião política, origem racial ou étnica, vida sexual ou filiação a sindicato (LGPD, art. 11: o termo traz uma cláusula específica e destacada)</label>
+  <label class="check-linha"><input type="checkbox" name="menor_de_idade" value="1"{% if f.menor_de_idade %} checked{% endif %}> A pessoa tem menos de 18 anos</label>
+  <div class="field"><label for="responsavel_nome">Responsável legal que assina (se a pessoa tem menos de 18 anos)</label>
+    <input id="responsavel_nome" name="responsavel_nome" class="input" maxlength="120" value="{{ f.responsavel_nome or '' }}" autocomplete="off"></div>
+  <div class="field"><label for="contato">Contato (opcional)</label>
+    <input id="contato" name="contato" class="input" maxlength="120" value="{{ f.contato or '' }}" aria-describedby="contato-dica" autocomplete="off">
+    <span class="hint" id="contato-dica">E-mail ou telefone para falar com a pessoa. Só a equipe vê e ele é apagado se a autorização for revogada.</span></div>
+  <div><button class="btn btn-primary" type="submit">{{ icone('file-signature') }}Gerar o termo</button></div>
+</form>
+{% else %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Autorização · {{ h.titulo }}</p>
+  <h1>{{ a.pessoa_nome }}</h1>
+  <p><span class="badge {{ {'pendente': 'badge-warn', 'assinada': 'badge-ok', 'revogada': 'badge-danger'}[a.situacao] }}">{{ {'pendente': 'Falta assinar', 'assinada': 'Assinada em ' ~ (a.assinada_em | data_br), 'revogada': 'Revogada em ' ~ (a.revogada_em | data_br)}[a.situacao] }}</span></p>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('acervo.equipe_termo', aid=a.id) }}">{{ icone('printer') }}Termo para imprimir</a>
+    {% if a.termo_arquivo %}<a class="btn btn-secondary" href="{{ url_for('acervo.equipe_termo_arquivo', aid=a.id) }}">{{ icone('download') }}Termo assinado ({{ a.termo_bytes | tamanho }})</a>{% endif %}
+  </div>
+</section>
+<div class="duas-colunas">
+  <section class="card" aria-labelledby="t-aut">
+    <h2 id="t-aut">{{ icone('file-signature') }} O que foi autorizado</h2>
+    <ul class="checks">
+      <li><span>Gravação da voz</span>{{ icone('circle-check' if a.usa_voz else 'circle-x', 'i i-sm') }}</li>
+      <li><span>Texto narrado (Lei nº 9.610/1998)</span>{{ icone('circle-check' if a.usa_texto else 'circle-x', 'i i-sm') }}</li>
+      <li><span>Fotos em que aparece</span>{{ icone('circle-check' if a.usa_imagem else 'circle-x', 'i i-sm') }}</li>
+      <li><span>Nome na página</span>{{ icone('circle-check' if a.usa_nome else 'circle-x', 'i i-sm') }}</li>
+      <li><span>Dados sensíveis (cláusula do art. 11 da LGPD)</span>{{ 'sim' if a.dados_sensiveis else 'não' }}</li>
+      {% if a.menor_de_idade %}<li><span>Responsável legal</span>{{ a.responsavel_nome }}</li>{% endif %}
+    </ul>
+    {% if a.contato %}<p class="small mt-16">Contato: {{ a.contato }}</p>{% endif %}
+    {% if a.referencia %}<p class="small">Papel guardado em: {{ a.referencia }}</p>{% endif %}
+    {% if usados %}<h3 class="mt-16">Arquivos ligados</h3><ul class="small">{% for m in usados %}<li>{{ 'Gravação' if m.tipo == 'audio' else 'Foto' }} #{{ m.id }}{% if m.legenda %}: {{ m.legenda }}{% endif %}{% if m.apagado_em %} (apagado em {{ m.apagado_em | data_br }}: {{ m.motivo_apagado }}){% endif %}</li>{% endfor %}</ul>{% endif %}
+    {% if a.situacao == 'revogada' %}<p class="small mt-16">Revogação registrada por {{ a.revogacao_registrada_por }}: {{ a.revogacao_meio }}.</p>{% endif %}
+  </section>
+  <div class="stack">
+    {% if a.situacao != 'revogada' and pode('editar') %}
+    <form method="post" action="{{ url_for('acervo.equipe_assinar', aid=a.id) }}" enctype="multipart/form-data" class="card stack" data-foto-reduzir data-aceita-pdf data-max="{{ 2621440 }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>{{ icone('check') }} {{ 'Trocar o termo assinado' if a.situacao == 'assinada' else 'Registrar a assinatura' }}</h2>
+      <div class="field"><label for="assinada_em">Data da assinatura</label>
+        <input id="assinada_em" name="assinada_em" type="date" class="input" max="{{ hoje }}" value="{{ a.assinada_em or hoje }}" required></div>
+      <div class="field"><label for="arquivo-termo">Termo assinado digitalizado (PDF ou foto da folha)</label>
+        <input id="arquivo-termo" name="arquivo" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required aria-describedby="termo-dica">
+        <span class="hint" id="termo-dica">Até 2,5 MB. Fica guardado fora do site público; só a equipe abre.</span></div>
+      <div class="field"><label for="referencia">Onde está o papel (opcional)</label>
+        <input id="referencia" name="referencia" class="input" maxlength="200" value="{{ a.referencia }}" placeholder="Ex.: pasta de termos da LASI, 2027, folha 3"></div>
+      <p class="small muted" data-foto-estado aria-live="polite"></p>
+      <div><button class="btn btn-primary" type="submit">{{ icone('upload') }}Salvar</button></div>
+    </form>
+    <form method="post" action="{{ url_for('acervo.equipe_revogar', aid=a.id) }}" class="card stack" data-confirmar="Revogar apaga do servidor a gravação e as fotos ligadas a esta pessoa e tira a história do ar. Continuar?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>{{ icone('eye-off') }} Revogação</h2>
+      <p class="small">A pessoa pode desistir a qualquer momento (LGPD, art. 8º, § 5º). A história sai do ar na hora e a gravação e as fotos ligadas a esta autorização são apagadas do servidor. O termo assinado fica guardado como registro.</p>
+      <div class="field"><label for="meio">Como a pessoa pediu</label>
+        <input id="meio" name="meio" class="input" maxlength="200" required placeholder="Ex.: e-mail de 06/12/2026; pedido H-2026-0001"></div>
+      <label class="check-linha"><input type="checkbox" name="confirmo" value="1" required> Confirmo que a própria pessoa (ou o responsável legal) pediu a revogação</label>
+      <div><button class="btn btn-danger" type="submit">{{ icone('eye-off') }}Revogar</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block titulo %}Contas da equipe{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-contas">
+  <p class="eyebrow">Administração</p>
+  <h1>Contas da equipe</h1>
+  <p class="lead">Cada pessoa entra com a própria conta. Os papéis seguem a matriz RACI do doc 04: equipe (F1, F2 e F4), ocupação e IoT (F3),
+    leitura (PREFCAM, PROGRAD, coordenação) e administração.</p>
+</section>
+
+{% if link %}
+<div class="notice notice-ok mb-24" role="status">{{ icone('key-round') }}<div><p><strong>Link de uso único para {{ link.email }}</strong> (vale 24 horas).
+  {% if email_ligado %}Ele também foi para a caixa de saída de e-mails.{% else %}O envio de e-mails está desligado: entregue o link à pessoa por um canal institucional.{% endif %}</p>
+  <p class="mono small quebra">{{ link.url }}</p></div></div>
+{% endif %}
+
+<div class="duas-colunas">
+  <form method="post" action="{{ url_for('admin.usuario_criar') }}" class="card stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>{{ icone('user-plus') }} Nova conta</h2>
+    <div class="field"><label for="nome">Nome</label><input id="nome" name="nome" class="input" maxlength="120" required autocomplete="off"></div>
+    <div class="field"><label for="email">E-mail institucional</label><input id="email" name="email" type="email" class="input" maxlength="120" required autocomplete="off"></div>
+    <div class="field">
+      <label for="papel">Papel</label>
+      <select id="papel" name="papel" class="select">{% for k, nome in PAPEIS.items() %}<option value="{{ k }}"{% if k == 'equipe' %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+    </div>
+    <p class="small muted">A conta nasce sem senha. A pessoa recebe um link de uso único para escolher a própria senha (mínimo de 10 caracteres).</p>
+    <div><button class="btn btn-primary" type="submit">{{ icone('user-plus') }}Criar conta</button></div>
+  </form>
+  <section class="card">
+    <h2>O que cada papel pode fazer</h2>
+    <dl class="kv mt-16">
+      <dt>Administração</dt><dd>tudo, mais contas, auditoria, operação, e-mails e configurações</dd>
+      <dt>Ocupação e IoT</dt><dd>o que a equipe faz, mais contadores do piloto, tokens, ligar o piloto e ver contagens</dd>
+      <dt>Equipe</dt><dd>cadastro, levantamento em campo, blocos, QR codes, avisos, grade de horários, registros e coleta de dados</dd>
+      <dt>Leitura</dt><dd>vê painéis, indicadores e listas; não muda nada</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card mt-24" aria-labelledby="t-lista">
+  <h2 id="t-lista">{{ icone('users') }} Contas ({{ lista | length }})</h2>
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de contas">
+    <table class="table" data-tabela data-filtro="Filtrar contas">
+      <thead><tr><th scope="col">Nome e e-mail</th><th scope="col">Papel</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col">Ações</th></tr></thead>
+      <tbody>
+      {% for u in lista %}
+      <tr>
+        <th scope="row">{{ u.nome }}<span class="small muted d-block">{{ u.email }}</span></th>
+        <td>
+          <form method="post" action="{{ url_for('admin.usuario_mudar', uid=u.id) }}" class="row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="papel">
+            <label for="p-{{ u.id }}" class="sr-only">Papel de {{ u.nome }}</label>
+            <select id="p-{{ u.id }}" name="papel" class="select select-sm">{% for k, nome in PAPEIS.items() %}<option value="{{ k }}"{% if u.papel == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+            <button class="btn btn-ghost btn-sm" type="submit">Mudar</button>
+          </form>
+        </td>
+        <td>{% if not u.ativo %}<span class="badge">Desativada</span>{% elif not u.senha_hash %}<span class="badge badge-warn">Sem senha ainda</span>{% else %}<span class="badge badge-ok">Ativa</span>{% endif %}</td>
+        <td class="small">{{ (u.ultimo_acesso_em | data_br(true)) or 'nunca' }}</td>
+        <td>
+          <div class="row">
+            <form method="post" action="{{ url_for('admin.usuario_mudar', uid=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="link">
+              <button class="btn btn-secondary btn-sm" type="submit">{{ icone('key-round') }}Link de senha</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.usuario_mudar', uid=u.id) }}" data-confirmar="{{ 'Desativar a conta de ' ~ u.email ~ '?' if u.ativo else '' }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="{{ 'desativar' if u.ativo else 'ativar' }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ 'Desativar' if u.ativo else 'Reativar' }}</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">Nenhuma conta ainda.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">No servidor: <code>python gerenciar.py usuario-listar</code>, <code>usuario-criar</code>, <code>usuario-desativar</code> e <code>usuario-redefinir</code>.</p>
+</section>
+{% endblock %}

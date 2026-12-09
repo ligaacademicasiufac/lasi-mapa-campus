@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block titulo %}QR codes{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-qrcodes">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>QR codes das portas</h1>
+  <p class="lead">Marque as salas e prédios, gere a folha A4 e imprima.</p>
+</section>
+<details class="como-funciona mb-16">
+  <summary>{{ icone('circle-help') }}<span>Como funciona</span></summary>
+  <div class="como-funciona-corpo"><p class="small">Cada QR leva um endereço curto (/q/Q0001) que abre a página pública e conta as leituras
+    (indicador K6), sem guardar quem leu. Se a sala mudar de nome, troque só o destino do QR. Cada QR também vira uma placa 3D
+    com Braille para o makerspace (botão "Placa 3D" na página do QR).</p></div>
+</details>
+<div class="kpis mb-24">
+  <div class="kpi"><span class="kpi-num">{{ ind.ativos_ccet }}</span><span class="kpi-label">QR instalados em salas do CCET (meta {{ ind.meta }} até 30/04/2027)</span></div>
+  <div class="kpi"><span class="kpi-num">{{ ind.gerados }}</span><span class="kpi-label">gerados e ainda não instalados</span></div>
+  <div class="kpi"><span class="kpi-num">{{ todos | length }}</span><span class="kpi-label">QR codes registrados</span></div>
+</div>
+{% if autorizacao_qr %}
+<p class="small mb-16">{{ icone('shield-check', 'i i-sm') }} Instalação autorizada por {{ autorizacao_qr.quem_aprovou }} em {{ autorizacao_qr.data | data_br }} ({{ autorizacao_qr.referencia }}).</p>
+{% else %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('triangle-alert') }}<p><strong>Falta registrar a autorização por escrito da direção do centro e da PREFCAM</strong>
+  para instalar os QR codes (doc 03, passo 20 e "dicas"). Registre em <a href="{{ url_for('registros.lista', tipo='qr_ccet') }}#aprovacoes">Registros</a> antes de marcar algum como instalado.</p></div>
+{% endif %}
+{% if not base_configurada %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('triangle-alert') }}<p><strong>Os QR codes vão apontar para {{ base_url }}.</strong>
+  Esse endereço só funciona neste computador. Antes de imprimir para as portas, defina o endereço público em <a href="{{ url_for('equipe.configuracoes') }}">Configurações</a> (ou BASE_URL no .env).</p></div>
+{% else %}
+<p class="small mb-16">Endereço dentro dos QR codes: <code>{{ base_url }}</code> (<a href="{{ url_for('equipe.configuracoes') }}">mudar</a>)</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('equipe.qrcodes_gerar') }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="card" aria-labelledby="t-salas">
+    <div class="row between">
+      <h2 id="t-salas">Salas</h2>
+      <nav class="chips" aria-label="Filtrar salas">
+        <a class="chip{% if f == 'ccet' %} is-active{% endif %}" href="{{ url_for('equipe.qrcodes', f='ccet') }}">Do CCET</a>
+        <a class="chip{% if f == 'sem_qr' %} is-active{% endif %}" href="{{ url_for('equipe.qrcodes', f='sem_qr') }}">Sem QR</a>
+        <a class="chip{% if f == 'todas' %} is-active{% endif %}" href="{{ url_for('equipe.qrcodes', f='todas') }}">Todas</a>
+      </nav>
+    </div>
+    {% if salas %}
+    <p class="small mt-8"><button type="button" class="btn btn-ghost btn-sm so-js" data-marcar="sala" hidden>{{ icone('list-checks') }}Marcar todas desta lista</button></p>
+    <ul class="lista-marcar mt-8">
+      {% for s in salas %}
+      <li><label class="check"><input type="checkbox" name="alvo" value="sala:{{ s.chave }}" data-grupo="sala">
+        <span><strong>{{ s.titulo }}</strong> <span class="small muted">{{ s.local.nome if s.local else 'sem prédio no mapa' }}{% if s.qr %} · já tem {{ s.qr.codigo }}{% endif %}{% if not s.local_confirmado %} · a conferir{% endif %}</span></span></label></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty">{{ icone('door-open') }}<h3>Nenhuma sala neste filtro</h3></div>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="t-locais">
+    <h2 id="t-locais">Prédios (QR na entrada)</h2>
+    <details class="mt-8"><summary>Mostrar {{ locais | length }} prédios e lugares com nome</summary>
+      <ul class="lista-marcar mt-8 colunas-2">
+        {% for l in locais %}
+        {% set q = qrs.get(('local', l.chave)) %}
+        <li><label class="check"><input type="checkbox" name="alvo" value="local:{{ l.chave }}">
+          <span>{{ l.nome }}{% if q %} <span class="small muted">· {{ q.codigo }}</span>{% endif %}</span></label></li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+  <div class="card row between">
+    <fieldset class="row">
+      <legend class="label">Formato da folha A4</legend>
+      <label class="check"><input type="radio" name="formato" value="placa" checked><span>Plaquinha 9 × 6,5 cm (8 por folha)</span></label>
+      <label class="check"><input type="radio" name="formato" value="adesivo"><span>Adesivo 5 × 5 cm (15 por folha)</span></label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit">{{ icone('printer') }}Gerar folha para imprimir</button>
+  </div>
+</form>
+
+<section class="card mt-24" id="lista-qr" aria-labelledby="t-lista">
+  <div class="row between">
+    <h2 id="t-lista">QR codes registrados</h2>
+    {% if todos %}<a class="btn btn-secondary btn-sm" href="{{ url_for('equipe.qrcodes_csv') }}">{{ icone('download') }}CSV</a>{% endif %}
+  </div>
+  {% if todos %}
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela de QR codes registrados">
+    <table class="table" data-tabela data-filtro="Filtrar QR codes: código, sala, situação">
+      <thead><tr><th scope="col">Código</th><th scope="col">Abre</th><th scope="col">Status</th><th scope="col">Leituras</th><th scope="col">Ações</th></tr></thead>
+      <tbody>
+      {% for q in todos %}
+      <tr>
+        <th scope="row"><a href="{{ url_for('equipe.qrcode_ver', codigo=q.codigo) }}">{{ q.codigo }}</a></th>
+        <td>{{ nomes.get(q.codigo, '') }}<span class="small muted d-block">{{ 'Sala' if q.alvo_tipo == 'sala' else 'Prédio' }} · criado em {{ q.criado_em | data_br }}{% if q.instalado_em %} · instalado em {{ q.instalado_em | data_br }}{% endif %}</span></td>
+        <td>{{ STATUS_QR[q.status] }}</td>
+        <td class="num">{{ q.leituras }}</td>
+        <td>
+          <form method="post" action="{{ url_for('equipe.qrcode_status', codigo=q.codigo) }}" class="row form-linha">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="st-{{ q.codigo }}" class="sr-only">Status de {{ q.codigo }}</label>
+            <select id="st-{{ q.codigo }}" name="status" class="select select-sm">
+              {% for k, nome in STATUS_QR.items() %}<option value="{{ k }}"{% if q.status == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('equipe.qrcodes_folha', c=q.codigo) }}">{{ icone('printer') }}Folha</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('equipe.qrcode_svg', codigo=q.codigo) }}">{{ icone('download') }}SVG</a>
+            {# pacote C (Acervo) #}<a class="btn btn-ghost btn-sm" href="{{ url_for('acervo.placa', codigo=q.codigo) }}">{{ icone('box') }}Placa 3D</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('equipe.qrcode_ver', codigo=q.codigo) }}">{{ icone('pencil') }}Destino</a>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ icone('qr-code') }}<h3>Nenhum QR code ainda</h3><p class="small">Marque as salas acima e gere a primeira folha. Depois de colar na porta, mude o status para "Instalado".</p></div>
+  {% endif %}
+</section>
+{% endblock %}

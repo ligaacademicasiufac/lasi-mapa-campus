@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Patrimônio{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/patrimonio.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-patrimonio">
+  <p class="eyebrow">Equipe · Patrimônio</p>
+  <h1>Patrimônio por sala</h1>
+  <p class="lead">Abra a sala, confira os bens no celular e imprima o relatório das divergências.</p>
+</section>
+{{ pm.submenu('acervo.patrimonio_inicio') }}
+
+<div class="duas-colunas mb-24">
+  <section class="ler-codigo" aria-labelledby="t-conferir">
+    <h2 id="t-conferir" class="cartao-titulo">{{ icone('clipboard-check') }} Conferir uma sala</h2>
+    <form method="get" action="{{ url_for('acervo.patrimonio_qr') }}" class="stack" data-abrir-sala>
+      <div class="field">
+        <label for="sala-escolha">Sala</label>
+        {# passada de interface: as salas agrupadas por prédio (o nome do prédio fica no grupo, não em cada opção) #}
+        <select id="sala-escolha" class="select" data-sala-escolha>
+          <option value="">Escolha a sala</option>
+          {% for nome_predio, grupo in opcoes | groupby('local.nome', default='Sem prédio no mapa') %}
+          <optgroup label="{{ nome_predio }}">
+            {% for s in grupo %}<option value="{{ url_for('acervo.patrimonio_sala', chave=s.chave) }}">{{ (s.codigo ~ ' · ' if s.codigo else '') ~ s.nome if s.local else s.titulo }}</option>{% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-primary" data-ir-sala>{{ icone('door-open') }}Abrir a sala</button>
+        <button type="button" class="btn btn-secondary" data-ler-qr hidden>{{ icone('qr-code') }}Ler o QR da porta</button>
+        <input type="file" accept="image/*" capture="environment" data-foto-qr hidden aria-label="Foto do QR code da porta">
+      </div>
+      <p class="small muted" data-qr-estado aria-live="polite"></p>
+      <noscript><p class="small">Sem JavaScript: escolha a sala na lista abaixo, por bloco.</p></noscript>
+    </form>
+  </section>
+  <section class="card" aria-labelledby="t-buscar">
+    <h2 id="t-buscar" class="cartao-titulo">{{ icone('search') }} Buscar um bem</h2>
+    <form method="get" class="busca-linha mt-8" role="search">
+      <label class="sr-only" for="q">Tombamento, descrição ou número de série</label>
+      <input id="q" name="q" class="input" value="{{ q }}" placeholder="Tombamento, descrição ou série">
+      <button class="btn btn-secondary" type="submit">{{ icone('search') }}Buscar</button>
+    </form>
+    {% if q %}
+    {% if resultados %}
+    <ul class="list-rows mt-16">{% for b in resultados %}{% set s = salas.get(b.sala_chave) %}
+      <li><a href="{{ url_for('acervo.patrimonio_bem_ver', bid=b.id) }}"><strong>{{ b.tombamento }}</strong> · {{ b.descricao }}</a>
+        <span class="d-block small muted">{{ s.titulo if s else 'sem sala ligada' }} · {{ SITUACOES[b.situacao] }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="small mt-16">Nenhum bem com "{{ q }}".</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<div class="kpis mb-24">
+  <div class="kpi"><span class="kpi-num">{{ total }}</span><span class="kpi-label">bens no cadastro</span></div>
+  <div class="kpi"><span class="kpi-num">{{ blocos | sum(attribute='salas') }}</span><span class="kpi-label">salas com bens</span></div>
+  <div class="kpi"><span class="kpi-num">{{ blocos | sum(attribute='conferidas') }}</span><span class="kpi-label">salas conferidas</span></div>
+  <div class="kpi"><span class="kpi-num">{{ sem_sala }}</span><span class="kpi-label">bens sem sala do mapa</span></div>
+</div>
+
+{% if abertas %}
+<section class="card mb-24" aria-labelledby="t-abertas">
+  <h2 id="t-abertas">{{ icone('clock') }} Conferências em andamento</h2>
+  <ul class="list-rows mt-16">{% for c in abertas %}{% set s = salas.get(c.sala_chave) %}
+    <li><a href="{{ url_for('acervo.patrimonio_conferencia', cid=c.id) }}">{{ s.titulo if s else c.sala_chave }}</a>
+      <span class="small muted">começou em {{ c.iniciada_em | data_br(true) }} · {{ c.iniciada_por }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="mb-24" aria-labelledby="t-blocos">
+  <h2 id="t-blocos" class="mb-16">Blocos</h2>
+  {% if blocos %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Bens por bloco">
+    <table class="table tabela-compacta" data-tabela data-filtro="Filtrar blocos">
+      <thead><tr><th scope="col">Bloco</th><th scope="col" class="num">Salas</th><th scope="col" class="num">Bens</th><th scope="col" class="num">Salas conferidas</th>
+        <th scope="col" class="num">Divergências</th><th scope="col">Última conferência</th></tr></thead>
+      <tbody>{% for b in blocos %}
+        <tr><th scope="row">{% if b.chave not in ('', '-') %}<a href="{{ url_for('acervo.patrimonio_bloco', chave=b.chave) }}">{{ b.nome }}</a>{% else %}{{ b.nome }}{% endif %}</th>
+          <td class="num">{{ b.salas }}</td><td class="num">{{ b.bens }}</td><td class="num">{{ b.conferidas }}</td>
+          <td class="num">{% if b.divergencias %}<span class="badge badge-warn">{{ b.divergencias }}</span>{% else %}0{% endif %}</td>
+          <td>{{ (b.ultima | data_br) or 'nunca' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty card">{{ icone('package') }}
+    <h3>Nenhum bem cadastrado</h3>
+    <p class="small">Importe o CSV exportado do sistema de patrimônio da Ufac ou cadastre os bens de uma sala.</p>
+    <div class="row"><a class="btn btn-primary btn-sm" href="{{ url_for('acervo.patrimonio_importar') }}">{{ icone('upload') }}Importar CSV</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('acervo.patrimonio_bem_novo') }}">{{ icone('plus') }}Novo bem</a></div>
+  </div>
+  {% endif %}
+</section>
+
+{% if ultimas or importacoes %}
+<div class="duas-colunas">
+  {% if ultimas %}<section class="card" aria-labelledby="t-ultimas"><h2 id="t-ultimas">{{ icone('list-checks') }} Últimas conferências</h2>
+    <ul class="list-rows mt-16">{% for c in ultimas %}{% set s = salas.get(c.sala_chave) %}
+      <li><a href="{{ url_for('acervo.patrimonio_relatorio', cid=c.id) }}">{{ s.titulo if s else c.sala_chave }}</a>
+        <span class="d-block small muted">{{ c.concluida_em | data_br }} · {{ c.conferente_nome }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% if importacoes %}<section class="card" aria-labelledby="t-imp"><h2 id="t-imp">{{ icone('upload') }} Importações</h2>
+    <ul class="list-rows mt-16">{% for i in importacoes %}<li><strong>{{ i.arquivo_nome }}</strong>
+      <span class="d-block small muted">{{ i.importado_em | data_br(true) }} · {{ i.criados }} novos, {{ i.atualizados }} atualizados, {{ i.ignorados }} ignorados</span></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endif %}
+{{ pm.aviso_interno() }}
+{% endblock %}

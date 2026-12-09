@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ l.nome }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{# pacote A (Mapa) #}{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/vista_bloco.js') }}" defer></script>{# pacote A (Mapa): filtros das salas #}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ l.nome }}</span></nav>
+{# passada de interface (06/12/2026): ações num lugar só, logo abaixo do nome; depois as salas, por andar #}
+{% set _links = vista_links(l) %}
+{% set _qr_lido = (request.args.get('qr') or '') if pelo_qr else '' %}
+{% set _ancora = interior_ancora(_qr_lido) if _qr_lido else none %}
+<section class="page-head page-head-compacta">
+  {# rodada 5 (A.1, A.2): o código do bloco já está no nome; o nome do mapa oficial fica em "Nomes e fontes" #}
+  <p class="eyebrow">{{ categoria }}{% if codigo and codigo not in l.nome %} · Bloco {{ codigo }}{% endif %}</p>
+  <h1 class="title-long">{{ l.nome }}</h1>
+  <div class="selos-linha">
+    {% from 'camera_selo.html' import selo_guia with context %}{{ selo_guia('local', l.chave, link=true) }}{# rodada 5 (D4) #}
+    {% if pelo_qr %}{{ m.selo('Você leu o QR code deste prédio', 'ok', 'qr-code') }}{% endif %}
+    {{ m.selo((salas | length) ~ (' sala' if salas | length == 1 else ' salas'), 'info', 'door-open') }}
+    {% if bloco.ultima_verificacao %}{{ m.selo('Conferido em ' ~ (bloco.ultima_verificacao | data_br), 'ok', 'circle-check') }}
+    {% else %}{{ m.selo('Ainda não conferido no local', '', 'circle-help') }}{% endif %}
+  </div>
+  <div class="acoes-grandes">
+    {# rodada 5 (agente Salas): "Ir até aqui" abre o passo a passo (/ir); uma sala do prédio, pela busca #}
+    <a class="btn btn-primary" href="{{ url_ir('local', l.chave) }}" id="tour-local-ir">{{ icone('route') }}Ir até aqui</a>
+    {# rodada 6 (agente Maquete, M4): a maquete 3D do prédio, quando há planta publicada #}{% set _mq = maquete_do_local(l.chave) %}
+    {% if _mq %}<a class="btn btn-secondary" href="{{ _mq }}" id="tour-local-maquete">{{ icone('box') }}Maquete 3D</a>{% endif %}
+    {% if _ancora %}<a class="btn btn-secondary" href="{{ _ancora.url }}">{{ icone('layers') }}Ver na planta</a>{% endif %}
+    {% for x in _links %}{% if not (_ancora and x.icone == 'layers') %}<a class="btn btn-secondary" href="{{ x.url }}">{{ icone(x.icone) }}{{ x.rotulo }}</a>{% endif %}{% endfor %}
+    <a class="btn btn-secondary" href="{{ url_for('vista.vista') }}#predio={{ l.chave }}">{{ icone('box') }}Ver em 3D</a>
+    {% if _ancora %}<a class="btn btn-secondary" href="{{ _ancora.ar }}">{{ icone('navigation') }}Guia daqui</a>
+    {% elif l.tipo == 'predio' %}<a class="btn btn-secondary" href="{{ url_for('ar.guia', para='local:' ~ l.chave) }}">{{ icone('navigation') }}Guia com câmera</a>{% endif %}
+    {# ocorrências (07/12/2026) #}<a class="btn btn-ghost" href="{{ url_for('ocorrencias.nova', local=l.chave) }}">{{ icone('flag') }}Reportar problema</a>
+  </div>
+</section>
+{# holograma (07/12/2026): convite "Ver o guia" (guia 3D que conta a história), em destaque para quem leu o QR #}{% include 'holograma_oferta.html' %}
+{# pacote B (Guia): "você está aqui" quando o QR do prédio é âncora numa planta #}{% include 'interior_aqui.html' %}
+
+{# pacote C (Acervo): quem leu o QR code do prédio ouve a história primeiro #}{% if pelo_qr %}{% include 'historia_secao.html' %}{% endif %}
+{# pacote A (Mapa): as salas vêm primeiro, por andar, com filtros #}
+{% include 'vista_salas_bloco.html' %}
+{# pacote C (Acervo): história do prédio e das salas dele, depois das salas #}{% if not pelo_qr %}{% include 'historia_secao.html' %}{% endif %}
+
+<div class="duas-colunas mt-16">
+  <div class="stack">
+    {{ m.mapa_mini(l, 'Mapa com o contorno de ' ~ l.nome ~ ' destacado') }}
+
+    <section class="card card-tight" aria-labelledby="t-acess">
+      <h2 id="t-acess">Acessibilidade do prédio</h2>
+      <ul class="selos-acess" role="list">
+        {% for k, nome in ACESSIBILIDADE_BLOCO.items() %}<li>{{ m.estado(bloco.acessibilidade.get(k)) }}<span>{{ nome }}</span></li>{% endfor %}
+      </ul>
+      <p class="tiny muted mt-8">{% if bloco.ultima_verificacao %}Conferido pela equipe em {{ bloco.ultima_verificacao | data_br }}.{% else %}"Não levantado": a equipe ainda não conferiu no local.{% endif %}
+        {% if l.tags.get('wheelchair') %} No OpenStreetMap: wheelchair={{ l.tags.wheelchair }}.{% endif %}</p>
+    </section>
+  </div>
+
+  <div class="stack">
+    <details class="card card-tight dobra" aria-labelledby="t-nomes">
+      <summary><span class="dobra-titulo" id="t-nomes">{{ icone('book-open') }}Nomes e fontes</span>
+        <span class="small muted">OSM{% if l.oficiais %}, mapa oficial{% endif %}{% if nurca %}, NURCA{% endif %}</span></summary>
+      <dl class="kv mt-16">
+        <dt>OpenStreetMap</dt>
+        <dd>{% if l.nome_osm %}{{ l.nome_osm }}{% else %}sem nome{% endif %}
+          {% for ref in l.osm %}<br><a href="https://www.openstreetmap.org/{{ ref }}" rel="noopener">{{ ref }}</a>{% endfor %}</dd>
+        {% if codigo %}<dt>Código do bloco</dt><dd>{{ codigo }} <span class="small muted">({{ l.codigo_fonte or 'informado pela equipe' }})</span></dd>{% endif %}
+        {% for p in l.oficiais %}
+        <dt>Mapa oficial</dt><dd>{{ p.titulo }}{% if p.conteudo %}<br><span class="small muted">{{ p.conteudo }}</span>{% endif %}<br><span class="small muted">Ponto {{ p.como }}.</span></dd>
+        {% endfor %}
+        {% for n in nurca %}
+        <dt>NURCA</dt><dd>{{ n.bloco.nome }}<br><span class="small {{ 'muted' if n.confirmado else 'texto-aviso' }}">{{ n.como }}</span></dd>
+        {% endfor %}
+        {% if l.area_m2 %}<dt>Área do contorno</dt><dd>{{ '{:,}'.format(l.area_m2).replace(',', '.') }} m² (calculada do OSM)</dd>{% endif %}
+        {% if l.tags.get('building:levels') %}<dt>Andares (OSM)</dt><dd>{{ l.tags['building:levels'] }}</dd>{% endif %}
+        {% if bloco.andares %}<dt>Andares (equipe)</dt><dd>{{ bloco.andares }}</dd>{% endif %}
+        {% if bloco.centro %}<dt>Centro</dt><dd>{{ bloco.centro }} <span class="small muted">(informado pela equipe)</span></dd>{% endif %}
+      </dl>
+      {% if l.osm %}
+      <p class="small mt-16">Nome ou contorno errado? Corrija no OpenStreetMap
+        (<a href="https://www.openstreetmap.org/edit?{{ l.osm[0].replace('/', '=') }}" rel="noopener">editar {{ l.osm[0] }}</a>) com a hashtag #MapaUFAC, ou avise a equipe.</p>
+      {% endif %}
+    </details>
+
+    {{ m.aviso_form('local:' ~ l.chave, tipos_aviso, pelo_qr) }}
+  </div>
+</div>
+{% endblock %}

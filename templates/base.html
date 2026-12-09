@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titulo %}Mapa{% endblock %} · Mapa do Campus · LASI UFAC</title>
+  <meta name="description" content="Mapa aberto do campus Rio Branco da UFAC: prédios, salas, QR codes nas portas e rotas a pé, com dados do OpenStreetMap e da UFAC.">
+  <meta name="theme-color" content="#4f51c4">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icones/icone-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lasi.css') }}">
+  {% block css %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interface.css') }}">
+  {# rodada 4 (07/12/2026): trechos LASI (abas do celular, ajuda "?", personas) e a navegação do mapa 3D #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lp-padroes.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d_navegacao.css') }}">
+  {# rodada 5 (08/12/2026, agente Descoberta): faixa fina da demonstração, cabeçalho com Câmera, página inicial central #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/descoberta.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/lp-abas-celular.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/lp-ajuda.js') }}" defer></script>
+  {% if demo %}<link rel="stylesheet" href="{{ url_for('static', filename='tour/tour.css') }}">
+  <script src="{{ url_for('static', filename='tour/tour.js') }}" defer></script>{% endif %}
+  {% block js %}{% endblock %}
+</head>
+{% set ep = request.endpoint or '' %}
+{% set area_equipe = request.blueprint in ('equipe', 'admin', 'levantamento', 'registros', 'ocupacao_equipe') %}
+{# pacote A (Mapa): telas da equipe da vista e dos pontos #}{% if request.blueprint in ('vista.equipe', 'vista.pontos_equipe') %}{% set area_equipe = true %}{% endif %}
+{# pacote C (Acervo): histórias, placas 3D e patrimônio da equipe #}{% if request.blueprint == 'acervo' and request.path.startswith('/equipe/') %}{% set area_equipe = true %}{% endif %}
+{# pacote B (Guia): editor de plantas da equipe #}{% if request.blueprint == 'interior_equipe' %}{% set area_equipe = true %}{% endif %}
+{# mapa 3D e ocorrências (07/12/2026): banheiros, importância das salas e fila das ocorrências #}{% if request.blueprint in ('mapa3d_equipe', 'ocorrencias_equipe') %}{% set area_equipe = true %}{% endif %}
+{# holograma (07/12/2026): telas da equipe do guia 3D #}{% if request.blueprint == 'holograma' and request.path.startswith('/equipe/') %}{% set area_equipe = true %}{% endif %}
+{% set na_conta = area_equipe or ep in ('acesso.entrar', 'acesso.pedir_link', 'acesso.usar_link') %}
+{# Navegação pública. Rodada 4: 5 seções (Mapa, Mapa 3D, Como chegar, Lugares, Ocorrências), "Equipe" e a busca.
+   Rodada 5 (08/12/2026, agente Descoberta, o briefing interno da equipe D2): o cabeçalho leva às tarefas que o usuário procurava
+   ("todas aquelas coisas que pedi em AR e tals do mapa, onde estão?"): Mapa | Ir para uma sala | Mapa 3D | Câmera |
+   Reportar, o "Mais" (lugares, histórias, banheiros, estacionamentos, sobre e dados) e "Equipe". No celular a barra de
+   abas leva a Mapa, Ir à sala, 3D e Câmera, e o "Mais" ao resto. Cada página marca um lugar só: uma seção ou um item do
+   "Mais". "Ir para uma sala" abre a página do agente Salas (/ir) quando ela existe; antes disso, a rota a pé. #}
+{% set ir_href = ir_url() %}
+{% set tem_ir = rota_salas('ir') is not none %}
+{% set eps_historias = ['acervo.lista_publica', 'acervo.ver', 'acervo.historias_do_predio', 'acervo.historias_da_sala', 'acervo.historias_do_ponto'] %}
+{% set eps_lugares = ['publico.lugares', 'publico.local', 'publico.sala', 'publico.buscar', 'ocupacao.agora', 'ocupacao.piloto_publico',
+                      'vista.pesquisa', 'vista.pontos.campus', 'vista.pontos.ponto'] %}
+{% set secoes = [
+  {'chave': 'mapa', 'rotulo': 'Mapa', 'icone': 'map', 'href': url_for('publico.mapa'), 'eps': ['publico.mapa']},
+  {'chave': 'ir', 'rotulo': 'Ir para uma sala', 'icone': 'door-open', 'href': ir_href, 'eps': ['publico.rota', 'interior.lista', 'interior.ver']},
+  {'chave': '3d', 'rotulo': 'Mapa 3D', 'icone': 'box', 'href': url_for('vista.vista'), 'eps': ['vista.vista', 'vista.vista_lista', 'mapa3d.vista_sala']},
+  {'chave': 'camera', 'rotulo': 'Câmera', 'icone': 'camera', 'href': url_for('camera.inicio'),
+   'eps': ['camera.inicio', 'camera.leitor', 'camera.guias', 'ar.guia', 'holograma.ver']},
+  {'chave': 'reportar', 'rotulo': 'Reportar', 'icone': 'flag', 'href': url_for('ocorrencias.nova'),
+   'eps': ['ocorrencias.inicio', 'ocorrencias.nova', 'ocorrencias.ver', 'ocorrencias.recebida', 'ocorrencias.minhas', 'ocorrencias.entrar',
+           'ocorrencias.confirmar', 'ocorrencias.acompanhar']},
+] %}
+{# abas logo abaixo do cabeçalho: (endpoint, rótulo, ícone, endereço, endpoints que também marcam a aba) #}
+{% set abas_ir = ([('ir', 'Ir para uma sala', 'door-open', ir_href, [])] if tem_ir else []) +
+                 [('publico.rota', 'Rota a pé', 'route', url_for('publico.rota'), []), ('interior.lista', 'Prédios por dentro', 'layers', url_for('interior.lista'), [])] %}
+{% set abas_lugares = [
+  ('publico.lugares', 'Todos os lugares', 'building-2', url_for('publico.lugares'), ['publico.buscar']),
+  ('ocupacao.agora', 'Salas agora', 'clock', url_for('ocupacao.agora'), ['ocupacao.piloto_publico']),
+  ('vista.estacionamentos', 'Estacionamentos', 'square-parking', url_for('vista.estacionamentos'), []),
+  ('vista.pesquisa', 'Pesquisa', 'flask-conical', url_for('vista.pesquisa'), []),
+  ('vista.pontos.campus', 'No campus', 'map-pin', url_for('vista.pontos.campus'), []),
+  ('acervo.lista_publica', 'Histórias', 'history', url_for('acervo.lista_publica'), eps_historias)] %}
+{# "Mais": (chave, rótulo, ícone, endereço, onde). onde = 'celular': só na folha do celular (no computador está no topo) #}
+{% set mais_itens = [
+  ('reportar', 'Reportar problema', 'flag', url_for('ocorrencias.nova'), 'celular'),
+  ('ocorrencias', 'Ocorrências abertas', 'message-square-warning', url_for('ocorrencias.inicio'), ''),
+  ('lugares', 'Lugares', 'building-2', url_for('publico.lugares'), ''),
+  ('agora', 'Salas agora', 'clock', url_for('ocupacao.agora'), ''),
+  ('historias', 'Histórias', 'history', url_for('acervo.lista_publica'), ''),
+  ('banheiros', 'Banheiros', 'bath', url_for('mapa3d.banheiros'), ''),
+  ('estacionamentos', 'Estacionamentos', 'square-parking', url_for('vista.estacionamentos'), ''),
+  ('pesquisa', 'Pesquisa', 'flask-conical', url_for('vista.pesquisa'), ''),
+  ('campus', 'No campus', 'map-pin', url_for('vista.pontos.campus'), ''),
+  ('equipe', 'Área da equipe', 'lock', url_for('equipe.painel'), 'celular'),
+  ('sobre', 'Sobre o projeto', 'info', url_for('publico.sobre'), ''),
+  ('dados', 'Dados abertos', 'database', url_for('publico.dados'), '')] %}
+{% set nav = namespace(secao=none, aba=none, abas=[], mais='') %}
+{% if not na_conta %}
+  {% for s in secoes %}{% if ep in s.eps or (s.chave == 'ir' and eh_de_salas(ep)) %}{% set nav.secao = s %}{% endif %}{% endfor %}
+  {% if nav.secao is not none and nav.secao.chave == 'ir' %}{% set nav.abas = abas_ir %}
+  {% elif nav.secao is none and (ep in eps_lugares or ep in eps_historias or ep == 'vista.estacionamentos') %}{% set nav.abas = abas_lugares %}{% endif %}
+  {% for a in nav.abas %}{% if ep == a[0] or ep in a[4] or (a[0] == 'ir' and eh_de_salas(ep)) %}{% set nav.aba = a[0] %}{% endif %}{% endfor %}
+  {% if nav.secao is none %}
+    {% if ep in eps_historias %}{% set nav.mais = 'historias' %}
+    {% elif ep == 'mapa3d.banheiros' %}{% set nav.mais = 'banheiros' %}
+    {% elif ep == 'vista.estacionamentos' %}{% set nav.mais = 'estacionamentos' %}
+    {% elif ep in ('ocupacao.agora', 'ocupacao.piloto_publico') %}{% set nav.mais = 'agora' %}
+    {% elif ep == 'vista.pesquisa' %}{% set nav.mais = 'pesquisa' %}
+    {% elif ep in ('vista.pontos.campus', 'vista.pontos.ponto') %}{% set nav.mais = 'campus' %}
+    {% elif ep in eps_lugares %}{% set nav.mais = 'lugares' %}
+    {% elif ep == 'publico.sobre' %}{% set nav.mais = 'sobre' %}
+    {% elif ep in ('publico.dados', 'publico.dicionario') %}{% set nav.mais = 'dados' %}{% endif %}
+  {% endif %}
+{% endif %}
+{# na folha do celular, "Reportar" e a área da equipe também ficam marcados (não há aba para eles embaixo) #}
+{% set mais_cel = 'equipe' if na_conta else ('reportar' if nav.secao is not none and nav.secao.chave == 'reportar' else nav.mais) %}
+<body class="{% block corpo %}{% endblock %}"{% if not area_equipe %} data-sw="{{ url_for('publico.service_worker') }}"{% endif %}>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  {% if demo %}{# modo demonstração (demonstracao.py). Rodada 5 (BRIEF_SIMPLES A.7): uma linha só, "Demonstração · Você:
+     <persona>", Trocar, Tour e O que ver; no celular (até 640 px), "Demonstração · <persona>" e um botão "Opções" com a
+     troca de usuário, o tour, o que dá para ver e o recomeço. As frases ficam dentro do menu. #}
+  {% set demo_p = demo.personas | selectattr('papel', 'equalto', demo.atual) | list %}
+  {% set demo_rotulo = (demo_p[0].rotulo if demo_p else 'conta fora da demonstração') | replace(' (sem conta)', '') %}
+  {% set demo_tour = ('primeira-visita' if demo.atual == 'visitante' else demo.atual) if tour_existe(('primeira-visita' if demo.atual == 'visitante' else demo.atual)) else '' %}
+  <div class="demo-faixa no-print">
+    <div class="wrap">{{ icone('flask-conical') }}<p class="demo-rotulo"><strong>Demonstração</strong><span aria-hidden="true"> · </span><span class="demo-voce">Você: </span><strong class="demo-persona">{{ demo_rotulo }}</strong></p>
+      <details class="demo-troca" data-fecha-fora>
+        <summary class="btn btn-secondary btn-sm"><span class="demo-so-largo">{{ icone('users') }}Trocar<span class="sr-only"> usuário</span></span><span class="demo-so-celular">Opções<span class="sr-only"> da demonstração</span></span></summary>
+        <div class="demo-menu" role="group" aria-label="Trocar usuário e opções da demonstração">
+          <p class="demo-nota">Usuários e dados de teste. Nada aqui é real.</p>
+          <p class="demo-menu-titulo">Trocar usuário</p>
+          <ul role="list">
+            {% for p in demo.personas %}
+            <li><form method="post" action="{{ url_for('demo.trocar') }}" data-persona="{{ p.papel }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="persona" value="{{ p.papel }}">
+              <button type="submit" class="demo-opcao{% if p.papel == demo.atual %} is-atual{% endif %}"{% if p.papel == demo.atual %} aria-current="true"{% endif %}>
+                <span class="demo-opcao-nome">{{ p.rotulo | replace(' (sem conta)', '') }}{% if p.papel == demo.atual %} <span class="badge badge-ok">atual</span>{% endif %}</span>
+              </button>
+            </form></li>
+            {% endfor %}
+          </ul>
+          <div class="demo-so-celular demo-menu-acoes">
+            {% if demo_tour %}<button type="button" class="btn btn-secondary btn-block" data-tour-iniciar="{{ demo_tour }}">{{ icone('play') }}Começar o tour</button>{% endif %}
+            <button type="button" class="btn btn-secondary btn-block" data-tour-checklist>{{ icone('list-checks') }}O que dá para ver <span data-tour-contagem></span></button>
+          </div>
+          {% if demo.atual == 'admin' %}
+          <form method="post" action="{{ url_for('demo.recomecar') }}" class="demo-recomecar"
+                data-confirmar="Recomeçar a demonstração? O banco de teste volta ao início e tudo o que foi feito nele some.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-sm btn-block">{{ icone('rotate-ccw') }}Recomeçar demonstração</button>
+          </form>
+          {% endif %}
+          <a class="demo-todos small" href="{{ url_for('demo.pagina') }}">Todos os usuários e tours</a>
+        </div>
+      </details>
+      {% if demo_tour %}<button type="button" class="btn btn-ghost btn-sm demo-so-largo" data-tour-iniciar="{{ demo_tour }}">{{ icone('play') }}Tour</button>{% endif %}
+      <button type="button" class="btn btn-ghost btn-sm demo-checklist demo-so-largo" data-tour-checklist id="tour-checklist">{{ icone('list-checks') }}<span>O que ver</span> <span data-tour-contagem></span></button>
+    </div>
+  </div>
+  <script type="application/json" id="lasi-tour">{{ tours_demo() | tojson if tours_demo is defined else '{}' }}</script>
+  {% endif %}
+  <header class="app-header">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('publico.mapa') }}">
+        <svg class="brand-arc" viewBox="0 0 100 200" aria-hidden="true" focusable="false">
+          <path d="M0,0 A100,100 0 0 1 43.39,9.9 L24.3,49.55 A56,56 0 0 0 0,44 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M43.39,9.9 A100,100 0 0 1 78.18,37.65 L43.78,65.08 A56,56 0 0 0 24.3,49.55 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M78.18,37.65 A100,100 0 0 1 97.49,77.75 L54.6,87.54 A56,56 0 0 0 43.78,65.08 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M97.49,77.75 A100,100 0 0 1 97.49,122.25 L54.6,112.46 A56,56 0 0 0 54.6,87.54 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M97.49,122.25 A100,100 0 0 1 78.18,162.35 L43.78,134.92 A56,56 0 0 0 54.6,112.46 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M78.18,162.35 A100,100 0 0 1 43.39,190.1 L24.3,150.45 A56,56 0 0 0 43.78,134.92 Z" fill="#d6d7fb" stroke="#fff" stroke-width="1.5"/>
+          <path d="M43.39,190.1 A100,100 0 0 1 0,200 L0,156 A56,56 0 0 0 24.3,150.45 Z" fill="#787bf5" stroke="#fff" stroke-width="1.5"/>
+        </svg>
+        <span class="brand-text"><span class="brand-kicker">LASI · UFAC</span><span class="brand-title">Mapa do Campus</span></span>
+      </a>
+      {# tablet: com JavaScript, o menu abre por este botão; sem JavaScript, o menu desce para a segunda linha #}
+      <button class="btn btn-ghost menu-botao so-js" type="button" aria-expanded="false" aria-controls="menu-principal" data-menu hidden>{{ icone('menu') }}<span>Menu</span></button>
+      <nav class="app-nav" id="menu-principal" aria-label="Seções do site">
+        {% for s in secoes %}
+        <a href="{{ s.href }}"{% if nav.secao is not none and nav.secao.chave == s.chave %} aria-current="page"{% endif %}>{{ icone(s.icone) }}{{ s.rotulo }}</a>
+        {% endfor %}
+        <details class="topo-mais" data-fecha-fora>
+          <summary{% if nav.mais %} class="is-atual"{% endif %}>{{ icone('menu') }}Mais{{ icone('chevron-down', 'i i-sm topo-mais-seta') }}{% if nav.mais %}<span class="sr-only"> (a página atual está aqui)</span>{% endif %}</summary>
+          <ul class="topo-mais-lista" role="list">
+            {% for k, rotulo, ic, href, onde in mais_itens if onde != 'celular' %}
+            <li><a href="{{ href }}"{% if k == nav.mais %} aria-current="page"{% endif %}>{{ icone(ic) }}{{ rotulo }}</a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        <a href="{{ url_for('equipe.painel') }}"{% if na_conta %} aria-current="page"{% endif %}>{{ icone('lock') }}Equipe</a>
+      </nav>
+      {# rodada 4: busca no cabeçalho (A.5); no celular ela fica na página inicial e no "Mais" #}
+      {% if ep != 'publico.mapa' %}
+      <form class="topo-busca" action="{{ url_for('publico.buscar') }}" method="get" role="search">
+        <label class="sr-only" for="topo-q">Buscar sala, prédio ou serviço</label>
+        <input id="topo-q" name="q" class="input" type="search" placeholder="Buscar" autocomplete="off">
+        <button class="btn btn-ghost btn-sm" type="submit" aria-label="Buscar">{{ icone('search') }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  {% if nav.aba %}
+  <nav class="secao-nav no-print" aria-label="Páginas de {{ nav.secao.rotulo if nav.secao is not none else 'Lugares' }}">
+    <div class="wrap">
+      <div class="tabs">
+        {% for alvo, rotulo, ic, href, extras in nav.abas %}
+        <a href="{{ href }}"{% if nav.aba == alvo %} class="is-active" aria-current="page"{% endif %}>{{ icone(ic) }}{{ rotulo }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+  {% if area_equipe and equipe_liberada() %}
+  {# Área da equipe (passada de interface, 06/12/2026): eram 14 abas em duas linhas. Agora 8 grupos numa linha e, no
+     grupo atual, as páginas dele logo abaixo; a trilha mostra onde a pessoa está. Item: (endpoint, rótulo, ícone,
+     permissão, endpoints que também marcam o item; "*" no fim é prefixo). O último item que casa vale. #}
+  {% set grupos_equipe = [
+    ('Painel', 'chart-column', [('equipe.painel', 'Painel', 'chart-column', 'ver', ['equipe.painel', 'registros.indicadores_tela'])]),
+    ('Campo', 'clipboard-check', [('levantamento.inicio', 'Levantamento em campo', 'clipboard-check', 'ver', ['levantamento.*'])]),
+    ('Espaços', 'door-open', [
+      ('equipe.salas', 'Salas', 'door-open', 'ver', ['equipe.salas', 'equipe.sala_*']),
+      ('equipe.blocos', 'Blocos', 'building-2', 'ver', ['equipe.blocos', 'equipe.local_*']),
+      ('equipe.qrcodes', 'QR codes', 'qr-code', 'ver', ['equipe.qrcode*', 'acervo.placa*']),
+      ('interior_equipe.lista', 'Plantas', 'layers', 'ver', ['interior_equipe.*']),
+      ('vista.equipe.painel', 'Vista e pontos', 'box', 'ver', ['vista.equipe.*', 'vista.pontos_equipe.*']),
+      ('mapa3d_equipe.painel', 'Banheiros e salas 3D', 'bath', 'ver', ['mapa3d_equipe.*'])]),
+    ('Avisos', 'message-square-warning', [('equipe.avisos', 'Avisos', 'message-square-warning', 'ver', ['equipe.aviso*']),
+      ('ocorrencias_equipe.fila', 'Ocorrências', 'flag', 'ver', ['ocorrencias_equipe.*'])]),
+    ('Histórias', 'history', [('acervo.equipe_historias', 'Histórias', 'history', 'ver', ['acervo.equipe_*']),
+      ('holograma.equipe_lista', 'Guia 3D', 'sparkles', 'ver', ['holograma.equipe_*'])]),
+    ('Patrimônio', 'package', [('acervo.patrimonio_inicio', 'Patrimônio', 'package', 'patrimonio', ['acervo.patrimonio_*'])]),
+    ('Ocupação', 'calendar', [
+      ('ocupacao_equipe.painel', 'Ocupação planejada', 'calendar', 'ver', ['ocupacao_equipe.*']),
+      ('ocupacao_equipe.piloto', 'Piloto', 'radio', 'ver', ['ocupacao_equipe.piloto*'])]),
+    ('Registros', 'book-open', [('registros.lista', 'Registros', 'book-open', 'ver', ['registros.lista', 'registros.exclusoes'])]),
+    ('Dados', 'refresh-cw', [('equipe.dados', 'Dados', 'refresh-cw', 'ver', ['equipe.dados*'])]),
+  ] %}
+  {% set nav_eq = namespace(grupo=none, item=none) %}
+  {% for g in grupos_equipe %}{% for it in g[2] %}{% for p in it[4] %}
+    {% if ep == p or (p.endswith('*') and ep.startswith(p[:-1])) %}{% set nav_eq.grupo = g %}{% set nav_eq.item = it %}{% endif %}
+  {% endfor %}{% endfor %}{% endfor %}
+  <nav class="team-nav no-print" aria-label="Área da equipe">
+    <div class="wrap">
+      <div class="tabs">
+        {% for g in grupos_equipe %}
+        {% set primeiro = namespace(it=none) %}{% for it in g[2] %}{% if primeiro.it is none and pode(it[3]) %}{% set primeiro.it = it %}{% endif %}{% endfor %}
+        {% if primeiro.it is not none %}<a href="{{ url_for(primeiro.it[0]) }}"{% if nav_eq.grupo is not none and nav_eq.grupo[0] == g[0] %} class="is-active" aria-current="page"{% endif %}>{{ icone(g[1]) }}{{ g[0] }}</a>{% endif %}
+        {% endfor %}
+      </div>
+      <div class="team-conta">
+        {# rodada 4 (A.3): ajuda "?" com 3 linhas em toda tela da equipe (mapa3d_navegacao.AJUDA; trecho "ajuda" da LASI) #}
+        {% set ajuda = ajuda_da_tela() if ajuda_da_tela is defined else none %}
+        {% if ajuda %}<button type="button" class="lp-ajuda-bt" data-lp-ajuda="lp-ajuda-dados" id="tour-ajuda"><span class="lp-ajuda-q" aria-hidden="true">?</span><span class="lp-ajuda-rot">Ajuda</span></button>
+        <script type="application/json" id="lp-ajuda-dados">{{ ajuda | tojson }}</script>{% endif %}
+        {% if usuario %}
+        <span class="small muted team-quem">{{ usuario.nome }} · {{ usuario.papel }}</span>
+        <form method="post" action="{{ url_for('acesso.sair') }}" class="team-exit">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ icone('log-out') }}Sair</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% if nav_eq.grupo is not none %}
+    {% set sub = namespace(itens=[]) %}{% for it in nav_eq.grupo[2] %}{% if pode(it[3]) %}{% set sub.itens = sub.itens + [it] %}{% endif %}{% endfor %}
+    {% if sub.itens | length > 1 %}
+    <div class="wrap">
+      <div class="tabs sub-abas" aria-label="Páginas de {{ nav_eq.grupo[0] }}">
+        {% for it in sub.itens %}<a href="{{ url_for(it[0]) }}"{% if nav_eq.item == it %} class="is-active" aria-current="page"{% endif %}>{{ icone(it[2]) }}{{ it[1] }}</a>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if pode('admin') %}
+    <div class="wrap team-admin">
+      <span class="small muted">Administração:</span>
+      {% for alvo, rotulo in [('admin.usuarios', 'Contas'), ('admin.auditoria_lista', 'Auditoria'), ('admin.operacao_painel', 'Operação'),
+                              ('admin.emails_lista', 'E-mails'), ('equipe.configuracoes', 'Configurações')] %}
+      <a href="{{ url_for(alvo) }}" class="small{% if ep == alvo %} is-active{% endif %}"{% if ep == alvo %} aria-current="page"{% endif %}>{{ rotulo }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </nav>
+  {# trilha da área da equipe: Equipe > página do grupo > esta página (some quando a página já tem a própria trilha) #}
+  <div class="wrap no-print trilha-equipe"{% if ep == 'equipe.painel' %} hidden{% endif %}>
+    <nav class="migalhas migalhas-equipe" aria-label="Você está em">
+      <a href="{{ url_for('equipe.painel') }}">Equipe</a>
+      {% if nav_eq.item is not none and nav_eq.item[0] != ep %} {{ icone('chevron-right', 'i i-sm') }} <a href="{{ url_for(nav_eq.item[0]) }}">{{ nav_eq.item[1] }}</a>{% endif %}
+      {% if ep.startswith('admin.') or ep == 'equipe.configuracoes' %} {{ icone('chevron-right', 'i i-sm') }} <span>Administração</span>{% endif %}
+      {% if ep != 'equipe.painel' %} {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ self.titulo() }}</span>{% endif %}
+    </nav>
+  </div>
+  {% if modo_local %}
+  <div class="wrap no-print"><div class="notice notice-warn faixa-modo-local" role="status">{{ icone('triangle-alert') }}<p><strong>Modo local sem contas.</strong>
+    A área da equipe abriu sem login porque o app está em desenvolvimento, neste computador, e ainda não há nenhuma conta.
+    Para criar a primeira: <code>python gerenciar.py usuario-criar --email voce@ufac.br --nome "Seu nome" --papel admin</code>.
+    Depois disso o login passa a ser obrigatório.</p></div></div>
+  {% endif %}
+  {% endif %}
+  <main id="conteudo" tabindex="-1" class="{% block main_classe %}wrap{% endblock %}">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+    {% if mensagens %}
+    <div class="flashes">
+      {% for categoria, texto in mensagens %}
+      <div class="notice {{ {'ok': 'notice-ok', 'erro': 'notice-danger', 'aviso': 'notice-warn'}.get(categoria, '') }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}"{% if categoria == 'ok' %} data-toast{% endif %}>
+        {{ icone({'ok': 'circle-check', 'erro': 'circle-alert', 'aviso': 'info'}.get(categoria, 'info')) }}<p>{{ texto }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer class="app-footer">
+    <div class="wrap">
+      <span>Mapa do Campus · LASI, Liga Acadêmica de Sistemas de Informação · UFAC</span>
+      {# integração de 06/12/2026: Sobre, Dados abertos e o dicionário saíram do cabeçalho #}
+      <nav class="rodape-nav" aria-label="Sobre o mapa e os dados">
+        <a href="{{ url_for('publico.sobre') }}"{% if ep == 'publico.sobre' %} aria-current="page"{% endif %}>Sobre o projeto</a> ·
+        <a href="{{ url_for('publico.dados') }}"{% if ep == 'publico.dados' %} aria-current="page"{% endif %}>Dados abertos</a> ·
+        <a href="{{ url_for('publico.dicionario') }}"{% if ep == 'publico.dicionario' %} aria-current="page"{% endif %}>Dicionário de dados</a>
+      </nav>
+      <span>Mapa: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL) · Salas: NURCA/UFAC · <a href="{{ url_for('publico.dados') }}">Fontes e datas</a></span>
+      <span><a href="{{ url_for('publico.sobre') }}#privacidade">Privacidade</a> · Código aberto (MIT) · versão {{ VERSAO }}</span>
+    </div>
+  </footer>
+  {# celular (até 640 px): barra de abas com Mapa, Ir à sala, 3D, Câmera e o "Mais" (trecho "abas-celular") #}
+  {% set abas_cel = [('mapa', 'Mapa', 'map', url_for('publico.mapa')), ('ir', 'Ir à sala', 'door-open', ir_href),
+                     ('3d', '3D', 'box', url_for('vista.vista')), ('camera', 'Câmera', 'camera', url_for('camera.inicio'))] %}
+  <nav class="lp-abas no-print" aria-label="Atalhos">
+    <ul class="lp-abas-lista">
+      {% for k, rotulo, ic, href in abas_cel %}
+      <li><a class="lp-aba" href="{{ href }}"{% if nav.secao is not none and nav.secao.chave == k %} aria-current="page"{% endif %}>{{ icone(ic, 'i lp-aba-ic') }}<span class="lp-aba-rotulo">{{ rotulo }}</span></a></li>
+      {% endfor %}
+      <li><button class="lp-aba" type="button" data-lp-mais aria-controls="lp-mais">{{ icone('menu', 'i lp-aba-ic') }}<span class="lp-aba-rotulo">Mais</span></button></li>
+    </ul>
+  </nav>
+  <dialog class="lp-mais" id="lp-mais" aria-labelledby="lp-mais-titulo">
+    <div class="lp-mais-caixa">
+      <div class="lp-mais-cab">
+        <h2 class="lp-mais-titulo" id="lp-mais-titulo">Mais</h2>
+        <button type="button" class="lp-mais-fechar" data-lp-fechar>Fechar</button>
+      </div>
+      <form class="lp-mais-busca" action="{{ url_for('publico.buscar') }}" method="get" role="search">
+        <label class="sr-only" for="mais-q">Buscar sala, prédio ou serviço</label>
+        <input id="mais-q" name="q" class="input" type="search" placeholder="Buscar sala, prédio ou serviço" autocomplete="off">
+      </form>
+      <ul class="lp-mais-lista">
+        {% for k, rotulo, ic, href, onde in mais_itens %}
+        <li><a href="{{ href }}"{% if k == mais_cel %} aria-current="page"{% endif %}>{{ icone(ic) }}{{ rotulo }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </dialog>
+</body>
+</html>

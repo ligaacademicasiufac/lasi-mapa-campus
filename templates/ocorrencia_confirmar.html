@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block titulo %}Confirmar e-mail{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <h1>{{ 'Confirmar o e-mail' if valido else 'Link vencido' }}</h1>
+</section>
+{% if valido %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="proximo" value="{{ proximo }}">
+  <p>Toque no botão para confirmar e seguir para o reporte.</p>
+  <div class="acao-fixa"><button class="btn btn-primary btn-lg" type="submit">{{ icone('circle-check') }}Confirmar e continuar</button></div>
+</form>
+{% else %}
+<p>Este link já foi usado ou passou de 30 minutos.</p>
+<p><a class="btn btn-primary" href="{{ url_for('ocorrencias.entrar', proximo=proximo) }}">Pedir um link novo</a></p>
+{% endif %}
+{% endblock %}

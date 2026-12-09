@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ 'Banheiro' if bid else 'Novo banheiro' }} · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/vista_equipe.js') }}" defer></script>{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('mapa3d_equipe.painel') }}">Mapa 3D</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ 'Banheiro' if bid else 'Novo banheiro' }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ (v.nome or 'Banheiro') if bid else 'Novo banheiro' }}</h1>
+  <p class="muted">Um registro por andar e por porta. Só o que foi visto em campo.</p>
+</section>
+{% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="vista-form-linha vista-form-predio">
+    <div class="field">
+      <label for="local">Prédio <span class="req" aria-hidden="true">*</span></label>
+      <select id="local" name="local" class="select" data-predio{{ m.invalido(erros, 'local') }}>
+        <option value="">Escolha</option>
+        {% for l in predios %}<option value="{{ l.chave }}" data-centro="{{ l.centro[0] }},{{ l.centro[1] }}"{% if v.local_chave == l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endfor %}
+      </select>{{ m.campo_erro(erros, 'local') }}
+    </div>
+    <div class="field">
+      <label for="andar">Andar <span class="req" aria-hidden="true">*</span></label>
+      <select id="andar" name="andar" class="select"{{ m.invalido(erros, 'andar') }}>
+        {% for a in range(-1, 6) %}<option value="{{ a }}"{% if (v.andar | string) == (a | string) or (not v.andar and a == 0) %} selected{% endif %}>{{ 'Subsolo' if a < 0 else andar_nome(a) }}</option>{% endfor %}
+      </select>{{ m.campo_erro(erros, 'andar') }}
+    </div>
+  </div>
+  <div class="field">
+    <label for="nome">Nome ou referência</label>
+    <input id="nome" name="nome" class="input" maxlength="80" value="{{ v.nome or '' }}" placeholder="Ex.: Banheiros do corredor norte">
+  </div>
+  <fieldset class="campo-pergunta"{{ m.invalido(erros, 'tipos') }}><legend>Tipos <span class="req" aria-hidden="true">*</span></legend>
+    <div class="row">
+      {% set marcados = (v.tipos or '').split(',') %}
+      {% for k, nome in TIPOS_BANHEIRO.items() %}<label class="check"><input type="checkbox" name="tipos" value="{{ k }}"{% if k in marcados %} checked{% endif %}> {{ nome }}</label>{% endfor %}
+    </div>{{ m.campo_erro(erros, 'tipos') }}
+  </fieldset>
+  <fieldset class="card stack" aria-describedby="posicao-dica"><legend class="sr-only">Posição da porta</legend>
+    <h2>{{ icone('locate-fixed') }}Porta</h2>
+    <div class="row">
+      <button type="button" class="btn btn-secondary so-js" data-gps-ponto hidden>{{ icone('locate-fixed') }}Usar minha posição</button>
+      <button type="button" class="btn btn-ghost so-js" data-centro-predio hidden>{{ icone('building-2') }}Centro do prédio</button>
+    </div>
+    <p class="small" data-gps-estado aria-live="polite"></p>
+    <div class="vista-form-linha">
+      <div class="field"><label for="lat">Latitude</label><input id="lat" name="lat" class="input" inputmode="decimal" value="{{ v.lat if v.lat is not none else '' }}"{{ m.invalido(erros, 'ponto') }}></div>
+      <div class="field"><label for="lon">Longitude</label><input id="lon" name="lon" class="input" inputmode="decimal" value="{{ v.lon if v.lon is not none else '' }}"{{ m.invalido(erros, 'ponto') }}></div>
+    </div>{{ m.campo_erro(erros, 'ponto') }}
+    <span class="hint" id="posicao-dica">Sem posição, o banheiro aparece no centro do prédio.</span>
+  </fieldset>
+  <div class="vista-form-linha">
+    <div class="field">
+      <label for="fonte">Fonte <span class="req" aria-hidden="true">*</span></label>
+      <input id="fonte" name="fonte" class="input" maxlength="200" value="{{ v.fonte or '' }}" placeholder="Ex.: visita em campo, 07/12/2026"{{ m.invalido(erros, 'fonte') }}>{{ m.campo_erro(erros, 'fonte') }}
+    </div>
+    <div class="field">
+      <label for="verificado_em">Conferido em</label>
+      <input id="verificado_em" name="verificado_em" class="input" type="date" value="{{ v.verificado_em or '' }}"{{ m.invalido(erros, 'verificado_em') }}>{{ m.campo_erro(erros, 'verificado_em') }}
+    </div>
+    <div class="field">
+      <label for="situacao">Situação</label>
+      <select id="situacao" name="situacao" class="select">{% for k, nome in SITUACOES.items() %}<option value="{{ k }}"{% if (v.situacao or 'publicado') == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="observacao">Observação</label>
+    <textarea id="observacao" name="observacao" class="textarea" maxlength="300">{{ v.observacao or '' }}</textarea>
+  </div>
+  <div class="row acao-fixa">
+    <button class="btn btn-primary" type="submit">{{ icone('save') }}Salvar</button>
+    <a class="btn btn-ghost" href="{{ url_for('mapa3d_equipe.painel') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

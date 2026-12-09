@@ -1,0 +1,30 @@
+{# Pacote C (Acervo): faixa da história na página do prédio e da sala (a página que o QR code da porta abre).
+   Incluída com uma linha em publico/sala.html e publico/local.html. Sem história publicada, só mostra os links do
+   lugar (3D e planta, quando essas telas existem) para quem chegou pelo QR code. #}
+{% import 'historia_macros.html' as hm with context %}
+{% if s is defined and s %}{% set _hist = historias_do_lugar('sala', s.chave) %}{% set _predio = s.local %}
+{% elif l is defined and l %}{% set _hist = historias_do_lugar('local', l.chave, true) %}{% set _predio = l %}
+{% else %}{% set _hist = [] %}{% set _predio = none %}{% endif %}
+{% if _hist %}
+{% set p = _hist[0] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">
+<script src="{{ url_for('static', filename='js/historia.js') }}" defer></script>
+<section class="historia-faixa" aria-labelledby="t-faixa-historia">
+  <p class="historia-faixa-cabeca">{{ icone('history') }}{% if pelo_qr %}A história deste lugar{% else %}História{% endif %}{% if p.lugar.tipo == 'sala' and l is defined and l %} · {{ p.lugar.nome }}{% endif %}</p>
+  {# no celular: título, tocador, resumo e a foto embaixo (o botão de ouvir aparece sem rolar); no computador a foto vai à esquerda #}
+  <div class="historia-faixa-corpo{% if p.capa %} com-capa{% endif %}">
+    <div class="stack">
+      <h2 id="t-faixa-historia"><a href="{{ url_for('acervo.ver', hid=p.h.id) }}">{{ p.h.titulo }}</a></h2>
+      {{ hm.tocador(p, 'Ouvir') }}
+      {% if p.h.resumo %}<p class="historia-resumo">{{ p.h.resumo }}</p>{% endif %}
+      {{ hm.leitura(p, oculto=true) }}
+    </div>
+    {% if p.capa %}<img src="{{ url_for('acervo.midia_publica', hid=p.h.id, mid=p.capa.id) }}" alt="{{ p.capa.legenda }}"{% if p.capa.largura_px %} width="{{ p.capa.largura_px }}" height="{{ p.capa.altura_px }}"{% endif %} loading="lazy">{% endif %}
+  </div>
+  <div class="historia-faixa-mais">
+    <a href="{{ url_for('acervo.ver', hid=p.h.id) }}">{{ 'Ler a transcrição' if p.audio else 'Ler o texto' }} e ver as fontes</a>
+    {% if _hist | length > 1 %}<a href="{{ url_for('acervo.historias_do_predio', chave=_predio.chave) if (l is defined and l) else url_for('acervo.historias_da_sala', chave=s.chave) }}">Mais {{ _hist | length - 1 }} história(s) deste lugar</a>{% endif %}
+    {# passada de interface: os links da vista 3D e da planta ficam nas ações do topo da página da sala e do prédio #}
+  </div>
+</section>
+{% endif %}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): plantas internas, lista dos prédios para a equipe. #}
+{% block titulo %}Plantas{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}
+{# rodada 6 (Editor, D3): contagem de salas por uso, com a cor, o ícone e a palavra da tabela dos usos #}
+{% macro uso_conta(u, n) %}<li title="{{ u.rotulo }}"><span class="guia-uso-marca" aria-hidden="true"><svg class="guia-uso-cor" viewBox="0 0 22 22" focusable="false"><rect x="0.5" y="0.5" width="21" height="21" rx="6" fill="{{ u.cor }}" stroke="#8a8aa0"/></svg>{{ icone(u.icone, 'i i-sm') }}</span><strong>{{ n }}</strong> <span>{{ u.rotulo }}</span></li>{% endmacro %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Equipe · Levantamento em campo</p>
+  <h1>Plantas internas</h1>
+  <p class="lead">Desenhe cada andar; a coordenação revisa e publica.</p>
+  <div class="row">
+    <a class="btn btn-secondary" href="{{ url_for('interior_equipe.ancoras') }}">{{ icone('qr-code') }}QR codes nas plantas</a>
+    <a class="btn btn-secondary" href="{{ url_for('interior.lista') }}">{{ icone('eye') }}Ver no site</a>
+  </div>
+</section>
+
+{# rodada 6 (Editor, D5): no máximo 5 grupos com ícone e cor (prédios azul, publicada verde, revisão âmbar) #}
+<section class="mt-16" aria-labelledby="t-situacao" id="plantas-situacao">
+  <h2 id="t-situacao" class="guia-grupo-titulo">{{ icone('layers') }} Situação</h2>
+  <div class="kpis guia-kpis">
+    <div class="kpi guia-kpi-azul"><span class="kpi-num">{{ contagem.predios }}</span><span class="kpi-label">{{ icone('building-2', 'i i-sm') }}prédios com contorno</span></div>
+    <div class="kpi guia-kpi-verde"><span class="kpi-num">{{ contagem.publicados }}</span><span class="kpi-label">{{ icone('circle-check', 'i i-sm') }}com planta publicada</span><span class="small">{{ contagem.andares_publicados }} andar(es)</span></div>
+    <div class="kpi guia-kpi-ambar"><span class="kpi-num">{{ contagem.revisao }}</span><span class="kpi-label">{{ icone('clock', 'i i-sm') }}esperando revisão</span></div>
+  </div>
+</section>
+
+{% if usos_total %}
+<section class="card mt-16" aria-labelledby="t-usos" id="plantas-usos">
+  <h2 id="t-usos" class="guia-grupo-titulo">{{ icone('list-checks') }} Salas por uso</h2>
+  <ul class="guia-usos-conta">{% for u, n in usos_total %}{{ uso_conta(u, n) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if sugestoes %}
+{# rodada 5: "Começar pela sugestão" — rascunho feito pelo app para o levantamento conferir (nunca publica sozinho) #}
+<form class="card mt-16 row" method="post" action="{{ url_for('interior_equipe.comecar_sugestao') }}" aria-labelledby="t-sugestao">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="sugestao-chave" id="t-sugestao">Prédio sem planta ({{ sugestoes | length }})</label>
+    <select class="select" id="sugestao-chave" name="chave" required>
+      {% for l in sugestoes %}<option value="{{ l.chave }}">{% set c = codigo_local(l) %}{% if c %}{{ c }} · {% endif %}{{ l.nome }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit" id="tour-plantas-sugestao">{{ icone('sparkles') }}Começar pela sugestão</button>
+</form>
+{% endif %}
+
+<section class="mt-24" aria-labelledby="t-predios" id="plantas-predios">
+<h2 id="t-predios" class="guia-grupo-titulo">{{ icone('building-2') }} Prédios</h2>
+{% set todas = request.args.get('todas') == '1' %}
+<nav class="chips mt-8" aria-label="Filtrar prédios" id="tour-plantas">
+  {% for k, nome in [('todos', 'Todos'), ('com', 'Com planta publicada'), ('revisao', 'Em revisão'), ('sem', 'Sem planta')] %}
+  <a class="chip{% if filtro == k %} is-active{% endif %}" href="{{ url_for('interior_equipe.lista', f=k) }}"{% if filtro == k %} aria-current="page"{% endif %}>{{ nome }}</a>
+  {% endfor %}
+</nav>
+
+{% if linhas %}
+<div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Prédios e situação das plantas">
+  <table class="table" data-tabela data-filtro="Filtrar prédios"{% if not todas %} data-limite="10"{% endif %}>
+    <caption class="sr-only">Prédios e situação das plantas por andar</caption>
+    <thead><tr><th scope="col">Prédio</th><th scope="col">Andares desenhados</th><th scope="col">Salas por uso</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
+    <tbody>
+    {% for x in linhas %}
+      <tr{% if not todas and loop.index > 10 %} hidden{% endif %}>
+        <th scope="row">{% if x.codigo %}<span class="mono">{{ x.codigo }}</span> · {% endif %}{{ x.loc.nome }}
+          {% if x.oculto %}<span class="badge badge-warn">Na lista de exclusões</span>{% endif %}</th>
+        <td>
+          {% if x.andares %}
+          {% for a, v in x.andares %}
+          <span class="guia-andar-situacao"><strong>{{ nome_andar(a) }}</strong>
+            {% if v.publicada %}<span class="badge badge-ok">v{{ v.publicada }} publicada</span>{% endif %}
+            {% if v.aberta == 'em_revisao' %}<span class="badge badge-info">v{{ v.versao_aberta }} em revisão</span>
+            {% elif v.aberta == 'rascunho' %}<span class="badge badge-outline">v{{ v.versao_aberta }} rascunho</span>{% endif %}</span>
+          {% endfor %}
+          {% else %}<span class="badge">sem planta</span>{% endif %}
+        </td>
+        <td data-ordem="{{ x.salas }}">{% if x.usos %}<ul class="guia-usos-conta guia-usos-conta-mini">{% for u, n in x.usos %}{{ uso_conta(u, n) }}{% endfor %}</ul>{% else %}<span class="small muted">-</span>{% endif %}</td>
+        <td><a class="btn btn-secondary btn-sm" href="{{ url_for('interior_equipe.predio', chave=x.loc.chave) }}">{{ icone('pencil') }}Abrir</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not todas and linhas | length > 10 %}{{ m.mostrar_todas(linhas | length, 'Mostrar todas', 'plantas-predios') }}{% endif %}
+{% else %}
+<div class="empty card mt-16">{{ icone('layers') }}
+  <h2 class="empty-titulo">Nenhum prédio neste filtro</h2>
+  <p class="small">Todo prédio começa com "Planta ainda não levantada". Abra um prédio em "Todos" para desenhar o primeiro andar.</p>
+</div>
+{% endif %}
+</section>
+
+<details class="card card-soft dobra mt-24" aria-labelledby="t-como">
+  <summary><span class="dobra-titulo" id="t-como">{{ icone('clipboard-check') }}Como levantar uma planta</span></summary>
+  <p class="small mt-8">Cada andar é desenhado sobre o contorno do prédio no OpenStreetMap. Só a versão publicada vai ao público.</p>
+  <ol class="small">
+    <li>No prédio, ande pelos corredores com o celular aberto no editor (ou anote num croqui e desenhe depois no computador).</li>
+    <li>Desenhe primeiro os corredores (a linha por onde as pessoas andam), depois as salas, as portas e as entradas. Escadas, rampas e elevadores com o mesmo nome em andares diferentes ligam os andares.</li>
+    <li>Ligue cada sala desenhada à sala do cadastro e marque o que é acessível (entrada sem degrau, banheiro acessível).</li>
+    <li>Coloque os QR codes das portas como âncoras: quem lê o QR vê "você está aqui" na planta e o guia com câmera parte dali.</li>
+    <li>Envie para revisão. A coordenação confere e publica (ou devolve com uma nota).</li>
+  </ol>
+  <p class="tiny muted">Uma planta da PREFCAM pode servir de fundo no editor, só para a equipe, com o termo de uso interno registrado. Ela nunca aparece no site público nem nos dados abertos.</p>
+</details>
+{% endblock %}

@@ -1,0 +1,25 @@
+{# Pacote B (Guia): incluído nas páginas da sala (variável s) e do prédio (variável l).
+   - Quem chegou por um QR code que é âncora numa planta publicada vê "Você está aqui", com o caminho na planta e o
+     guia com câmera a partir desse ponto (ar-ancora.js guarda o QR lido só no celular).
+   - Nas outras visitas: atalhos para a planta (quando a sala está numa planta publicada) e para o guia com câmera.
+   O CSS vem junto (link no corpo é válido para folha de estilo) para não mexer no cabeçalho das páginas. #}
+{% set _codigo = (request.args.get('qr') or '') if pelo_qr else '' %}
+{% set _ancora = interior_ancora(_codigo) if _codigo else none %}
+{% set _sala = s if (s is defined and s and s.local) else none %}
+{% set _predio = l if (l is defined and l and l.tipo == 'predio') else none %}
+{% set _guia = interior_da_sala(_sala.chave) if (_sala and not _ancora) else none %}
+{% if _ancora or _sala or _predio %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endif %}
+{% if _ancora %}
+<div class="guia-faixa" role="status" data-guia-aqui data-codigo="{{ _ancora.codigo }}" data-predio="{{ _ancora.predio_curto }}"
+     data-andar="{{ _ancora.andar_nome }}" data-ar="{{ url_for('ar.guia') }}">
+  {{ icone('map-pin') }}
+  <div><h2>Você está aqui</h2><p>{{ _ancora.predio_curto }}, {{ _ancora.andar_nome | lower }}, na placa do QR code {{ _ancora.codigo }}.</p></div>
+  {# "Ver na planta" e "Guia com câmera daqui" estão nas ações do topo da página, já a partir deste QR #}
+  <div class="row">
+    <a class="btn btn-primary" href="{{ _ancora.ar }}" data-guia-continuar hidden>{{ icone('navigation') }}<span>Continuar o guia</span></a>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/ar-ancora.js') }}" defer></script>
+{% endif %}
+{# passada de interface (06/12/2026): "Ver na planta" e "Guia com câmera" da sala e do prédio ficam nas ações do topo da
+   página (publico/sala.html e publico/local.html), a um toque; aqui fica só o "Você está aqui" do QR que é âncora. #}

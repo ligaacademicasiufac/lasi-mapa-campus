@@ -1,0 +1,27 @@
+{% import 'vista_macros.html' as v with context %}
+<div class="vista-painel-topo">
+  <div>
+    <span class="vista-eyebrow grp-{{ info.grupo }}"><span class="vista-cor"></span>{{ info.nome }} · {{ info.grupo_nome }}</span>
+    <h2 tabindex="-1" data-painel-titulo>{{ p.nome or info.nome }}</h2>
+  </div>
+  <button type="button" class="vista-fechar" data-painel-fechar aria-label="Fechar o painel">{{ icone('x') }}</button>
+</div>
+<div class="vista-fatos">
+  {% if perto %}<span class="vista-fato">{{ icone('building-2') }}{{ perto.nome }}</span>{% endif %}
+  {% if p.andar is defined and p.andar is not none %}<span class="vista-fato">{{ andar_nome(p.andar) }}</span>{% endif %}
+  {% if p.horario %}<span class="vista-fato">{{ icone('clock') }}{{ p.horario }}</span>{% endif %}
+  {% if p.acessivel %}<span class="vista-fato{% if p.acessivel == 'sim' %} is-ok{% endif %}">{{ icone('accessibility') }}{{ ACESSIVEL.get(p.acessivel) }}</span>{% endif %}
+  {% for k, val in tags.items() %}<span class="vista-fato">{{ k }}: {{ val }}</span>{% endfor %}
+</div>
+{% if p.descricao %}<p class="small">{{ p.descricao }}</p>{% endif %}
+{% if p.fotos %}
+<div class="vista-fotos">
+  {% for f in p.fotos[:2] %}<figure><img src="{{ url_for('vista.pontos.foto', fid=f.id) }}" alt="{{ f.descricao }}" loading="lazy" width="{{ f.largura }}" height="{{ f.altura }}"><figcaption>{{ f.credito }} · {{ f.licenca }}</figcaption></figure>{% endfor %}
+</div>
+{% endif %}
+<div class="vista-acoes">
+  {% if perto %}<a class="btn btn-primary btn-sm" href="{{ url_for('publico.rota', para='local:' ~ perto.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+  {% if p.origem == 'equipe' %}<a class="btn btn-secondary btn-sm" href="{{ url_for('vista.pontos.ponto', ident=p.id) }}">{{ icone('info') }}Detalhes</a>{% endif %}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('vista.pontos.campus', tipo=info.tipo) }}#lista">{{ icone('layers') }}Todos: {{ info.nome }}</a>
+</div>
+<p class="vista-fonte">{% if p.origem == 'equipe' %}Cadastro da equipe: {{ p.fonte }}{% if p.verificado_em %}, conferido em {{ p.verificado_em | data_br }}{% endif %}.{% else %}{{ v.fonte_osm(fonte) }}. <a href="https://www.openstreetmap.org/{{ p.osm }}" rel="noopener">OSM {{ p.osm }}</a>{% endif %}</p>

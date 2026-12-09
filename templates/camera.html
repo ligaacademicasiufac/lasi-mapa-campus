@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{# Câmera (rodada 5, 08/12/2026, agente Descoberta, o briefing interno da equipe D3): o QR da porta, o guia com câmera (AR) e o
+   guia 3D num lugar só. No computador: "Funciona no celular", o QR deste endereço e uma prévia de cada opção. #}
+{% block titulo %}Câmera{% endblock %}
+{% block conteudo %}
+<section class="cam" aria-labelledby="cam-titulo">
+  <h1 id="cam-titulo">Câmera</h1>
+  <p class="cam-linha">Use a câmera do celular.</p>
+  <nav class="cam-opcoes-nav" aria-label="Opções da câmera">
+  <ul class="cam-opcoes" role="list" id="tour-camera-opcoes">
+    {% for ident, href, ic, titulo, linha, previa, alt in [
+      ('tour-camera-qr', url_for('camera.leitor'), 'scan-line', 'Ler o QR da porta', 'Abre a sala ou o prédio.', PREVIAS.qr,
+       'Celular lendo o QR code na porta de uma sala'),
+      ('tour-camera-ar', url_for('ar.guia'), 'navigation', 'Ir com a câmera', 'Uma seta na câmera leva você (AR).', PREVIAS.ar,
+       'Imagem da câmera com uma seta 3D e a distância até a sala'),
+      ('tour-camera-guia', url_for('camera.guias'), 'sparkles', 'Guia 3D', 'Conta a história do lugar.', PREVIAS.guia,
+       'Guia 3D em forma de holograma falando sobre o bloco')] %}
+    <li class="cam-opcao" id="{{ ident }}">
+      <a class="cam-opcao-link" href="{{ href }}">
+        <span class="cam-opcao-ic" aria-hidden="true">{{ icone(ic) }}</span>
+        <span class="cam-opcao-texto"><strong>{{ titulo }}</strong><span>{{ linha }}{% if ident == 'tour-camera-guia' and n_guias %} {{ n_guias }} {{ 'lugar' if n_guias == 1 else 'lugares' }}.{% endif %}</span></span>
+        {{ icone('chevron-right', 'i cam-opcao-seta') }}
+      </a>
+      <img class="cam-previa" src="{{ url_for('static', filename=previa) }}" alt="{{ alt }}" width="195" height="422" loading="lazy" decoding="async">
+    </li>
+    {% endfor %}
+  </ul>
+  </nav>
+  <aside class="cam-celular" aria-labelledby="cam-celular-t" id="tour-camera-celular">
+    <h2 id="cam-celular-t">{{ icone('smartphone') }}Funciona no celular</h2>
+    <p>Leia este QR com o celular para abrir esta página nele.</p>
+    <div class="cam-qr">{{ qr_svg }}</div>
+    <p class="small muted cam-endereco">{{ endereco }}</p>
+    {% if so_neste_computador %}<p class="small">Este endereço só abre neste computador. No celular, use o endereço da rede (README, "Ver no celular").</p>{% endif %}
+  </aside>
+  <p class="cam-privacidade small">{{ icone('lock') }}<span>A imagem fica no celular. Nada é gravado nem enviado.</span></p>
+</section>
+{% endblock %}

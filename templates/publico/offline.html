@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block titulo %}Sem conexão{% endblock %}
+{% block conteudo %}
+<section class="page-head">
+  <p class="eyebrow">Sem conexão</p>
+  <h1>Esta página ainda não foi guardada no aparelho</h1>
+  <p class="lead">O Mapa do Campus guarda as páginas que você já abriu e o desenho do campus para usar com sinal fraco. Esta ainda não estava guardada.</p>
+  <div class="row"><a class="btn btn-primary" href="{{ url_for('publico.mapa') }}">{{ icone('map') }}Abrir o mapa</a>
+    <a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">{{ icone('building-2') }}Lista de lugares</a></div>
+</section>
+{% endblock %}

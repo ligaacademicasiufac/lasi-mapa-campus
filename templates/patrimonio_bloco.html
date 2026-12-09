@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Patrimônio · {{ loc.nome }}{% endblock %}
+{% block corpo %}pagina-impressao{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ loc.nome }}</span></nav>
+<div class="row no-print mt-16"><button type="button" class="btn btn-primary" data-imprimir>{{ icone('printer') }}Imprimir o relatório do bloco</button></div>
+<article class="relatorio mt-16" aria-labelledby="t-bloco">
+  <p class="eyebrow">Universidade Federal do Acre · Mapa do Campus · uso interno</p>
+  <h1 id="t-bloco">Patrimônio do {{ loc.nome }}</h1>
+  <p class="small">Última conferência concluída de cada sala. Gerado em {{ agora().strftime('%d/%m/%Y %Hh%M') }}.</p>
+  {% if linhas %}
+  <div class="table-wrap mt-16"><table class="table tabela-compacta" data-tabela data-filtro="Filtrar salas">
+    <thead><tr><th scope="col">Sala</th><th scope="col" class="num">Bens</th><th scope="col">Conferida em</th><th scope="col">Por</th><th scope="col">Divergências</th></tr></thead>
+    <tbody>{% for x in linhas %}
+      <tr><th scope="row"><a href="{{ url_for('acervo.patrimonio_sala', chave=x.s.chave) }}">{{ x.s.titulo }}</a></th><td class="num">{{ x.bens }}</td>
+        <td>{% if x.ultima %}<a href="{{ url_for('acervo.patrimonio_relatorio', cid=x.ultima.id) }}">{{ x.ultima.concluida_em | data_br }}</a>{% else %}<span class="texto-aviso">nunca</span>{% endif %}</td>
+        <td>{{ x.ultima.conferente_nome if x.ultima else '-' }}</td>
+        <td>{% if x.r %}{% for k, nome in RESULTADOS.items() if k != 'encontrado' and x.r.contagem[k] %}<span class="d-block small">{{ nome }}: {{ x.r.contagem[k] }}</span>{% else %}nenhuma{% endfor %}{% else %}-{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% for x in linhas if x.r and x.r.divergencias %}
+  <h2 class="mt-24 mb-8">{{ x.s.titulo }}</h2>
+  <ul class="small">{% for l in x.r.divergencias %}<li><span class="mono">{{ l.i.tombamento }}</span> · {{ l.bem.descricao if l.bem else l.i.descricao }}: {{ RESULTADOS[l.i.resultado] }}{% if l.i.resultado == 'outra_sala' and l.sala_registrada %} (registrado em {{ l.sala_registrada.titulo }}){% endif %}</li>{% endfor %}</ul>
+  {% endfor %}
+  {% else %}<p>Nenhuma sala deste prédio tem bem cadastrado ou ligado ao mapa.</p>{% endif %}
+  <div class="assinaturas"><div>Nome legível:<br>Responsável pela conferência</div><div>Nome legível:<br>Setor de patrimônio</div></div>
+</article>
+{% endblock %}

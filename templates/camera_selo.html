@@ -1,0 +1,9 @@
+{# Selo "Guia 3D" (rodada 5, agente Descoberta, D4). Uso: {% from 'camera_selo.html' import selo_guia with context %}
+   {{ selo_guia('sala', chave) }}. Só aparece quando o lugar tem guia 3D publicado (camera.tem_guia). #}
+{% macro selo_guia(tipo, chave, link=false) -%}
+{%- set gd = guia_de(tipo, chave) -%}
+{%- if gd -%}
+{%- if link -%}<a class="selo-guia3d" href="{{ gd.url_guia }}">{{ icone('sparkles', 'i i-sm') }}Guia 3D<span class="sr-only"> de {{ gd.nome }}</span></a>
+{%- else -%}<span class="selo-guia3d">{{ icone('sparkles', 'i i-sm') }}Guia 3D</span>{%- endif -%}
+{%- endif -%}
+{%- endmacro %}

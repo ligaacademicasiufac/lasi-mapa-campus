@@ -1,0 +1,49 @@
+{
+  "descricao": "Histórias escritas pela equipe do pacote C (Acervo) a partir de fontes públicas citadas, para a coordenação revisar e publicar no Mapa do Campus. Entram no banco como 'em revisão' pela tela Equipe > Histórias. O nome de cada prédio vem do mapa oficial da Ufac (cópia do Internet Archive de 16/12/2025, data/mapa_oficial.json).",
+  "pesquisa_em": "2026-12-06",
+  "historias": [
+    {
+      "chave": "ufac-origem-1964-1974",
+      "alvo_tipo": "local",
+      "alvo_chave": "A03",
+      "titulo": "Como nasceu a Ufac",
+      "resumo": "A universidade começou em 1964 como Faculdade de Direito e virou federal em 1974. Neste prédio funciona a Reitoria.",
+      "periodo": "1964 a 1974",
+      "texto": "A Universidade Federal do Acre começou com a Faculdade de Direito, criada em 25 de março de 1964 pelo Decreto Estadual nº 187.\n\nEm 1968 veio a Faculdade de Ciências Econômicas. Depois chegaram os cursos de Letras, Pedagogia, Matemática e Estudos Sociais. Com esses cinco cursos, o Centro Universitário do Acre foi oficializado em 3 de março de 1970.\n\nEm 22 de janeiro de 1971, o centro virou a Universidade do Acre, uma fundação do estado. A federalização veio com a Lei nº 6.025, de 5 de abril de 1974, que autorizou transformar a fundação em Fundação Universidade Federal do Acre.\n\nEste prédio, o Bloco A03, é o da Reitoria.",
+      "fontes": [
+        {"titulo": "Ufac, página da Reitoria (histórico da universidade)", "url": "https://www.ufac.br/site/ufac/institucional", "acesso": "2026-12-06"},
+        {"titulo": "Lei nº 6.025, de 5 de abril de 1974 (Planalto)", "url": "https://www.planalto.gov.br/ccivil_03/leis/1970-1979/l6025.htm", "acesso": "2026-12-06"},
+        {"titulo": "Mapa oficial da Ufac: Bloco Senador José Guiomard dos Santos (Reitoria), cópia do Internet Archive de 16/12/2025", "url": "https://web.archive.org/web/20251216144610/https://sistemas.ufac.br/mapa/", "acesso": "2026-11-28"}
+      ]
+    },
+    {
+      "chave": "jose-guiomard-dos-santos",
+      "alvo_tipo": "local",
+      "alvo_chave": "A03",
+      "titulo": "Quem foi José Guiomard dos Santos",
+      "resumo": "O prédio da Reitoria leva o nome do engenheiro que governou o Território do Acre e escreveu a lei que fez do Acre um estado.",
+      "periodo": "1907 a 1983",
+      "texto": "No mapa oficial da Ufac, o prédio da Reitoria se chama Bloco Senador José Guiomard dos Santos.\n\nEle nasceu em Perdigão, Minas Gerais, em 23 de março de 1907. Formou-se em engenharia militar na Escola Técnica do Exército. A ficha do Senado o registra como engenheiro, astrônomo e geodesista.\n\nAntes do mandato no Congresso, foi governador do Território Federal do Acre. Foi deputado federal pelo Acre de 1951 a 1963. Como deputado, apresentou o projeto que virou a Lei nº 4.070, sancionada pelo presidente João Goulart em 15 de junho de 1962. A lei elevou o Território do Acre à categoria de Estado.\n\nNa primeira eleição para governador do novo estado, ele perdeu para José Augusto de Araújo. Depois foi senador pelo Acre de 1963 até morrer, em 14 de março de 1983.\n\nEntre os trabalhos que publicou estão Cinquentenário do Tratado de Petrópolis e Territórios Federais, Grandezas e Misérias.",
+      "fontes": [
+        {"titulo": "Senado Federal, perfil do senador José Guiomard (dados pessoais, formação, mandatos e trabalhos publicados)", "url": "https://www25.senado.leg.br/web/senadores/senador/-/perfil/1928", "acesso": "2026-12-06"},
+        {"titulo": "Lei nº 4.070, de 15 de junho de 1962: eleva o Território do Acre à categoria de Estado (Câmara dos Deputados)", "url": "https://www2.camara.leg.br/legin/fed/lei/1960-1969/lei-4070-15-junho-1962-353816-publicacaooriginal-1-pl.html", "acesso": "2026-12-06"},
+        {"titulo": "G1 Acre, 15/06/2015: Estado do Acre comemora 53 anos de autonomia (autoria do projeto, ex-governador e a eleição de 1962, com o historiador Marcos Vinícius Neves)", "url": "https://g1.globo.com/ac/acre/noticia/2015/06/estado-do-acre-comemora-53-anos-de-autonomia.html", "acesso": "2026-12-06"},
+        {"titulo": "Mapa oficial da Ufac: Bloco Senador José Guiomard dos Santos (Reitoria), cópia do Internet Archive de 16/12/2025 (o mapa escreve \"Josão\")", "url": "https://web.archive.org/web/20251216144610/https://sistemas.ufac.br/mapa/", "acesso": "2026-11-28"}
+      ]
+    },
+    {
+      "chave": "djalma-batista",
+      "alvo_tipo": "local",
+      "alvo_chave": "w556157683",
+      "titulo": "Quem foi Djalma Batista",
+      "resumo": "O bloco da Agronomia leva o nome de um médico e escritor nascido em Tarauacá, no Acre, que foi diretor do Inpa.",
+      "periodo": "1916 a 1979",
+      "texto": "No mapa oficial da Ufac, este prédio se chama Bloco Djalma Batista e tem salas da Agronomia.\n\nDjalma da Cunha Batista nasceu em Tarauacá, no Acre, em 1916. Viveu lá até 1929, quando se mudou para Manaus.\n\nFoi médico e escritor, e um dos nomes da ciência na Amazônia. Dirigiu o Instituto Nacional de Pesquisas da Amazônia, o Inpa. Também presidiu a Academia Amazonense de Letras.\n\nEntre os livros que escreveu estão Letras da Amazônia, de 1938, Cultura Amazônica, de 1955, e O Complexo da Amazônia, de 1976. Morreu em 1979. Em Manaus, uma das avenidas mais movimentadas da cidade leva o nome dele.",
+      "fontes": [
+        {"titulo": "G1 Amazonas, 05/09/2020: Dia da Amazônia, personalidades da história da região (Djalma Batista, 1916-1979)", "url": "https://g1.globo.com/am/amazonas/natureza/amazonia/noticia/2020/09/05/dia-da-amazonia-conheca-algumas-personalidades-que-ajudaram-a-erguer-a-historia-da-regiao.ghtml", "acesso": "2026-12-06"},
+        {"titulo": "Acta Amazonica (SciELO): histórico do Departamento de Ciências Médicas do Inpa, nas épocas dos diretores Djalma Batista, Paulo de Almeida Machado e Warwick Estevan Kerr", "url": "https://www.scielo.br/j/aa/a/mPc7pLTGmSD6R53JLZXV7BB/", "acesso": "2026-12-06"},
+        {"titulo": "Mapa oficial da Ufac: Bloco Djalma Batista (Agronomia), cópia do Internet Archive de 16/12/2025", "url": "https://web.archive.org/web/20251216144610/https://sistemas.ufac.br/mapa/", "acesso": "2026-11-28"}
+      ]
+    }
+  ]
+}

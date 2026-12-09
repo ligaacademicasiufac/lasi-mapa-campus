@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Dados abertos{% endblock %}
+{% block conteudo %}
+{# rodada 5 (08/12/2026, agente Descoberta, BRIEF_SIMPLES A.2): baixar vem primeiro; cada fonte tem uma linha e os
+   detalhes (datas, contagens, licenças) ficam no "Detalhes" de cada uma. #}
+{% set osm = base.osm or {} %}{% set fo = osm.get('fonte', {}) %}{% set r = osm.get('resumo', {}) %}
+{% set ufac = base.ufac or {} %}{% set nurca = ufac.get('nurca') or {} %}{% set of = base.oficial or {} %}
+<section class="page-head page-head-compacta" id="tour-dados">
+  <h1>Dados abertos</h1>
+  <p class="lead">Baixe os dados e veja as fontes.</p>
+</section>
+
+<div class="stack">
+  <section class="card" aria-labelledby="t-baixar">
+    <h2 id="t-baixar">{{ icone('download') }} Baixar</h2>
+    <ul class="list-rows">
+      <li><a href="{{ url_for('publico.dados_salas_csv') }}">{{ icone('file-spreadsheet') }} Salas e espaços públicos (CSV, {{ n_salas }} linhas)</a>
+        <span class="small muted">Sem os espaços restritos.</span></li>
+      <li><a href="{{ url_for('publico.dados_locais_geojson') }}">{{ icone('file-json') }} Prédios e lugares com as salas (GeoJSON)</a>
+        <span class="small muted">Licença ODbL 1.0.</span></li>
+      <li><a href="{{ url_for('publico.dicionario') }}">{{ icone('book-open') }} Dicionário de dados</a></li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="t-osm">
+    <h2 id="t-osm">{{ icone('map') }} OpenStreetMap</h2>
+    {% if osm %}
+    <p>Prédios, vias e estacionamentos. Coleta de {{ fo.coletado_em | data_br }}.</p>
+    <details class="dados-detalhes"><summary>Detalhes</summary>
+    <p>Dentro da <a href="{{ fo.relacao_url }}" rel="noopener">relação {{ fo.relacao }} (Universidade Federal do Acre)</a>.</p>
+    <dl class="kv mt-16">
+      <dt>Coleta</dt><dd>{{ fo.coletado_em | data_br(true) }} pela {{ fo.servico }} ({{ fo.instancia }})</dd>
+      <dt>Base do OSM</dt><dd>{{ fo.base_osm_em | data_br(true) }}</dd>
+      <dt>No campus</dt><dd>{{ r.predios }} prédios ({{ r.predios_com_nome }} com nome próprio, {{ r.predios_nome_generico }} com o nome genérico "UFAC", {{ r.predios_sem_nome }} sem nome);
+        {{ r.estacionamentos }} estacionamentos; {{ r.corredores_cobertos }} corredores cobertos; {{ r.paradas_onibus }} paradas de ônibus;
+        {{ r.caminhos_a_pe_no_campus }} caminhos de pedestres; {{ r.escadas_no_campus }} escadas; {{ r.entradas }} entradas de prédio</dd>
+      <dt>Vias para as rotas</dt><dd>{{ r.vias_na_caixa }} vias no campus e em volta</dd>
+      <dt>Licença</dt><dd>ODbL 1.0, © colaboradores do OpenStreetMap (<a href="https://www.openstreetmap.org/copyright" rel="noopener">detalhes</a>)</dd>
+    </dl>
+    <p class="small muted mt-8">O fundo do mapa usa os tiles públicos do OpenStreetMap quando há internet, seguindo a política de uso deles (pouco tráfego, atribuição visível). Sem internet, o app desenha o extrato salvo.</p>
+    </details>
+    {% else %}
+    <div class="notice notice-warn">{{ icone('triangle-alert') }}<p>Ainda não há extrato do OSM. Rode <code>python coletar.py osm</code>.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="t-nurca">
+    <h2 id="t-nurca">{{ icone('door-open') }} Salas: distribuição do NURCA</h2>
+    {% if nurca %}
+    <p>{{ nurca.salas | length }} salas em {{ nurca.blocos | length }} blocos, com curso e turno. Documento de {{ nurca.data_documento | data_br }}.</p>
+    <details class="dados-detalhes"><summary>Detalhes</summary>
+    <p>{{ nurca.titulo_link }}. Documento do Núcleo de Registro e Controle Acadêmico, publicado no
+      <a href="{{ nurca.pagina_url }}" rel="noopener">Calendário Acadêmico</a> (<a href="{{ nurca.fonte_url }}" rel="noopener">PDF</a>).</p>
+    <dl class="kv mt-16">
+      <dt>Coleta</dt><dd>{{ ufac.coletado_em | data_br(true) }}</dd>
+      <dt>Data do documento</dt><dd>{{ nurca.data_documento | data_br }} (publicado em {{ nurca.publicado_em | data_br }})</dd>
+      <dt>Lido do PDF</dt><dd>{{ nurca.blocos | length }} blocos e {{ nurca.salas | length }} salas, com curso e período por turno; {{ n_ccet }} espaços públicos ligados a cursos do CCET</dd>
+    </dl>
+    <p class="small muted mt-8">O NURCA usa nomes antigos dos blocos (ex.: "Bloco Jersey Nazareno"). O app liga cada nome a um prédio do mapa quando o nome bate com o OSM, com o mapa oficial ou com o comunicado da Reitoria; a equipe confere cada ligação.</p>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="t-cursos">
+    <h2 id="t-cursos">{{ icone('graduation-cap') }} Coordenações e nomes dos blocos</h2>
+    <p>Páginas dos cursos (PROGRAD) e o comunicado da Reitoria com os nomes antigos e atuais dos blocos.</p>
+    <details class="dados-detalhes"><summary>Detalhes</summary>
+    <ul class="list-rows">
+      {% for c in ufac.get('coordenacoes', []) %}
+      <li><strong>Coordenação de {{ c.curso }}</strong>: "{{ c.local_texto }}". <a href="{{ c.fonte_url }}" rel="noopener">Página do curso (PROGRAD)</a></li>
+      {% endfor %}
+      {% if ufac.get('blocos_reitoria') %}
+      <li><strong>Comunicado da Reitoria de {{ ufac.blocos_reitoria.publicado_em | data_br }}</strong>: denominação antiga e atual de {{ ufac.blocos_reitoria.itens | length }} blocos.
+        <a href="{{ ufac.blocos_reitoria.fonte_url }}" rel="noopener">Abrir</a></li>
+      {% endif %}
+      {% if ufac.get('centros_url') %}
+      <li><strong>Cursos de graduação por centro</strong>, para saber quais salas são usadas por cursos do CCET. <a href="{{ ufac.centros_url }}" rel="noopener">Abrir</a></li>
+      {% endif %}
+    </ul>
+    <p class="small muted mt-8">Coletado em {{ ufac.get('coletado_em', '') | data_br(true) }}. O conteúdo do site da UFAC é publicado sob CC BY-ND 3.0; aqui usamos só os fatos (nomes de blocos, salas e turnos), com a fonte citada.</p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="t-oficial">
+    <h2 id="t-oficial">{{ icone('map-pin') }} Mapa oficial da UFAC</h2>
+    <p>Nomes antigos e códigos dos blocos{% if of %}, {{ of.pontos | length }} pontos{% endif %}.</p>
+    <details class="dados-detalhes"><summary>Detalhes</summary>
+    <p>O <a href="https://sistemas.ufac.br/mapa/" rel="noopener">mapa oficial</a> (NTI, Google Maps) tem nomes antigos e códigos dos blocos.
+      O arquivo robots.txt de sistemas.ufac.br pede que nenhum robô acesse o site, então o coletor não acessa esse endereço.</p>
+    {% if of %}
+    <dl class="kv mt-16">
+      <dt>Origem</dt><dd>{% if of.origem == 'internet_archive' %}cópia pública de {{ of.capturado_em | data_br }} no <a href="{{ of.copia_url }}" rel="noopener">Internet Archive</a>{% else %}página salva pela equipe ({{ of.arquivo }}){% endif %}</dd>
+      <dt>Coleta</dt><dd>{{ of.coletado_em | data_br(true) }}</dd>
+      <dt>Pontos</dt><dd>{{ of.pontos | length }}, encaixados nos prédios do OSM pela posição (dentro do contorno ou a até 20 m)</dd>
+    </dl>
+    {% endif %}
+    <p class="small muted mt-8">Para usar uma versão mais nova, uma pessoa da equipe abre o mapa oficial no navegador, salva a página e importa o arquivo na área da equipe.</p>
+    </details>
+  </section>
+
+  <details class="card dados-detalhes dados-mais">
+    <summary>Mapa 3D, estacionamentos, pesquisa e planejamento</summary>
+    {% include 'vista_dados_fontes.html' %}{# pacote A (Mapa) #}
+    <section class="mt-16" aria-labelledby="t-plano">
+      <h2 id="t-plano">{{ icone('file-text') }} Planejamento do projeto</h2>
+      <p>Regras que vêm dos documentos de planejamento do projeto 3.7 da LASI (não são dados coletados): o modelo de dados
+        dos espaços, os indicadores, a meta de cerca de 30 QR codes no CCET e o prazo de 15 dias para responder avisos.</p>
+    </section>
+  </details>
+</div>
+{% endblock %}

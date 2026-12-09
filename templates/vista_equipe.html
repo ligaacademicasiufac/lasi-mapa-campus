@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}Vista e pontos · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <h1>Vista e pontos</h1>
+  <div class="vista-resumo">
+    <a class="vista-fato" href="#estacionamentos">{{ icone('square-parking') }}<strong>{{ estacionamentos | selectattr('levantamento') | list | length }}</strong>/{{ estacionamentos | length }} estacionamentos levantados</a>
+    <a class="vista-fato" href="#laboratorios">{{ icone('flask-conical') }}<strong>{{ labs | selectattr('conf') | list | length }}</strong>/{{ labs | length }} laboratórios conferidos</a>
+    <a class="vista-fato" href="{{ url_for('vista.pontos_equipe.lista') }}">{{ icone('map-pin') }}<strong>{{ pontos_n.get('publicado', 0) }}</strong> pontos publicados · {{ pontos_n.get('rascunho', 0) }} rascunhos</a>
+    <a class="vista-fato" href="#predios">{{ icone('building-2') }}Categoria dos prédios</a>
+  </div>
+  <div class="row mt-8">
+    <a class="btn btn-primary" href="{{ url_for('vista.pontos_equipe.novo') }}">{{ icone('plus') }}Novo ponto</a>
+    <a class="btn btn-secondary" href="{{ url_for('vista.vista') }}">{{ icone('box') }}Abrir a vista 3D</a>
+  </div>
+</section>
+
+<section class="card mt-16" id="estacionamentos" aria-labelledby="t-estac">
+  <h2 id="t-estac">{{ icone('square-parking') }}Estacionamentos (levantamento em campo)</h2>
+  <p class="small muted">Conte as vagas no local. O OSM não tem a capacidade de nenhum.</p>
+  <ul class="lista-campo mt-8">
+    {% for e in estacionamentos %}
+    <li><a class="campo-item" href="{{ url_for('vista.equipe.estacionamento', osm=e.osm) }}">
+      <span class="campo-nome"><strong>{{ e.nome_exibido }}</strong><span class="small muted d-block">{% if e.perto %}perto de {{ e.perto[0].predio.nome }}{% endif %} · {{ e.osm }}</span></span>
+      <span class="campo-marcas">{% if e.levantamento %}<span class="badge badge-ok">{{ e.vagas.total if e.vagas.total is not none else '?' }} vagas · {{ e.levantamento.levantado_em | data_br }}</span>{% else %}<span class="badge badge-warn">a levantar</span>{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card mt-16" id="laboratorios" aria-labelledby="t-labs">
+  <h2 id="t-labs">{{ icone('flask-conical') }}Laboratórios da PROPPI: onde ficam</h2>
+  <p class="small muted">A lista pública não diz o prédio. Confira no local e registre aqui.</p>
+  <ul class="lista-campo mt-8">
+    {% for x in labs %}
+    <li class="card card-tight">
+      <div class="stack">
+        <div class="row between"><strong>{{ x.lab.nome }}</strong>
+          {% if x.conf %}<span class="badge badge-ok">conferido em {{ x.conf.conferido_em | data_br }}</span>{% else %}<span class="badge badge-warn">a conferir</span>{% endif %}</div>
+        {% if x.lab.local_texto %}<p class="small">Página da PROPPI: "{{ x.lab.local_texto }}"</p>{% endif %}
+        <p class="small muted">{% if x.conf %}Hoje: {{ x.conf_local.nome if x.conf_local else 'fora dos prédios do mapa' }}{% if x.conf.andar is not none %}, {{ andar_nome(x.conf.andar) | lower }}{% endif %}{% if x.conf.sala %}, sala {{ x.conf.sala }}{% endif %}{% elif x.auto %}Pelo texto: {{ x.auto.nome }} ({{ x.motivo }}){% else %}{{ x.motivo }}{% endif %}</p>
+        {% if pode('editar') %}
+        <form method="post" action="{{ url_for('vista.equipe.laboratorio', chave=x.lab.chave) }}" class="vista-form-linha">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="lab-{{ loop.index }}">Prédio</label>
+            <select id="lab-{{ loop.index }}" name="local_chave" class="select">
+              <option value="">Escolha</option>
+              {% for s in x.sugestoes %}<option value="{{ s.chave }}">Sugestão: {{ s.nome }}</option>{% endfor %}
+              <option value="_nenhum">Conferi: não fica num prédio do mapa</option>
+              {% for l in candidatos %}<option value="{{ l.chave }}"{% if x.conf and x.conf.local_chave == l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endfor %}
+            </select></div>
+          <div class="field"><label for="lab-andar-{{ loop.index }}">Andar</label>
+            <select id="lab-andar-{{ loop.index }}" name="andar" class="select"><option value="">-</option>{% for a in range(0, 5) %}<option value="{{ a }}"{% if x.conf and x.conf.andar == a %} selected{% endif %}>{{ andar_nome(a) }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="lab-sala-{{ loop.index }}">Sala</label><input id="lab-sala-{{ loop.index }}" name="sala" class="input" maxlength="60" value="{{ x.conf.sala if x.conf else '' }}"></div>
+          <div class="field"><label class="sr-only" for="lab-ok-{{ loop.index }}">Salvar</label><button id="lab-ok-{{ loop.index }}" class="btn btn-primary" type="submit">{{ icone('check') }}Conferido hoje</button></div>
+        </form>
+        {% if x.conf %}
+        <form method="post" action="{{ url_for('vista.equipe.laboratorio', chave=x.lab.chave) }}" data-confirmar="Voltar este laboratório para &quot;a conferir&quot;?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="local_chave" value="_desfazer">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ icone('rotate-ccw') }}Desfazer</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card mt-16" id="predios" aria-labelledby="t-predios">
+  <h2 id="t-predios">{{ icone('building-2') }}Categoria dos prédios na vista</h2>
+  <p class="small muted">Automática pelas fontes (aparece de onde veio). Troque quando estiver errada.</p>
+  <div class="table-wrap mt-8">
+    {% set todas = request.args.get('todas') == '1' %}
+    <table class="table" data-tabela data-filtro="Filtrar prédios"{% if not todas %} data-limite="10"{% endif %}>
+      <thead><tr><th scope="col">Prédio</th><th scope="col">Categoria</th><th scope="col">Vem de</th>{% if pode('editar') %}<th scope="col">Trocar</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for d in predios %}
+        <tr{% if not todas and loop.index > 10 %} hidden{% endif %}>
+          <th scope="row">{{ d.nome }}{% if d.codigo and d.codigo not in d.nome %} <span class="small muted">{{ d.codigo }}</span>{% endif %}</th>
+          <td><span class="vista-eyebrow cat-{{ d.categoria }}"><span class="vista-cor"></span>{{ CATEGORIAS_VISTA[d.categoria].nome }}</span></td>
+          <td class="small muted">{{ d.categoria_fonte }}</td>
+          {% if pode('editar') %}
+          <td>
+            <form method="post" action="{{ url_for('vista.equipe.categoria_predio') }}" class="row form-linha">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="local_chave" value="{{ d.chave }}">
+              <label class="sr-only" for="cat-{{ loop.index }}">Categoria de {{ d.nome }}</label>
+              <select id="cat-{{ loop.index }}" name="categoria" class="select select-sm">
+                {% for k, c in CATEGORIAS_VISTA.items() %}<option value="{{ k }}"{% if k == d.categoria %} selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+                {% if d.categoria_fonte.startswith('definida pela equipe') %}<option value="_fontes">Voltar às fontes</option>{% endif %}
+              </select>
+              <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% import '_macros.html' as m with context %}
+  {% if not todas and predios | length > 10 %}{{ m.mostrar_todas(predios | length, 'Mostrar todos', 'predios') }}{% endif %}
+</section>
+{% endblock %}

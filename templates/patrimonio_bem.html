@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}{% if b %}Bem {{ b.tombamento }}{% else %}Novo bem{% endif %} · Patrimônio{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/historia_gravador.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set f = form or {} %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{% if b %}{{ b.tombamento }}{% else %}Novo bem{% endif %}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Patrimônio{% if b %} · {{ 'importado do sistema' if b.origem == 'importacao' else 'cadastrado pela equipe' }}{% endif %}</p>
+  <h1 class="title-long">{% if b %}{{ b.descricao }}{% else %}Novo bem{% endif %}</h1>
+  {% if b %}<p class="lead mono">{{ b.tombamento }}</p>{% endif %}
+</section>
+{% if erro %}<div class="notice notice-danger mb-16" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+<div class="duas-colunas">
+  <form method="post" class="card stack" novalidate aria-labelledby="t-dados">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 id="t-dados">{{ icone('package') }} Dados do bem</h2>
+    <div class="colunas-2 form-grid grid">
+      <div class="field"><label for="tombamento">Número de tombamento <span class="req" aria-hidden="true">*</span></label>
+        <input id="tombamento" name="tombamento" class="input mono" maxlength="40" required value="{{ f.tombamento or '' }}"></div>
+      <div class="field"><label for="categoria">Categoria</label><input id="categoria" name="categoria" class="input" maxlength="120" value="{{ f.categoria or '' }}"></div>
+    </div>
+    <div class="field"><label for="descricao">Descrição <span class="req" aria-hidden="true">*</span></label>
+      <input id="descricao" name="descricao" class="input" maxlength="300" required value="{{ f.descricao or '' }}"></div>
+    <div class="colunas-2 grid">
+      <div class="field"><label for="marca">Marca</label><input id="marca" name="marca" class="input" maxlength="80" value="{{ f.marca or '' }}"></div>
+      <div class="field"><label for="modelo">Modelo</label><input id="modelo" name="modelo" class="input" maxlength="80" value="{{ f.modelo or '' }}"></div>
+      <div class="field"><label for="numero_serie">Número de série</label><input id="numero_serie" name="numero_serie" class="input" maxlength="80" value="{{ f.numero_serie or '' }}"></div>
+      <div class="field"><label for="setor_responsavel">Setor responsável</label><input id="setor_responsavel" name="setor_responsavel" class="input" maxlength="160" value="{{ f.setor_responsavel or '' }}"></div>
+      <div class="field"><label for="estado">Estado de conservação</label>
+        <select id="estado" name="estado" class="select"><option value="">Não informado</option>{% for k, nome in ESTADOS.items() %}<option value="{{ k }}"{% if f.estado == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="situacao">Situação</label>
+        <select id="situacao" name="situacao" class="select">{% for k, nome in SITUACOES.items() %}<option value="{{ k }}"{% if (f.situacao or 'em_uso') == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="data_aquisicao">Data de aquisição</label>
+        <input id="data_aquisicao" name="data_aquisicao" class="input" type="date" value="{{ f.data_aquisicao or '' }}"></div>
+      <div class="field"><label for="valor">Valor (R$, opcional)</label>
+        <input id="valor" name="valor" class="input" inputmode="decimal" value="{{ ('%.2f' | format(f.valor)).replace('.', ',') if (f.valor is number) else (f.valor or '') }}"></div>
+    </div>
+    <div class="field"><label for="sala_chave">Sala do mapa</label>
+      <select id="sala_chave" name="sala_chave" class="select"><option value="">Sem sala do mapa</option>
+        {% for s in opcoes %}<option value="{{ s.chave }}"{% if f.sala_chave == s.chave %} selected{% endif %}>{{ (s.local.nome ~ ' · ') if s.local else '' }}{{ s.titulo }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="local_texto">Localização no sistema de patrimônio</label>
+      <input id="local_texto" name="local_texto" class="input" maxlength="200" value="{{ f.local_texto or '' }}"></div>
+    <div class="field"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes" class="textarea" rows="3" maxlength="1000">{{ f.observacoes or '' }}</textarea></div>
+    {% if b %}<p class="small muted">Última conferência: {{ (b.ultima_conferencia | data_br) or 'nunca' }} · atualizado em {{ b.atualizado_em | data_br(true) }} por {{ b.atualizado_por }}</p>{% endif %}
+    <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar</button></div>
+  </form>
+  <div class="stack">
+    {% if b %}
+    <section class="card" id="fotos" aria-labelledby="t-fotos">
+      <h2 id="t-fotos">{{ icone('camera') }} Fotos</h2>
+      {% for ft in fotos %}
+      <div class="midia-linha"><img src="{{ url_for('acervo.patrimonio_foto', fid=ft.id) }}" alt="Foto do bem {{ b.tombamento }}">
+        <div><span class="small muted">{{ ft.criado_em | data_br }} · {{ ft.bytes | tamanho }}</span>
+          <form method="post" action="{{ url_for('acervo.patrimonio_foto_apagar', fid=ft.id) }}" data-confirmar="Apagar esta foto?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ icone('trash-2') }}Apagar</button></form></div></div>
+      {% else %}<p class="small">Nenhuma foto.</p>{% endfor %}
+      <form method="post" action="{{ url_for('acervo.patrimonio_foto_enviar', bid=b.id) }}" enctype="multipart/form-data" class="stack mt-16" data-foto-reduzir data-max="{{ FOTO_MAX }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="foto-bem">Foto do bem e da plaqueta</label>
+          <input id="foto-bem" name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></div>
+        <p class="small muted" data-foto-estado aria-live="polite"></p>
+        <div><button class="btn btn-secondary btn-sm" type="submit">{{ icone('upload') }}Enviar foto</button></div>
+      </form>
+    </section>
+    {% if historico %}
+    <section class="card" aria-labelledby="t-hist">
+      <h2 id="t-hist">{{ icone('history') }} Conferências deste bem</h2>
+      <ul class="registro-mini mt-8">{% for i in historico %}<li><span class="muted">{{ (i.concluida_em or i.marcado_em) | data_br }}</span><span>{{ RESULTADOS[i.resultado] }}</span>
+        <span class="muted">{{ i.conferente_nome or 'em andamento' }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% else %}
+    <div class="notice" role="note">{{ icone('info') }}<p>Depois de salvar, dá para mandar fotos do bem e da plaqueta.</p></div>
+    {% endif %}
+    {{ pm.aviso_interno() }}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block titulo %}Operação{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-operacao">
+  <p class="eyebrow">Administração</p>
+  <h1>Operação</h1>
+  <p class="lead">Versão {{ versao }} · ambiente {{ config.AMBIENTE }} · banco de {{ tamanho_db | tamanho }} · e-mail em modo {{ config.EMAIL_MODO }}.</p>
+</section>
+
+<div class="kpis kpis-largos">
+  <div class="kpi"><span class="kpi-num">{% if backup %}{{ backup.idade_horas | round | int }} h{% else %}-{% endif %}</span><span class="kpi-label">desde o último backup</span>
+    <span class="small">{% if backup %}{{ backup.arquivo }}, {{ backup.bytes | tamanho }}; {{ backup.total }} cópia(s) guardada(s){% else %}nenhum backup ainda{% endif %}</span></div>
+  <div class="kpi"><span class="kpi-num">{{ emails.get('pendente', 0) }}</span><span class="kpi-label">e-mails pendentes</span><span class="small">{{ emails.get('falhou', 0) }} com falha · {{ emails.get('enviado', 0) }} enviados</span></div>
+  {% for parte, nome in [('osm', 'OpenStreetMap'), ('ufac', 'Páginas da UFAC'), ('oficial', 'Mapa oficial')] %}
+  <div class="kpi"><span class="kpi-num">{% if idades[parte].idade_horas is not none %}{{ (idades[parte].idade_horas / 24) | round | int }} d{% else %}-{% endif %}</span>
+    <span class="kpi-label">idade dos dados: {{ nome }}</span><span class="small">{{ idades[parte].coletado_em | data_br(true) }}</span></div>
+  {% endfor %}
+</div>
+
+<section class="card mt-24" aria-labelledby="t-prev">
+  <h2 id="t-prev">{{ icone('shield-check') }} Verificação prévia (pré-voo)</h2>
+  <ul class="list-rows mt-16">
+    {% for nivel, item, msg in itens %}
+    <li><span class="badge {{ {'OK': 'badge-ok', 'AVISO': 'badge-warn', 'ERRO': 'badge-danger'}[nivel] }}">{{ nivel }}</span> <strong>{{ item }}</strong> <span class="small">{{ msg }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="small muted mt-8">É a mesma lista de <code>python tarefas.py verificar</code>. Em produção, o servidor não sobe com algum ERRO.</p>
+</section>
+
+<section class="card mt-24" aria-labelledby="t-rot">
+  <h2 id="t-rot">{{ icone('activity') }} Rotinas</h2>
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela das rotinas">
+    <table class="table">
+      <thead><tr><th scope="col">Rotina</th><th scope="col">Intervalo no loop</th><th scope="col">Última execução</th><th scope="col">Situação</th><th scope="col">Resumo</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for nome, ult in ultimas.items() %}
+      <tr><th scope="row"><code>{{ nome }}</code></th>
+        <td class="small">{% set m = intervalos.get(nome, 0) %}{% if m >= 1440 %}{{ (m / 1440) | round | int }} dia(s){% elif m >= 60 %}{{ (m / 60) | round | int }} h{% else %}{{ m }} min{% endif %}</td>
+        <td class="small nowrap">{{ (ult.inicio | data_br(true)) if ult else 'nunca' }}</td>
+        <td>{% if ult %}<span class="badge {{ {'ok': 'badge-ok', 'erro': 'badge-danger'}.get(ult.situacao, 'badge-info') }}">{{ ult.situacao }}</span>{% endif %}</td>
+        <td class="small">{{ ult.resumo if ult else '' }}{% if ult and ult.erro %}<span class="d-block texto-aviso">{{ ult.erro.splitlines()[0] }}</span>{% endif %}</td>
+        <td>{% if nome in ('backup', 'emails', 'verificar', 'lembretes', 'indicadores', 'piloto', 'limpeza') %}
+          <form method="post" action="{{ url_for('admin.operacao_rodar', rotina=nome) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Rodar agora</button></form>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">No servidor as rotinas rodam por <code>python tarefas.py loop</code> (Docker e Windows) ou pelos timers do systemd. A coleta pública roda pela rotina <code>coletar</code> ou pelo botão em Dados.</p>
+</section>
+
+<section class="card mt-24" aria-labelledby="t-hist">
+  <h2 id="t-hist">Últimas 20 execuções</h2>
+  <ul class="list-rows mt-16">
+    {% for r in historico %}<li class="small"><span class="nowrap muted">{{ r.inicio | data_br(true) }}</span> <code>{{ r.tarefa }}</code> {{ r.situacao }} · {{ r.resumo }}</li>
+    {% else %}<li class="small">Nenhuma rotina rodou ainda.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

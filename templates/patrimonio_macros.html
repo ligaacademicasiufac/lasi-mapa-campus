@@ -1,0 +1,19 @@
+{# Pacote C (Acervo): peças das telas do patrimônio (uso interno). #}
+{% macro submenu(ativo) -%}
+<nav class="tabs mb-24 no-print" aria-label="Patrimônio">
+  {% for alvo, rotulo in [('acervo.patrimonio_inicio', 'Salas e blocos'), ('acervo.patrimonio_importar', 'Importar CSV'),
+                          ('acervo.patrimonio_resumo', 'Resumo público'), ('acervo.patrimonio_bem_novo', 'Novo bem')] %}
+  <a href="{{ url_for(alvo) }}"{% if ativo == alvo %} class="is-active" aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
+  <a href="{{ url_for('acervo.patrimonio_exportar') }}">Exportar CSV</a>
+</nav>
+{%- endmacro %}
+
+{% macro aviso_interno() -%}
+<p class="small muted no-print">{{ icone('lock', 'i i-sm') }} Uso interno: o patrimônio nunca aparece nas páginas públicas nem nos dados abertos.</p>
+{%- endmacro %}
+
+{% macro estado_badge(estado, ESTADOS) -%}
+{%- if estado -%}<span class="badge {{ 'badge-danger' if estado in ('ruim', 'inservivel') else ('badge-warn' if estado == 'regular' else 'badge-ok') }}">{{ ESTADOS[estado] }}</span>
+{%- else -%}<span class="badge">sem estado</span>{%- endif -%}
+{%- endmacro %}

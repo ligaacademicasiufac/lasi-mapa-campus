@@ -1,0 +1,24 @@
+{# Holograma (07/12/2026): camada 3D do guia com câmera (seta 3D, trilha no chão, o guia que anda junto, voz e WebXR).
+   Incluída com uma linha no fim de ar_guia.html (pacote B). O ar_nav.js põe as opções antes do botão "Começar" e a
+   camada dentro da tela do guia; sem JavaScript ou sem WebGL, nada disto aparece e o guia segue como antes. #}
+{% set _para = (para or '').split(':', 1) %}
+{% set _holo = holograma_oferta(_para[0], _para[1]) if (_para | length == 2 and _para[0] in ('sala', 'local')) else none %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/holograma.css') }}">
+<template id="ar-nav-modelos">
+  <fieldset class="campo-pergunta ar-nav-opcoes" data-ar-nav="opcoes">
+    <legend>Na tela do guia</legend>
+    <label class="check"><input type="checkbox" id="ar-nav-3d" checked> <span>Seta 3D e trilha no chão</span></label>
+    <label class="check"><input type="checkbox" id="ar-nav-junto" checked> <span>O guia anda com você e aponta o caminho</span></label>
+    <label class="check"><input type="checkbox" id="ar-nav-voz"> <span>Instruções por voz</span></label>
+  </fieldset>
+  <canvas class="ar-nav-canvas" id="ar-nav-canvas" data-ar-nav="canvas" aria-hidden="true"></canvas>
+  <p class="ar-nav-depois" id="ar-nav-depois" data-ar-nav="depois" hidden></p>
+  <button type="button" id="ar-nav-voz-bt" data-ar-nav="botao-voz" aria-pressed="false">Voz</button>
+  <button type="button" id="ar-nav-xr" data-ar-nav="botao-xr" hidden>AR do celular</button>
+  <div class="ar-nav-chegada" id="ar-nav-chegada" data-ar-nav="chegada" role="status" hidden>
+    <strong>Você chegou.</strong>
+    {% if _holo %}<a class="btn btn-primary" href="{{ _holo.url }}">Ouvir a história deste lugar</a>{% endif %}
+  </div>
+</template>
+<script src="{{ url_for('static', filename='js/ar_nav_calc.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/ar_nav.js') }}"></script>

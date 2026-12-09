@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block titulo %}Ocupação planejada{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-ocupacao">
+  <p class="eyebrow">Painel para PREFCAM e PROGRAD</p>
+  <h1>Ocupação planejada {{ periodo }}</h1>
+  <p class="lead">Horas reservadas por sala sobre {{ '%.1f' | format(horas_disp) | replace('.', ',') }} horas disponíveis na semana (janela dos turnos do NURCA),
+    mapa de calor por bloco e turno, salas com pouca ou muita reserva e comparação entre semestres.</p>
+</section>
+
+<div class="notice mb-24" role="note">{{ icone('info') }}<p>Fonte deste período: {% if origem == 'grade_csv' %}<strong>grade de horários importada em CSV</strong>{% else %}<strong>distribuição do NURCA por turno</strong> (a sala conta como reservada no turno inteiro){% endif %}.
+  {% if p_atual %}{{ p_atual.documento }}.{% endif %} O dado é informativo: a alocação oficial continua no sistema acadêmico. Limiares de baixa ({{ (LIMIAR_BAIXA * 100) | int }}%) e alta ({{ (LIMIAR_ALTA * 100) | int }}%) reserva: proposta da equipe LASI, a validar.</p></div>
+
+{% if periodos | length > 1 %}
+<nav class="chips mb-16" aria-label="Período">{% for p in periodos %}<a class="chip{% if p.periodo == periodo %} is-active{% endif %}" href="{{ url_for('ocupacao_equipe.painel', periodo=p.periodo) }}">{{ p.periodo }}</a>{% endfor %}</nav>
+{% endif %}
+
+{% if calor %}
+<section class="card" aria-labelledby="t-calor">
+  <h2 id="t-calor">{{ icone('calendar') }} Mapa de calor: parte das salas do bloco reservada em cada turno</h2>
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Mapa de calor por bloco e turno">
+    <table class="table tabela-calor">
+      <thead><tr><th scope="col">Bloco (salas)</th>{% for dia, turno in calor.colunas %}<th scope="col" class="num">{{ dia }}<span class="d-block small">{{ turno }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for l in calor.linhas %}
+      <tr><th scope="row">{{ l.bloco }} <span class="small muted">({{ l.salas }})</span>{% if not l.local %} <span class="badge badge-warn">sem prédio</span>{% endif %}</th>
+        {% for c in l.celulas %}{% set n = (c * 4) | round(0, 'ceil') | int %}<td class="num calor calor-{{ n }}">{{ c | pct }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">Cores mais escuras = mais salas reservadas. "Sem prédio": bloco do NURCA ainda não localizado no mapa (a conferir no local).</p>
+</section>
+{% endif %}
+
+<div class="duas-colunas mt-24">
+  <section class="card" aria-labelledby="t-baixa">
+    <h2 id="t-baixa">Salas com baixa reserva (abaixo de {{ (LIMIAR_BAIXA * 100) | int }}%)</h2>
+    {% set baixas = ranking | selectattr('taxa', 'lt', LIMIAR_BAIXA) | list %}
+    <p class="small muted">{{ baixas | length + sem_reserva | length }} sala(s): {{ sem_reserva | length }} sem nenhuma turma no período.</p>
+    <ul class="list-rows mt-8">
+      {% for r in baixas[:15] %}<li><a href="{{ url_for('publico.sala', chave=r.chave) if r.sala and r.sala.publica else url_for('equipe.sala_editar', chave=r.chave) }}">{{ r.sala.titulo if r.sala else r.chave }}</a>
+        <span class="small">{{ r.taxa | pct }} · {{ '%.1f' | format(r.horas) | replace('.', ',') }} h/semana</span></li>{% endfor %}
+      {% for s in sem_reserva[:15 - (baixas[:15] | length)] %}<li><a href="{{ url_for('equipe.sala_editar', chave=s.chave) }}">{{ s.titulo }}</a> <span class="small">0% (sem turmas neste período)</span></li>{% endfor %}
+      {% if not baixas and not sem_reserva %}<li class="small">Nenhuma sala com reserva abaixo do limiar.</li>{% endif %}
+    </ul>
+    {% if baixas | length + sem_reserva | length > 15 %}<p class="small muted mt-8">Mostrando 15. A lista completa está no CSV da taxa de reserva.</p>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="t-alta">
+    <h2 id="t-alta">Salas com alta reserva ({{ (LIMIAR_ALTA * 100) | int }}% ou mais)</h2>
+    {% set altas = ranking | selectattr('taxa', 'ge', LIMIAR_ALTA) | list | reverse | list %}
+    <p class="small muted">{{ altas | length }} sala(s).</p>
+    <ul class="list-rows mt-8">
+      {% for r in altas[:15] %}<li><a href="{{ url_for('publico.sala', chave=r.chave) if r.sala and r.sala.publica else url_for('equipe.sala_editar', chave=r.chave) }}">{{ r.sala.titulo if r.sala else r.chave }}</a>
+        <span class="small">{{ r.taxa | pct }} · {{ '%.1f' | format(r.horas) | replace('.', ',') }} h/semana</span></li>
+      {% else %}<li class="small">Nenhuma sala com reserva acima do limiar.</li>{% endfor %}
+    </ul>
+    {% if altas | length > 15 %}<p class="small muted mt-8">Mostrando as 15 com mais reserva. A lista completa está no CSV da taxa de reserva.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card mt-24" aria-labelledby="t-comp">
+  <h2 id="t-comp">Comparação entre semestres</h2>
+  <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Comparação entre semestres">
+    <table class="table">
+      <thead><tr><th scope="col">Período</th><th scope="col">Fonte</th><th scope="col" class="num">Salas com reserva</th><th scope="col" class="num">Horas/semana</th><th scope="col" class="num">Taxa média</th><th scope="col" class="num">Baixa</th><th scope="col" class="num">Alta</th></tr></thead>
+      <tbody>{% for c in comparacao %}<tr><th scope="row">{{ c.periodo }}</th><td class="small">{{ 'grade CSV' if c.origem == 'grade_csv' else 'NURCA por turno' }}</td>
+        <td class="num">{{ c.salas }}</td><td class="num">{{ c.horas | round | int }}</td><td class="num">{{ c.media | pct }}</td><td class="num">{{ c.baixa }}</td><td class="num">{{ c.alta }}</td></tr>
+        {% else %}<tr><td colspan="7">Nenhum período importado.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if comparacao | length < 2 %}<p class="small muted mt-8">Só há um período guardado. Quando o NURCA publicar a distribuição do próximo semestre, a coleta guarda o novo e este fica para comparar.</p>{% endif %}
+</section>
+
+<section class="card mt-24" aria-labelledby="t-real">
+  <h2 id="t-real">{{ icone('radio') }} Planejado x real (piloto)</h2>
+  {% for p in piloto %}
+    <h3 class="mt-16">{{ p.sala.titulo if p.sala else p.sensor.sala_chave }}</h3>
+    {% set r = p.comparacao.resumo if p.comparacao else none %}
+    {% if r and not (r.planejado_usado + r.planejado_vazio + r.livre_usado + r.livre_vazio) %}
+    <p class="small">Já há leituras, mas ainda nenhum dia completo: a comparação turno a turno começa no dia seguinte ao início das leituras.</p>
+    {% elif r %}
+    <div class="kpis mt-8">
+      <div class="kpi"><span class="kpi-num">{{ r.planejado_usado }}</span><span class="kpi-label">turnos planejados e usados</span></div>
+      <div class="kpi"><span class="kpi-num">{{ r.planejado_vazio }}</span><span class="kpi-label">planejados, mas vazios</span></div>
+      <div class="kpi"><span class="kpi-num">{{ r.livre_usado }}</span><span class="kpi-label">livres no plano, mas usados</span></div>
+      <div class="kpi"><span class="kpi-num">{{ r.livre_vazio }}</span><span class="kpi-label">livres e vazios</span></div>
+    </div>
+    <p class="small muted mt-8">Últimos 28 dias. "Usado" = presença em pelo menos 25% dos minutos com leitura do turno.</p>
+    {% else %}<p class="small">Aguardando sensor: ainda não há leituras deste espaço.</p>{% endif %}
+  {% else %}
+  <p class="small">Aguardando sensor. O piloto é cadastrado na tela <a href="{{ url_for('ocupacao_equipe.piloto') }}">Piloto</a>, depois do RIPD aprovado.</p>
+  {% endfor %}
+</section>
+
+<div class="duas-colunas mt-24">
+  {% if pode('editar') %}
+  <form method="post" action="{{ url_for('ocupacao_equipe.importar_grade') }}" enctype="multipart/form-data" class="card stack" id="importar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>{{ icone('upload') }} Importar a grade de horários (CSV)</h2>
+    <p class="small">Quando o NURCA ou a PROGRAD enviar a grade do semestre (sala, dia, início, fim) em formato aberto, ou quando a equipe juntar os horários
+      publicados pelas coordenações (plano B do doc 02). Colunas: <code>sala;dia;inicio;fim;curso</code>. A coluna <code>sala</code> usa a chave do modelo.
+      Arquivos com colunas de pessoas (docente, aluno, matrícula, e-mail) são recusados.</p>
+    <div class="form-grid">
+      <div class="field"><label for="periodo">Período</label><input id="periodo" name="periodo" class="input" value="{{ periodo }}" placeholder="2027.1" required></div>
+      <div class="field"><label for="arquivo">Arquivo CSV</label><input id="arquivo" name="arquivo" type="file" accept=".csv,text/csv" class="input"></div>
+    </div>
+    <div class="row"><button class="btn btn-primary" type="submit">{{ icone('upload') }}Importar</button>
+      <a class="btn btn-secondary" href="{{ url_for('ocupacao_equipe.modelo_grade') }}">{{ icone('download') }}Baixar o modelo</a></div>
+  </form>
+  {% endif %}
+  <section class="card stack">
+    <h2>{{ icone('download') }} Exportar e datas do período</h2>
+    <p><a class="btn btn-secondary" href="{{ url_for('ocupacao_equipe.reservas_csv', periodo=periodo) }}">{{ icone('file-spreadsheet') }}Taxa de reserva por sala (CSV)</a></p>
+    <p class="small muted">Serve para levar à reunião com a PREFCAM e a PROGRAD ou abrir no Metabase. Registre a reunião em <a href="{{ url_for('registros.lista') }}#reunioes">Registros</a> (K9).</p>
+    {% if p_atual and pode('editar') %}
+    <form method="post" action="{{ url_for('ocupacao_equipe.datas_periodo') }}" class="form-grid mt-8">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="periodo" value="{{ periodo }}">
+      <div class="field"><label for="ini">Início do período (calendário acadêmico)</label><input id="ini" name="inicio" type="date" class="input" value="{{ p_atual.inicio or '' }}"></div>
+      <div class="field"><label for="fim">Fim do período</label><input id="fim" name="fim" type="date" class="input" value="{{ p_atual.fim or '' }}"></div>
+      <div class="full"><button class="btn btn-ghost btn-sm" type="submit">Salvar datas</button> <span class="small muted">Fora dessas datas, "Salas agora" diz que não há aulas.</span></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{# números de um estacionamento (painel da vista e lista /estacionamentos). Precisa de: e, va = e.vagas, LEI_PCD, LEI_IDOSOS, COBERTO, COBRANCA.
+   curto (lista): sem contagem, mostra só o selo "Ainda sem contagem"; a regra legal aparece uma vez no topo da página. #}
+{% set _sem_dados = va.total is none and va.pcd is none and va.idosos is none and not va.coberto and not va.acesso and not va.cobranca %}
+{% if _sem_dados and curto is defined and curto %}
+<p class="vista-fatos"><span class="badge">{{ icone('circle-help') }}Ainda sem contagem</span></p>
+{% else %}
+<div class="vista-numeros-grandes">
+  <div class="{{ '' if va.total is not none else 'is-nl' }}"><strong>{{ va.total if va.total is not none else '?' }}</strong><span>vagas</span></div>
+  <div class="{{ '' if va.pcd is not none else 'is-nl' }}"><strong>{{ va.pcd if va.pcd is not none else '?' }}</strong><span>PcD</span></div>
+  <div class="{{ '' if va.idosos is not none else 'is-nl' }}"><strong>{{ va.idosos if va.idosos is not none else '?' }}</strong><span>pessoa idosa</span></div>
+  {% if va.moto is not none %}<div><strong>{{ va.moto }}</strong><span>motos</span></div>{% endif %}
+</div>
+<div class="vista-fatos">
+  <span class="vista-fato">{{ icone('umbrella') }}Coberto: {{ COBERTO.get(va.coberto, 'não levantado') }}</span>
+  <span class="vista-fato">{{ icone('key-round') }}Acesso: {{ va.acesso or 'não levantado' }}</span>
+  <span class="vista-fato">{{ icone('banknote') }}{{ COBRANCA.get(va.cobranca, 'Cobrança não levantada') }}</span>
+</div>
+{% if va.referencia %}
+{% set abaixo = (va.pcd is not none and va.pcd < va.referencia.pcd) or (va.idosos is not none and va.idosos < va.referencia.idosos) %}
+<p class="vista-ref">{{ icone('accessibility', 'i i-sm') }} Referência legal para {{ va.total }} vagas: <strong>{{ va.referencia.pcd }}</strong> PcD e <strong>{{ va.referencia.idosos }}</strong> para pessoas idosas
+  (<a href="{{ LEI_PCD[1] }}" rel="noopener">Lei 13.146/2015, art. 47</a>; <a href="{{ LEI_IDOSOS[1] }}" rel="noopener">Lei 10.741/2003, art. 41</a>; arredondado para cima).{% if abaixo %} <span class="badge badge-warn">abaixo da referência</span>{% endif %}</p>
+{% elif not (curto is defined and curto) %}
+<p class="vista-ref">{{ icone('accessibility', 'i i-sm') }} Reserva legal: 2% PcD (no mínimo 1) e 5% para pessoas idosas, sobre o total que a equipe contar.</p>
+{% endif %}
+{% endif %}

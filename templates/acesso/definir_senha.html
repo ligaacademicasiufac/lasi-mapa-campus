@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block titulo %}Definir a senha{% endblock %}
+{% block conteudo %}
+<section class="page-head wrap-narrow">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Definir a senha</h1>
+</section>
+<div class="card stack wrap-narrow">
+  {% if invalido %}
+  <div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Este link não vale mais: já foi usado ou passou do prazo. Peça um novo à administração do projeto.</p></div>
+  {% else %}
+  <p>Conta de <strong>{{ r.email }}</strong>.</p>
+  <form method="post" class="stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+    <div class="field">
+      <label for="senha">Senha nova</label>
+      <input id="senha" name="senha" type="password" class="input" autocomplete="new-password" minlength="{{ minimo }}" required aria-describedby="senha-dica">
+      <span class="hint" id="senha-dica">Pelo menos {{ minimo }} caracteres. Uma frase com palavras que só você conhece funciona bem.</span>
+    </div>
+    <div class="field">
+      <label for="senha2">Repita a senha</label>
+      <input id="senha2" name="senha2" type="password" class="input" autocomplete="new-password" required>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icone('key-round') }}Salvar a senha</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

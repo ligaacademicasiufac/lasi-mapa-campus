@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Colunas da importação{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('acervo.patrimonio_importar') }}">Importar</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Colunas</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Importação · {{ d.nome }}</p>
+  <h1>Qual coluna é qual?</h1>
+  <p class="lead">{{ total }} linha(s) no arquivo{% if ja_existem %}, {{ ja_existem }} com tombamento que já está no cadastro (serão atualizadas){% endif %}. Confira o palpite do app e corrija.</p>
+</section>
+{% if erro %}<div class="notice notice-danger mb-16" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="card" aria-labelledby="t-colunas">
+    <h2 id="t-colunas">{{ icone('list-checks') }} Colunas</h2>
+    <div class="grid mt-16">
+      {% for campo, rotulo, obrig, _ in CAMPOS %}
+      <div class="field"><label for="campo-{{ campo }}">{{ rotulo }}{% if obrig %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+        <select id="campo-{{ campo }}" name="campo_{{ campo }}" class="select">
+          <option value="">Não usar</option>
+          {% for col in d.cabecalho %}<option value="{{ loop.index0 }}"{% if mapa.get(campo) == loop.index0 %} selected{% endif %}>{{ col or ('coluna %d' % loop.index) }}</option>{% endfor %}
+        </select></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-exemplos">
+    <h2 id="t-exemplos">{{ icone('file-spreadsheet') }} Primeiras linhas do arquivo</h2>
+    <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Primeiras linhas do arquivo">
+      <table class="table tabela-compacta"><thead><tr>{% for col in d.cabecalho %}<th scope="col">{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for l in exemplos %}<tr>{% for v in l %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-salas">
+    <h2 id="t-salas">{{ icone('door-open') }} Em que sala do mapa fica cada localização</h2>
+    {% if sugestoes %}
+    <p class="small">O app só sugere quando o código ou o nome completo da sala bate. Sem sala, o bem entra com a localização do sistema e fica em "sem sala do mapa".</p>
+    <div class="table-wrap mt-16"><table class="table tabela-compacta"><thead><tr><th scope="col">Localização no arquivo</th><th scope="col">Sala do mapa</th></tr></thead>
+      <tbody>{% for local, sala in sugestoes %}<tr><th scope="row">{{ local }}</th><td>
+        <label class="sr-only" for="sala-{{ loop.index0 }}">Sala para {{ local }}</label>
+        {% if sugestoes | length <= 30 %}
+        <select id="sala-{{ loop.index0 }}" name="sala_{{ loop.index0 }}" class="select select-sm"><option value="">Sem sala do mapa</option>
+          {% for s in opcoes %}<option value="{{ s.chave }}"{% if sala == s.chave %} selected{% endif %}>{{ (s.local.nome ~ ' · ') if s.local else '' }}{{ s.titulo }}</option>{% endfor %}</select>
+        {% else %}
+        <input id="sala-{{ loop.index0 }}" name="sala_{{ loop.index0 }}" class="input" list="lista-salas" value="{{ sala or '' }}" placeholder="Digite para achar a sala">
+        {% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% if sugestoes | length > 30 %}<datalist id="lista-salas">{% for s in opcoes %}<option value="{{ s.chave }}">{{ (s.local.nome ~ ' · ') if s.local else '' }}{{ s.titulo }}</option>{% endfor %}</datalist>{% endif %}
+    {% else %}<p class="small">Escolha a coluna de localização acima e toque em "Atualizar" para ligar as localizações às salas.</p>{% endif %}
+  </section>
+
+  <div class="row">
+    <button class="btn btn-secondary" name="passo" value="ver" type="submit">{{ icone('refresh-cw') }}Atualizar</button>
+    <button class="btn btn-primary" name="passo" value="importar" type="submit">{{ icone('upload') }}Importar {{ total }} linha(s)</button>
+  </div>
+</form>
+{{ pm.aviso_interno() }}
+{% endblock %}

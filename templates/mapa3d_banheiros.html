@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block titulo %}Banheiros do campus{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d.css') }}">{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta" id="tour-banheiros">
+  <h1>Banheiros do campus</h1>
+  <p class="muted">Por prédio e andar. Conferidos em campo primeiro.</p>
+</section>
+<div class="kpis">
+  <div class="kpi"><span class="kpi-label">Banheiros</span><strong class="kpi-valor">{{ total }}</strong></div>
+  <div class="kpi"><span class="kpi-label">Acessíveis</span><strong class="kpi-valor">{{ acessiveis }}</strong></div>
+</div>
+<p class="row mt-16"><a class="btn btn-primary" href="{{ url_for('vista.vista') }}">{{ icone('box') }}Ver no mapa 3D</a></p>
+{% if grupos %}
+<div class="stack mt-16">
+  {% for g_ in (grupos if todas else grupos[:10]) %}
+  <section class="card stack" aria-labelledby="b-{{ loop.index }}">
+    <h2 id="b-{{ loop.index }}">{{ icone('building-2') }}<a href="{{ url_for('publico.local', chave=g_.chave) }}">{{ g_.predio }}</a></h2>
+    <ul class="m3-perto">
+      {% for andar, lista in g_.andares %}{% for x in lista %}
+      {# rodada 5: sem a marca da demonstração em cada linha (A.3a) e sem repetir o tipo que o nome já diz #}
+      {% set nome_b = x.nome | replace(' · Demonstração LASI', '') %}
+      {% set tipos_b = [] %}{% for t in x.tipos | map('extract', TIPOS_BANHEIRO) %}{% if t | lower not in nome_b | lower %}{% if tipos_b.append(t) %}{% endif %}{% endif %}{% endfor %}
+      <li>{{ icone('accessibility' if x.acessivel else 'bath') }}<span><strong>{{ andar_nome(andar) }}</strong> · {{ nome_b }}
+        {% if tipos_b %}<span class="small muted">({{ tipos_b | join(', ') }})</span>{% endif %}</span></li>
+      {% endfor %}{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% if not todas and grupos | length > 10 %}{{ m.mostrar_todas(grupos | length, 'Mostrar todos os prédios') }}{% endif %}
+{% else %}
+<div class="vazio mt-16"><p><strong>Nenhum banheiro cadastrado ainda.</strong> A equipe registra os banheiros no levantamento em campo.</p>
+  <a class="btn btn-secondary" href="{{ url_for('ocorrencias.nova', categoria='banheiro') }}">{{ icone('flag') }}Avisar sobre um banheiro</a></div>
+{% endif %}
+{% endblock %}

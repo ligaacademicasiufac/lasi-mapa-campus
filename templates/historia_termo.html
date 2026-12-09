@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block titulo %}Termo de autorização · {{ a.pessoa_nome }}{% endblock %}
+{% block corpo %}pagina-impressao{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas no-print" aria-label="Você está em"><a href="{{ url_for('acervo.equipe_editar', hid=h.id) }}">{{ h.titulo }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('acervo.equipe_autorizacao', aid=a.id) }}">Autorização</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Termo</span></nav>
+<div class="row no-print mt-16"><button type="button" class="btn btn-primary" data-imprimir>{{ icone('printer') }}Imprimir</button>
+  <span class="small muted">Duas vias: uma fica com a pessoa, outra é digitalizada e guardada pela equipe.</span></div>
+
+<article class="folha-termo" aria-labelledby="t-termo">
+  <h1 id="t-termo">Termo de autorização de uso de voz, imagem, nome e texto narrado</h1>
+  <p><strong>Projeto:</strong> Mapa do Campus (projeto de extensão 3.7 da LASI, Liga Acadêmica de Sistemas de Informação), Universidade Federal do Acre (Ufac).<br>
+    <strong>História:</strong> "{{ h.titulo }}"{% if lugar %}, sobre {{ lugar.nome }}{% endif %}. <strong>Autorização nº</strong> {{ a.id }}.</p>
+
+  <p>Eu, <span class="marcado">{{ a.pessoa_nome }}</span>{% if a.menor_de_idade %}, representado(a) por <span class="marcado">{{ a.responsavel_nome }}</span>,
+    meu/minha responsável legal (Código Civil, arts. 3º e 4º; LGPD, art. 14){% endif %}, autorizo o projeto Mapa do Campus, de forma gratuita e
+    por prazo indeterminado, até eu revogar, a:</p>
+  <ol>
+    <li>[{{ 'X' if a.usa_voz else '  ' }}] gravar e publicar a minha voz contando esta história (Código Civil, art. 20);</li>
+    <li>[{{ 'X' if a.usa_imagem else '  ' }}] publicar fotos em que eu apareço nesta história (Código Civil, art. 20);</li>
+    <li>[{{ 'X' if a.usa_texto else '  ' }}] reproduzir, publicar e ler em voz alta o texto que eu narro ou escrevo para esta história, inclusive a
+      transcrição da gravação, em licença gratuita e não exclusiva (Lei nº 9.610/1998, arts. 29, 49 e 50). Continuo autor(a) do texto e
+      os direitos morais continuam meus (arts. 24 e 27);</li>
+    <li>[{{ 'X' if a.usa_nome else '  ' }}] mostrar o meu nome como quem conta a história. Sem esta marca, a página diz "pessoa entrevistada".</li>
+  </ol>
+  <p><strong>Onde:</strong> no site público do Mapa do Campus ({{ endereco }}), nas páginas que os QR codes do campus abrem e em materiais do projeto
+    sem fins comerciais. <strong>Não autorizo</strong> uso comercial nem edição que mude o sentido do que eu disse.</p>
+
+  <div class="destaque">
+    <h2>Dados pessoais (LGPD, Lei nº 13.709/2018)</h2>
+    <p>Consinto com o tratamento dos meus dados pessoais (nome, voz e imagem marcados acima) para a finalidade de contar a história dos
+      lugares do campus da Ufac no Mapa do Campus (LGPD, arts. 7º, I, e 8º). A controladora é a Universidade Federal do Acre, por meio deste
+      projeto de extensão. A gravação e as fotos ficam no servidor do projeto enquanto esta autorização valer. Este termo assinado fica
+      guardado como registro da autorização e, se houver, da revogação.</p>
+    {% if a.dados_sensiveis %}
+    <p><strong>Dados sensíveis:</strong> esta história fala de saúde, religião, opinião política, origem racial ou étnica, vida sexual ou
+      filiação a sindicato. Consinto, de forma específica e destacada, com a publicação desses dados nesta história (LGPD, art. 11, I).
+      Rubrica: ____________</p>
+    {% endif %}
+  </div>
+
+  <h2>Meus direitos</h2>
+  <p>Posso pedir a qualquer momento, sem custo, acesso aos meus dados, correção, a revogação desta autorização e a eliminação da gravação e
+    das fotos (LGPD, arts. 8º, § 5º, e 18). A revogação tira a história do ar e apaga do servidor a gravação e as fotos ligadas a mim. O pedido
+    pode ser feito no formulário "Você aparece nesta história?", na página da história, ou à coordenação do projeto, pelos canais da Ufac.</p>
+
+  <p class="mt-24">Rio Branco (AC), ______ de ____________________ de ________.</p>
+  <div class="assinaturas">
+    <div>{{ a.pessoa_nome }}<br>Quem autoriza{% if a.menor_de_idade %} (ciente){% endif %}</div>
+    {% if a.menor_de_idade %}<div>{{ a.responsavel_nome }}<br>Responsável legal</div>{% endif %}
+    <div>Nome legível:<br>Pela equipe do Mapa do Campus (LASI/Ufac)</div>
+  </div>
+  <p class="tiny muted mt-24">Gerado pelo Mapa do Campus em {{ hoje.strftime('%d/%m/%Y') }} · autorização nº {{ a.id }} · história nº {{ h.id }}.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,23 @@
+# Servidor do Mapa do Campus. Instalar:
+#   sudo cp deploy/systemd/3.7-mapa-campus*.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now 3.7-mapa-campus.service 3.7-mapa-campus-tarefas.timer
+[Unit]
+Description=Mapa do Campus (LASI/UFAC) - servidor waitress
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mapa
+Group=mapa
+WorkingDirectory=/opt/3.7-mapa-campus
+EnvironmentFile=/opt/3.7-mapa-campus/.env
+ExecStart=/opt/3.7-mapa-campus/venv/bin/python servir.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

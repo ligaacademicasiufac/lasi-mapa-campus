@@ -1,0 +1,13 @@
+Componentes de terceiros incluídos nesta pasta (nada é baixado de CDN):
+
+- Leaflet 1.9.4 (vendor/leaflet): BSD-2-Clause, (c) 2010-2023 Volodymyr Agafonkin, (c) 2010-2011 CloudMade. Texto em vendor/leaflet/LICENSE.txt.
+- MapLibre GL JS 5.24.1, build CSP (vendor/maplibre): BSD-3-Clause, (c) 2023 MapLibre contributors, (c) 2020 Mapbox, com partes de
+  terceiros listadas no próprio arquivo de licença (Evan Wallace, Mike Bostock). Texto em vendor/maplibre/LICENSE.txt; versão e origem em vendor/LEIAME.md.
+- three.js 0.185.0 (vendor/three, guia 3D e camada 3D do guia com câmera): MIT, (c) 2010-2026 three.js authors. Texto em vendor/three/LICENSE.txt; versão e origem em vendor/LEIAME.md.
+- Fonte Fredoka (css/fonts): SIL Open Font License 1.1. Texto em css/fonts/OFL.txt.
+- Ícones Lucide (icones.py, desenhados no servidor): licença ISC, (c) Lucide Contributors. https://lucide.dev/license
+- QR codes gerados com a biblioteca Python segno: BSD-3-Clause.
+
+Dados:
+- Mapa e vias: (c) colaboradores do OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+- Salas, coordenações e nomes de blocos: páginas e documentos públicos da UFAC (fonte citada em cada tela).

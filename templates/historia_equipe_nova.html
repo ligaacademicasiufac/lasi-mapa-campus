@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Nova história{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.equipe_historias') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Nova</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Nova história</h1>
+  <p class="lead">Escolha o lugar e dê um título. O resto vem na próxima tela.</p>
+</section>
+<form method="post" class="card stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+  <div class="field">
+    <label for="lugar">Lugar <span class="req" aria-hidden="true">*</span></label>
+    <select id="lugar" name="lugar" class="select" required>
+      <option value="">Escolha o prédio, a sala ou o ponto</option>
+      {% for grupo, itens in opcoes.items() %}
+      <optgroup label="{{ grupo }}">{% for valor, nome in itens %}<option value="{{ valor }}"{% if valor == (request.form.get('lugar') or sugestao) %} selected{% endif %}>{{ nome }}</option>{% endfor %}</optgroup>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
+    <input id="titulo" name="titulo" class="input" maxlength="120" required value="{{ titulo }}" placeholder="Ex.: Como nasceu o Bloco de Matemática">
+  </div>
+  <div><button class="btn btn-primary" type="submit">{{ icone('plus') }}Criar rascunho</button></div>
+</form>
+{% endblock %}

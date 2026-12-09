@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block titulo %}Avisos de erro{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Avisos de erro</h1>
+  <p class="lead">O que as pessoas informaram nas páginas dos prédios e das salas. Meta do K7: resolver 80% em até {{ DIAS_K7 }} dias.
+    Hoje: {{ ind.valor | pct }} ({{ ind.num }} de {{ ind.den }} que já contam).</p>
+</section>
+<nav class="chips" aria-label="Filtrar avisos">
+  {% set abertos = (contagem.get('novo', 0) + contagem.get('em_analise', 0)) %}
+  <a class="chip{% if st == 'abertos' %} is-active{% endif %}" href="{{ url_for('equipe.avisos', status='abertos') }}">Abertos <span class="count">{{ abertos }}</span></a>
+  {% for k, nome in STATUS_AVISO.items() %}
+  <a class="chip{% if st == k %} is-active{% endif %}" href="{{ url_for('equipe.avisos', status=k) }}">{{ nome }} <span class="count">{{ contagem.get(k, 0) }}</span></a>
+  {% endfor %}
+  <a class="chip{% if st == 'todos' %} is-active{% endif %}" href="{{ url_for('equipe.avisos', status='todos') }}">Todos</a>
+</nav>
+{% if avisos %}
+<div class="stack mt-16">
+  {% for a in avisos %}
+  <article class="card aviso" id="aviso-{{ a.id }}" aria-labelledby="ta-{{ a.id }}">
+    <div class="row between">
+      <h2 id="ta-{{ a.id }}" class="aviso-titulo">{{ a.protocolo }} · {{ TIPOS_AVISO.get(a.tipo, a.tipo) }}</h2>
+      <div class="row">
+        {% if a.atrasado %}<span class="badge badge-danger">{{ a.idade }} dias</span>{% else %}<span class="badge">{{ a.idade }} dia(s)</span>{% endif %}
+        {% if a.pelo_qr %}<span class="badge badge-info">{{ icone('qr-code') }}pelo QR</span>{% endif %}
+        <span class="badge {{ {'novo': 'badge-info', 'em_analise': 'badge-warn', 'resolvido': 'badge-ok'}.get(a.status, '') }}">{{ STATUS_AVISO[a.status] }}</span>
+      </div>
+    </div>
+    <p class="small muted">Sobre <a href="{{ a.url }}">{{ a.alvo_nome }}</a> · recebido em {{ a.criado_em | data_br(true) }}{% if a.resolvido_em %} · encerrado em {{ a.resolvido_em | data_br }}{% endif %}
+      · <a href="{{ a.url_editar }}">abrir o cadastro</a></p>
+    <blockquote class="aviso-texto">{{ a.descricao }}</blockquote>
+    {% if a.contato %}<p class="small">Resposta para: <a href="mailto:{{ a.contato }}">{{ a.contato }}</a> <span class="muted">(apagado ao encerrar)</span></p>{% endif %}
+    <form method="post" action="{{ url_for('equipe.aviso_atualizar', id_aviso=a.id) }}" class="form-grid mt-16">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="voltar_status" value="{{ st }}">
+      <div class="field">
+        <label for="s-{{ a.id }}">Situação</label>
+        <select id="s-{{ a.id }}" name="status" class="select">
+          {% for k, nome in STATUS_AVISO.items() %}<option value="{{ k }}"{% if a.status == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="n-{{ a.id }}">Nota da equipe</label>
+        <input id="n-{{ a.id }}" name="nota_equipe" class="input" maxlength="600" value="{{ a.nota_equipe }}" placeholder="O que foi feito">
+      </div>
+      <div class="full"><button class="btn btn-secondary" type="submit">{{ icone('check') }}Salvar</button></div>
+    </form>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">{{ icone('message-square-warning') }}<h2 class="empty-titulo">Nenhum aviso {{ 'aberto' if st == 'abertos' else 'aqui' }}</h2>
+  <p class="small">Os avisos chegam pelo formulário "Informar erro" das páginas públicas de prédios e salas.</p></div>
+{% endif %}
+{% endblock %}

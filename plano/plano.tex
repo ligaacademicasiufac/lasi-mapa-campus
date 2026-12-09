@@ -1,0 +1,629 @@
+% Plano do projeto 3.7 da LASI para a Reitoria da UFAC. Gerado por gerar_plano.py (rodada 7, 09/12/2026).
+% Compilar: latexmk -pdf plano.tex   (ou pdflatex plano.tex duas vezes)
+\documentclass[11pt,a4paper]{article}
+\usepackage{lasi-plano}
+\setprojeto{Projeto 3.7 · Mapa do Campus}
+\hypersetup{pdftitle={Mapa do Campus da UFAC: proposta à Reitoria da UFAC},pdfauthor={LASI - Liga Acadêmica de Sistemas de Informação (UFAC)}}
+\newcommand{\circled}[1]{\tikz[baseline=(n.base)]\node[circle,fill=lasiazul,text=white,inner sep=1.2pt,minimum size=13pt,font=\scriptsize\bfseries] (n) {#1};}
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[lasiazul] (current page.north west) rectangle ([yshift=-16.2cm]current page.north east);
+  \fill[lasilaranja] ([yshift=-16.2cm]current page.north west) rectangle ([yshift=-16.5cm]current page.north east);
+  \node[anchor=north west,inner sep=0] at ([xshift=2cm,yshift=-1.7cm]current page.north west)
+    {\includegraphics[height=1.55cm]{img/ufac-branca.png}};
+  \node[anchor=north east,align=right,text=white,inner sep=0] at ([xshift=-2cm,yshift=-1.75cm]current page.north east)
+    {\fontsize{22}{24}\selectfont\bfseries LASI\\[2pt]\small Liga Acadêmica de\\\small Sistemas de Informação};
+  \node[anchor=north west,text width=16.5cm,text=white,inner sep=0] at ([xshift=2cm,yshift=-6.0cm]current page.north west)
+    {{\large\color{lasiclaro}PROJETO 3.7 DA LASI\par}\vspace{6pt}
+     {\hyphenpenalty=10000\exhyphenpenalty=10000\RaggedRight\fontsize{34}{38}\selectfont\bfseries Mapa do Campus da UFAC\par}\vspace{12pt}
+     {\Large O campus da UFAC em um mapa aberto, sala por sala.\par}};
+  \node[anchor=south west,text=lasiclaro,inner sep=0] at ([xshift=2cm,yshift=-15.4cm]current page.north west)
+    {\large Proposta à Reitoria da Universidade Federal do Acre · dezembro de 2026};
+\end{tikzpicture}
+\vspace*{15.4cm}
+\begin{grade}[3]
+\begin{tcolorbox}[lasibase,colback=lasifundo,colframe=lasifundo]
+{\color{lasiverde}\faIcon{check-circle}}\hspace{4pt}{\bfseries\color{lasiazul}MVP pronto}\par\small
+Sistema funcionando, com 532 testes automáticos e modo de demonstração.
+\end{tcolorbox}
+\begin{tcolorbox}[lasibase,colback=lasifundo,colframe=lasifundo]
+{\color{lasilaranja}\faIcon{coins}}\hspace{4pt}{\bfseries\color{lasiazul}1º ano (2027)}\par\small
+R\$~16.209,61 no cenário recomendado, com 1 bolsas.
+\end{tcolorbox}
+\begin{tcolorbox}[lasibase,colback=lasifundo,colframe=lasifundo]
+{\color{lasiazul}\faIcon{users}}\hspace{4pt}{\bfseries\color{lasiazul}Equipe}\par\small
+20 vagas, 5 cargos e coordenação docente, com horas certificadas pela PROEX.
+\end{tcolorbox}
+\end{grade}
+\vfill
+{\small\color{lasicinza}\bfseries Neste documento}\par\vspace{2pt}
+{\small\color{lasicinza}\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\textwidth}{@{}LL@{}}
+\hyperlink{sec-1}{1. Em uma página} \dotfill\ \pageref*{sec-1} & \hyperlink{sec-7}{7. Quanto custa} \dotfill\ \pageref*{sec-7}\\
+\hyperlink{sec-2}{2. O problema e o motivo} \dotfill\ \pageref*{sec-2} & \hyperlink{sec-8}{8. Equipamentos e preços} \dotfill\ \pageref*{sec-8}\\
+\hyperlink{sec-3}{3. Para quem e de onde veio a ideia} \dotfill\ \pageref*{sec-3} & \hyperlink{sec-9}{9. Sala, economia e financiamento} \dotfill\ \pageref*{sec-9}\\
+\hyperlink{sec-4}{4. O que o MVP já faz} \dotfill\ \pageref*{sec-4} & \hyperlink{sec-10}{10. Próximos passos e escala} \dotfill\ \pageref*{sec-10}\\
+\hyperlink{sec-5}{5. Como funciona a operação} \dotfill\ \pageref*{sec-5} & \hyperlink{sec-11}{11. Riscos e indicadores} \dotfill\ \pageref*{sec-11}\\
+\hyperlink{sec-6}{6. A LASI e a equipe} \dotfill\ \pageref*{sec-6} & \hyperlink{sec-12}{12. Parcerias, pedidos e fontes} \dotfill\ \pageref*{sec-12}\\
+\end{tabularx}}
+\end{titlepage}
+
+
+\secao{bullseye}{1. Em uma página}\hypertarget{sec-1}{}\label{sec-1}
+
+\begin{destaque}
+{\large Mapa web aberto do campus Rio Branco, com prédios, salas, rotas acessíveis e QR code nas portas, para estudantes, servidores e visitantes, e cadastro de espaços para a PREFCAM e a PROGRAD.}
+\end{destaque}
+\subsecao{O problema em números}
+\begin{grade}[3]
+\numero{2.650}{vagas ofertadas na graduação em 2022}{Calouros, visitantes e pessoas com deficiência chegam todo ano e dependem de placas e de perguntar o caminho até a sala.}{\fonte{\hyperlink{fonte-F1}{F1}}}
+\numero{69}{pontos no mapa oficial (contagem da equipe)}{O mapa atual usa a API do Google Maps e busca só pelo bloco. Não tem salas com capacidade, recursos ou acessibilidade, nem dados abertos.}{\fonte{\hyperlink{fonte-F2}{F2}, \hyperlink{fonte-F4}{F4}}}
+\numero{13 de 19}{blocos do NURCA sem prédio identificado no mapa}{A distribuição de salas de 2026.2 usa nomes antigos de blocos. Nenhuma fonte pública localiza o Bloco 75, onde a Engenharia Civil tem aula.}{\fonte{\hyperlink{fonte-F3}{F3}, \hyperlink{fonte-F4}{F4}}}
+\end{grade}
+\begin{grade}[2]
+\begin{cartao}[lasiverde]{check-circle}{O que já está pronto}
+\begin{itemize}
+\item Mapa e busca
+\item Página da sala
+\item Placas com Braille
+\item Rota a pé
+\item Ocupação das salas
+\item Relatos de problemas
+\end{itemize}
+532 testes automáticos passando e modo de demonstração com usuários de teste.
+\end{cartao}
+\begin{cartao}[lasilaranja]{hand-holding-heart}{O que pedimos à Reitoria}
+\begin{itemize}
+\item Apoiar o plano e indicar o setor que assumirá o cadastro de espaços em 2028 \textcolor{lasicinza}{(Reitoria)}
+\item Aprovar o dicionário de dados, autorizar placas nas portas e enviar a lista oficial de blocos \textcolor{lasicinza}{(PREFCAM)}
+\item Ceder subdomínio ufac.br, servidor e e-mail de envio e avaliar a contagem agregada do Wi-Fi \textcolor{lasicinza}{(NTI)}
+\item Enviar a grade de horários por sala em formato aberto, sem dados de estudantes \textcolor{lasicinza}{(NURCA e PROGRAD)}
+\end{itemize}
+Lista completa na seção 12.
+\end{cartao}
+\end{grade}
+\subsecao{Quanto custa e quando}
+{\small\begin{tabularx}{\textwidth}{@{}LQ{3.0cm}Q{3.4cm}Q{3.4cm}@{}}
+\cab \cb{Cenário} & \cb{Implantação} & \cb{Operação no ano} & \cb{Primeiro ano}\\
+Mínimo & R\$~140,25 & R\$~12,75 & \textbf{R\$~153,00}\\
+Recomendado (2027) & R\$~3.102,92 & R\$~13.106,69 & \textbf{R\$~16.209,61}\\
+Escala (2028) & R\$~4.335,33 & R\$~21.797,22 & \textbf{R\$~26.132,55}\\
+\end{tabularx}}
+\par\vspace{4pt}{\small \textbf{Articulação} {\small(dez/2026–fev/2027)} \textcolor{lasilaranja}{\faIcon{arrow-right}} \textbf{Implantação no CCET} {\small(mar–jul/2027)} \textcolor{lasilaranja}{\faIcon{arrow-right}} \textbf{Lançamento e expansão} {\small(ago–dez/2027)} \textcolor{lasilaranja}{\faIcon{arrow-right}} \textbf{Escala} {\small(jan–dez/2028)}}
+
+\newpage
+
+\secao{exclamation-triangle}{2. O problema e o motivo}\hypertarget{sec-2}{}\label{sec-2}
+
+\begin{grade}[2]
+\numero{2.650}{vagas ofertadas na graduação em 2022}{Calouros, visitantes e pessoas com deficiência chegam todo ano e dependem de placas e de perguntar o caminho até a sala.}{\fonte{\hyperlink{fonte-F1}{F1}}}
+\numero{69}{pontos no mapa oficial (contagem da equipe)}{O mapa atual usa a API do Google Maps e busca só pelo bloco. Não tem salas com capacidade, recursos ou acessibilidade, nem dados abertos.}{\fonte{\hyperlink{fonte-F2}{F2}, \hyperlink{fonte-F4}{F4}}}
+\numero{13 de 19}{blocos do NURCA sem prédio identificado no mapa}{A distribuição de salas de 2026.2 usa nomes antigos de blocos. Nenhuma fonte pública localiza o Bloco 75, onde a Engenharia Civil tem aula.}{\fonte{\hyperlink{fonte-F3}{F3}, \hyperlink{fonte-F4}{F4}}}
+\numero{52\%}{de economia potencial no custo de salas}{A UNSW Sydney estimou isso ao alocar salas pela presença real. A UFAC não compara ocupação planejada e real (a confirmar com PREFCAM e PROGRAD).}{\fonte{\hyperlink{fonte-F5}{F5}}}
+\end{grade}
+\begin{grade}[2]
+\begin{cartao}{clock}{Por que agora}
+O MVP já funciona com dados reais do OpenStreetMap e do NURCA. A PROEX recebe propostas de extensão até 31/12/2026. Aprovado agora, o mapa chega à recepção de calouros de 2027.2 com salas cadastradas e placas nas portas.
+\end{cartao}
+\begin{cartao}{flag-checkered}{Objetivo}
+Dar à comunidade da UFAC, até dez/2027, um mapa aberto, acessível e atualizado do campus Rio Branco e um cadastro único de salas para a PREFCAM e a PROGRAD, e levá-lo ao Campus Floresta em 2028.
+\end{cartao}
+\end{grade}
+\subsecao{Metas}
+{\small\begin{tabularx}{\textwidth}{@{}M{0.6cm}LP{3.6cm}@{}}
+\cab \cb{\#} & \cb{Meta} & \cb{Prazo}\\
+1 & Cadastrar as salas e laboratórios do CCET e pôr placas com QR code em 30 portas\fonte{\hyperlink{fonte-F6}{F6}} & 31/03 e 30/04/2027\\
+2 & Mapear no OpenStreetMap 100\% dos prédios do campus Rio Branco, com revisão da comunidade OSM\fonte{\hyperlink{fonte-F6}{F6}} & 31/07/2027\\
+3 & Publicar o painel de ocupação planejada e apresentá-lo à PREFCAM e à PROGRAD\fonte{\hyperlink{fonte-F6}{F6}} & 30/09 e 30/11/2027\\
+4 & Iniciar 1 piloto de ocupação em tempo real, com relatório de impacto (RIPD) aprovado e FAQ público\fonte{\hyperlink{fonte-F6}{F6}} & 31/10/2027\\
+5 & Chegar à média de 2.000 acessos por mês, medidos sem cookies de rastreamento\fonte{\hyperlink{fonte-F6}{F6}} & set a nov/2027\\
+6 & Cadastrar as 95 salas da distribuição do NURCA, com placa na porta e dicionário aprovado pela PREFCAM\fonte{\hyperlink{fonte-F6}{F6}, \hyperlink{fonte-F3}{F3}} & 15/12/2027\\
+\end{tabularx}}
+
+
+\secao{lightbulb}{3. Para quem e de onde veio a ideia}\hypertarget{sec-3}{}\label{sec-3}
+
+\subsecao{Quem ganha}
+\begin{grade}[3]
+\begin{cartao}{user-graduate}{Estudantes e calouros}
+Acham sala, laboratório e serviço pelo celular ou pelo QR code da porta.
+\end{cartao}
+\begin{cartao}{chalkboard-teacher}{Docentes e técnicos}
+Conferem lugares, recursos e acessibilidade da sala e mandam aos visitantes o link do local.
+\end{cartao}
+\begin{cartao}{building}{Visitantes e público externo}
+Chegam ao prédio certo com rota a pé, sem conta e sem baixar aplicativo.
+\end{cartao}
+\begin{cartao}{university}{Pessoas com deficiência}
+Têm rota sem escadas, acessibilidade de cada prédio e sala e placa com Braille na porta.
+\end{cartao}
+\begin{cartao}{globe-americas}{PREFCAM e PROGRAD}
+Cadastro único de salas, painel de ocupação planejada e fila de problemas com local e foto.
+\end{cartao}
+\end{grade}
+\subsecao{Inspiração: quem já faz algo parecido}
+{\small\begin{tabularx}{\textwidth}{@{}P{3.6cm}LL@{}}
+\cab \cb{Quem} & \cb{O que faz} & \cb{O que aproveitamos}\\
+\textbf{IFMTmaps, do IFMT Campus Cuiabá}\newline{\footnotesize\color{lasicinza}Cuiabá (MT)} & Mapa digital do campus feito em iniciação científica desde dez/2025, com cinco estudantes, em validação com QR codes.\fonte{\hyperlink{fonte-F10}{F10}} & QR codes na porta com canal de correção e o ciclo publicar, ouvir e corrigir.\\
+\textbf{UFPR CampusMap (CEPAG, Universidade Federal do Paraná)}\newline{\footnotesize\color{lasicinza}Curitiba (PR)} & Começou em 2015 como pesquisa, mapeia salas dos campi, publica dados abertos e passou a atender a administração.\fonte{\hyperlink{fonte-F11}{F11}} & Apoio formal da gestão de espaços desde o início e salas como registros com atributos.\\
+\textbf{MazeMap, criado na NTNU}\newline{\footnotesize\color{lasicinza}Trondheim, Noruega} & Lançado em 2011 na NTNU, usa plantas da gestão predial; mais de 12,5 milhões de sessões em 2022.\fonte{\hyperlink{fonte-F12}{F12}} & Usar as plantas que a PREFCAM já tem, em vez de redesenhar cada prédio.\\
+\textbf{Live Density Program, UC San Diego}\newline{\footnotesize\color{lasicinza}San Diego, EUA} & Mostra a lotação de bibliotecas e restaurantes; anonimiza o MAC na hora e agrega os dados por andar.\fonte{\hyperlink{fonte-F13}{F13}} & Regras do piloto: agregação na origem, rede separada, finalidade restrita e FAQ público.\\
+\textbf{UNSW Smart Campus}\newline{\footnotesize\color{lasicinza}Sydney, Austrália} & Mede o uso real das salas; só com Wi-Fi, acertou 84,6\% ao associar pontos de acesso a salas.\fonte{\hyperlink{fonte-F14}{F14}} & Testar primeiro a contagem do Wi-Fi do NTI, sem comprar sensores, e comparar planejado com real.\\
+\end{tabularx}}
+
+
+\secao{laptop-code}{4. O que o MVP já faz}\hypertarget{sec-4}{}\label{sec-4}
+
+\begin{grade}[3]
+\begin{cartao}[lasiverde]{search}{Mapa e busca}
+Mapa aberto sobre o OpenStreetMap com os 119 prédios do campus; busca por bloco, nome antigo, serviço ou sala.\fonte{\hyperlink{fonte-F4}{F4}, \hyperlink{fonte-F17}{F17}}
+\end{cartao}
+\begin{cartao}[lasiverde]{certificate}{Página da sala}
+O QR code da porta abre a sala: turma do momento, lugares, acessibilidade, rota até lá e Informar erro.
+\end{cartao}
+\begin{cartao}[lasiverde]{life-ring}{Placas com Braille}
+Gera a folha de QR codes e a placa 3D com Braille e letras em relevo para o makerspace imprimir.
+\end{cartao}
+\begin{cartao}[lasiverde]{users}{Rota a pé}
+Rota a pé até a porta, com opção sem escadas, e guia com câmera; a posição não sai do celular.
+\end{cartao}
+\begin{cartao}[lasiverde]{chart-bar}{Ocupação das salas}
+Lê as 95 salas do NURCA e mostra quais têm turma agora. O piloto em tempo real aguarda o RIPD.\fonte{\hyperlink{fonte-F3}{F3}, \hyperlink{fonte-F4}{F4}}
+\end{cartao}
+\begin{cartao}[lasiverde]{shield-alt}{Relatos de problemas}
+Estudantes e servidores relatam problemas pelo celular. Relatos de segurança só aparecem como área aproximada após 2 h; assédio, nunca.\fonte{\hyperlink{fonte-F4}{F4}}
+\end{cartao}
+\end{grade}
+\vspace{6pt}
+\noindent\begin{minipage}[t]{0.655\textwidth}\vspace{0pt}
+\fcolorbox{lasiclaro}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{img/tela1.png}}\par
+{\footnotesize\color{lasicinza}Maquete 3D com a rota entre andares}\par\vspace{6pt}
+\fcolorbox{lasiclaro}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{img/tela2.png}}\par
+{\footnotesize\color{lasicinza}Rota a pé sem escadas}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.315\textwidth}\vspace{0pt}
+\centering\fcolorbox{lasiclaro}{white}{\includegraphics[width=0.86\linewidth,height=10.6cm,keepaspectratio]{img/tela3.png}}\par
+{\footnotesize\color{lasicinza}Passo a passo até a sala}
+\end{minipage}
+\begin{destaque}
+\textbf{Como ver funcionando.} No repositório \texttt{lasi-mapa-campus} (GitHub da LASI): dois cliques em
+\texttt{demonstrar.bat} (Windows) ou \texttt{sh demonstrar.sh} (Linux e macOS) e o navegador abre em
+\texttt{127.0.0.1:5037}, com usuários de teste e troca de usuário com um clique. O site de apresentação
+abre sem servidor em \texttt{site/index.html}. Dados pessoais reais não vão para o repositório público.
+\end{destaque}
+
+
+\secao{cogs}{5. Como funciona a operação}\hypertarget{sec-5}{}\label{sec-5}
+
+\begin{center}
+\begin{tikzpicture}[passo/.style={draw=lasiazul!40,fill=lasifundo,rounded corners=3pt,align=center,
+  text width=2.13cm,minimum height=3.35cm,font=\small,inner sep=4pt},seta/.style={-{Stealth[length=6pt]},thick,lasilaranja}]
+\node[passo] (p0) {{\bfseries\color{lasiazul}1. Coletar dados públicos}\\[2pt]{\scriptsize OSM e distribuição do NURCA entram toda semana, com data da coleta.}};
+\node[passo, right=0.4cm of p0] (p1) {{\bfseries\color{lasiazul}2. Levantar em campo}\\[2pt]{\scriptsize A equipe confere cada sala no celular: lugares, recursos e acessibilidade.}};
+\node[passo, right=0.4cm of p1] (p2) {{\bfseries\color{lasiazul}3. Aprovar e publicar}\\[2pt]{\scriptsize PREFCAM aprova os dados; segurança do campus define áreas fora do mapa.}};
+\node[passo, right=0.4cm of p2] (p3) {{\bfseries\color{lasiazul}4. Instalar placas}\\[2pt]{\scriptsize Placa com QR code e Braille na porta, só com autorização escrita.}};
+\node[passo, right=0.4cm of p3] (p4) {{\bfseries\color{lasiazul}5. Ouvir e corrigir}\\[2pt]{\scriptsize Avisos e relatos vão à fila; a equipe encaminha ao setor.}};
+\node[passo, right=0.4cm of p4] (p5) {{\bfseries\color{lasiazul}6. Medir e prestar contas}\\[2pt]{\scriptsize Indicadores mensais à diretoria da LASI; revisão semestral com a PREFCAM.}};
+\draw[seta] (p0) -- (p1);
+\draw[seta] (p1) -- (p2);
+\draw[seta] (p2) -- (p3);
+\draw[seta] (p3) -- (p4);
+\draw[seta] (p4) -- (p5);
+\end{tikzpicture}
+\end{center}
+\subsecao{Rotina}
+{\small\begin{tabularx}{\textwidth}{@{}P{2.2cm}LP{4.4cm}@{}}
+\cab \cb{Quando} & \cb{O que acontece} & \cb{Quem faz}\\
+\etiqueta[lasiazul]{diária} & Backup do banco e dos arquivos, envio de e-mails e limpeza dos dados vencidos (LGPD).\fonte{\hyperlink{fonte-F16}{F16}} & Rotinas automáticas do MVP\\
+\etiqueta[lasiazul]{semanal} & Responder avisos de erro e relatos de problemas e encaminhar cada um ao setor certo.\fonte{\hyperlink{fonte-F16}{F16}} & Frentes Cartografia e Gestão Espacial\\
+\etiqueta[lasiazul]{semanal} & Conferir a coleta do OSM e do NURCA, o servidor e a cópia externa dos backups.\fonte{\hyperlink{fonte-F16}{F16}} & Frente Web e PWA\\
+\etiqueta[lasiverde]{mensal} & Conferir e repor placas com QR code, checar os contadores do piloto e fechar os indicadores.\fonte{\hyperlink{fonte-F16}{F16}} & Frentes Web e Ocupação; gestor(a) ágil\\
+\etiqueta[lasilaranja]{semestral} & Revisar o cadastro com a PREFCAM e conferir a nova distribuição de salas do NURCA.\fonte{\hyperlink{fonte-F8}{F8}, \hyperlink{fonte-F16}{F16}} & Cartografia, Gestão Espacial e PREFCAM\\
+\etiqueta[lasilaranja]{anual} & Mapathon aberto na OSMGeoWeek, em novembro, relatório final na Paec e plano do ano seguinte.\fonte{\hyperlink{fonte-F8}{F8}, \hyperlink{fonte-F6}{F6}} & Coordenação docente e líder do projeto\\
+\end{tabularx}}
+
+
+\secao{users}{6. A LASI e a equipe}\hypertarget{sec-6}{}\label{sec-6}
+
+\begin{destaque}
+\textbf{A regra é clara.} São \textbf{20 vagas} por projeto, e cada pessoa participa de \textbf{até 2 iniciativas}.
+A dedicação mínima é de \textbf{4 horas por semana}: quem ficar abaixo disso é desligado, porque o trabalho é
+voluntário e o projeto precisa de quem quer ajudar. Não é preciso ser especialista nem saber tudo: participar sempre e
+dar uma opinião útil já é o suficiente.
+\end{destaque}
+\begin{center}
+\begin{tikzpicture}[caixa/.style={draw=none,fill=lasiazul,text=white,rounded corners=3pt,align=center,font=\small,
+  inner sep=5pt,minimum height=1.0cm,text width=3.3cm},
+  cargo/.style={draw=lasiazul!50,fill=lasiclaro!60,rounded corners=3pt,align=center,font=\small,inner sep=4pt,
+  minimum height=0.9cm,text width=3.0cm},
+  frente/.style={draw=lasiverde!60,fill=lasiverde!8,rounded corners=3pt,align=center,font=\small,inner sep=4pt,
+  minimum height=1.0cm,text width=3.75cm},
+  liga/.style={draw=lasicinza!70,thick}]
+\node[caixa] (coord) at (-4.3,0) {\textbf{Coordenação docente}\\{\scriptsize servidor(a) da UFAC, registra na PROEX}};
+\node[caixa,fill=lasilaranja] (lasi) at (4.3,0) {\textbf{Diretoria da LASI}\\{\scriptsize patrocínio: Vice-presidência}};
+\node[caixa,fill=lasiazul!85!black,text width=3.6cm] (gp) at (0,-1.55) {\textbf{Gerente de Projeto}\\{\scriptsize prioridades e decisões}};
+\node[cargo] (sec) at (-6.15,-3.15) {\textbf{Secretário(a)}};
+\node[cargo] (lt) at (-2.05,-3.15) {\textbf{Líder Técnico}};
+\node[cargo] (tes) at (2.05,-3.15) {\textbf{Tesoureiro(a)}};
+\node[cargo] (com) at (6.15,-3.15) {\textbf{Comunicador(a)}};
+\draw[liga] (coord.south) |- (gp.west);
+\draw[liga] (lasi.south) |- (gp.east);
+\draw[liga] (gp.south) -- ++(0,-0.4) -| (sec.north);
+\draw[liga] (gp.south) -- ++(0,-0.4) -| (lt.north);
+\draw[liga] (gp.south) -- ++(0,-0.4) -| (tes.north);
+\draw[liga] (gp.south) -- ++(0,-0.4) -| (com.north);
+\node[frente] (f0) at (-6.15,-4.9) {\textbf{Cartografia e Dados}\\{\scriptsize 5 vagas}};
+\node[frente] (f1) at (-2.05,-4.9) {\textbf{Web e PWA}\\{\scriptsize 4 vagas}};
+\node[frente] (f2) at (2.05,-4.9) {\textbf{Ocupação e IoT}\\{\scriptsize 3 vagas}};
+\node[frente] (f3) at (6.15,-4.9) {\textbf{Gestão Espacial e Integração}\\{\scriptsize 3 vagas}};
+\draw[liga] (lt.south) -- ++(0,-0.35) -| (f0.north);
+\draw[liga] (lt.south) -- ++(0,-0.35) -| (f1.north);
+\draw[liga] (lt.south) -- ++(0,-0.35) -| (f2.north);
+\draw[liga] (lt.south) -- ++(0,-0.35) -| (f3.north);
+\end{tikzpicture}
+\end{center}
+{\footnotesize\color{lasicinza}5 cargos de liderança e 15 vagas nas frentes de trabalho. As frentes respondem ao Líder Técnico.}
+\subsecao{Como cada membro atua}
+{\small\begin{tabularx}{\textwidth}{@{}P{4.0cm}L@{}}
+\cab \cb{Cargo} & \cb{O que faz}\\
+\textcolor{lasiazul}{\faIcon{user-tie}}\hspace{4pt}\textbf{Gerente de Projeto} & Define as prioridades do que será entregue, toma as decisões finais e faz o contato direto com o professor coordenador e os setores da UFAC.\\
+\textcolor{lasiazul}{\faIcon{clipboard-list}}\hspace{4pt}\textbf{Secretário(a)} & Organiza o quadro de tarefas quinzenais, faz as atas de reunião, cobra os prazos e controla a presença e as 4 horas semanais de cada membro.\\
+\textcolor{lasiazul}{\faIcon{tools}}\hspace{4pt}\textbf{Líder Técnico} & Coloca a mão na massa e guia a construção prática do MVP, garantindo que tudo funcione com segurança.\\
+\textcolor{lasiazul}{\faIcon{coins}}\hspace{4pt}\textbf{Tesoureiro(a)} & Controla o orçamento para o MVP sair o mais barato possível, busca alternativas de custo zero e caça editais de bolsas e financiamento.\\
+\textcolor{lasiazul}{\faIcon{bullhorn}}\hspace{4pt}\textbf{Comunicador(a)} & Busca parceiros externos (órgãos públicos e empresas), cuida da divulgação, recruta usuários para testar o projeto e alinha materiais com a ASCOM.\\
+\textcolor{lasiazul}{\faIcon{user-friends}}\hspace{4pt}\textbf{Membro de frente} & Faz as tarefas da sua frente, cumpre as 4 horas semanais, vai às reuniões e dá opinião nas decisões.\\
+\textcolor{lasiazul}{\faIcon{chalkboard-teacher}}\hspace{4pt}\textbf{Coordenação docente} & Servidor(a) efetivo(a) da UFAC: registra o projeto na PROEX (Paec), assina ofícios no SEI, supervisiona e emite os certificados.\\
+\end{tabularx}}
+\subsecao{Frentes de trabalho}
+{\small\begin{tabularx}{\textwidth}{@{}P{4.0cm}LM{1.3cm}@{}}
+\cab \cb{Frente} & \cb{O que faz} & \cb{Vagas}\\
+\textbf{Cartografia e Dados} & Mapathons no OSM, dicionário de dados, levantamento das salas e plantas e controle de qualidade. & 5\\
+\textbf{Web e PWA} & Mantém site e servidor, gera as placas com QR code e Braille e cuida da acessibilidade. & 4\\
+\textbf{Ocupação e IoT} & Piloto de ocupação com Wi-Fi do NTI ou sensores: desenho, instalação, privacidade técnica e manutenção. & 3\\
+\textbf{Gestão Espacial e Integração} & Relação com PREFCAM, NURCA e PROGRAD, horários das turmas, painel de ocupação e encaminhamento dos relatos. & 3\\
+\linhatotal \textbf{Total} & 15 vagas nas frentes + 5 cargos de liderança & \textbf{20}\\
+\end{tabularx}}
+\subsecao{Como a LASI entra}
+\begin{grade}[2]
+\begin{cartao}{sitemap}{Governança}
+A vice-presidência da LASI patrocina o projeto: destrava pedidos e decide nos portões de fase. A reunião de
+portfólio da liga acontece a cada 15 dias, com o status de cada projeto.
+\end{cartao}
+\begin{cartao}{door-open}{Entrada e saída}
+Chamada pública por semestre, tarefa prática curta e termo de voluntariado (Lei nº 9.608/1998). Duas semanas de
+acolhida com padrinho ou madrinha. Quem sai avisa com 2 semanas e passa o bastão por escrito.
+\end{cartao}
+\begin{cartao}{award}{Reconhecimento}
+Certificado de extensão da PROEX pela Paec, para quem cumpre a frequência mínima. As horas contam na
+curricularização da extensão (Resolução CEPEX nº 31/2020) e como atividade complementar.
+\end{cartao}
+\begin{cartao}{tasks}{Ferramentas}
+Código, documentação e quadro de tarefas no GitHub da LASI; atas e ofícios no Drive da liga; orçamento consolidado
+dos 7 projetos numa planilha única.
+\end{cartao}
+\end{grade}
+
+
+\secao{coins}{7. Quanto custa}\hypertarget{sec-7}{}\label{sec-7}
+
+Três cenários, todos com preços de dezembro de 2026 e a fonte de cada valor na planilha do projeto. O
+\textbf{recomendado} é o plano de 2027; a \textbf{escala} é o passo de 2028.\par\vspace{4pt}
+{\small\begin{tabularx}{\textwidth}{@{}LQ{2.3cm}Q{2.1cm}Q{2.5cm}Q{2.9cm}Q{2.6cm}@{}}
+\cab \cb{Cenário} & \cb{Implantação} & \cb{Por mês} & \cb{Operação no ano} & \cb{Bolsas no ano (n)} & \cb{Primeiro ano}\\
+Mínimo & R\$~140,25 & R\$~1,06 & R\$~12,75 & --- & \textbf{R\$~153,00}\\
+Recomendado (2027) & R\$~3.102,92 & R\$~1.092,22 & R\$~4.706,69 & R\$~8.400,00 (1) & \textbf{R\$~16.209,61}\\
+Escala (2028) & R\$~4.335,33 & R\$~1.816,44 & R\$~4.997,22 & R\$~16.800,00 (2) & \textbf{R\$~26.132,55}\\
+\end{tabularx}}
+\par\vspace{2pt}{\footnotesize\color{lasicinza}\faIcon{info-circle}\ Tempo de servidores (custo econômico, não é desembolso): Mínimo R\$~12.551,26; Recomendado (2027) R\$~12.551,26; Escala (2028) R\$~25.102,52.}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=0.80\textwidth, height=4.6cm, bar width=13pt, xmin=0, xmax=35017.62, xtick={0,10000,20000,30000},
+  ytick={0,...,2}, yticklabels={{Mínimo},{Recomendado (2027)},{Escala (2028)}}, y dir=reverse, axis lines*=left,
+  xticklabel={\pgfmathprintnumber[use comma,1000 sep={.},fixed,precision=0,assume math mode=true]{\tick}},
+  scaled x ticks=false, tick label style={font=\small}, xlabel={R\$ no primeiro ano}, xlabel style={font=\small},
+  legend style={at={(0.5,-0.42)},anchor=north,legend columns=3,draw=none,font=\small},
+  enlarge y limits=0.25, xmajorgrids, grid style={lasiclaro}]
+\addplot[fill=lasiazul,draw=none] coordinates {(140.25,0) (3102.92,1) (4335.33,2)};
+\addplot[fill=lasilaranja,draw=none] coordinates {(12.75,0) (4706.69,1) (4997.22,2)};
+\addplot[fill=lasiverde,draw=none] coordinates {(0.00,0) (8400.00,1) (16800.00,2)};
+\legend{Implantação, Operação (sem bolsas), Bolsas}
+\node[anchor=west,font=\small\bfseries,text=lasiazul] at (axis cs:153.00,0) {\ R\$~153,00};
+\node[anchor=west,font=\small\bfseries,text=lasiazul] at (axis cs:16209.61,1) {\ R\$~16.209,61};
+\node[anchor=west,font=\small\bfseries,text=lasiazul] at (axis cs:26132.55,2) {\ R\$~26.132,55};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{grade}[3]
+\begin{cartao}[lasicinza]{seedling}{Mínimo}
+Voluntários com horas de extensão certificadas, VM do NTI, software livre, 30 adesivos com QR no CCET e o Wi-Fi do NTI no lugar dos sensores.
+\end{cartao}
+\begin{cartao}[lasiazul]{star}{Recomendado (2027)}
+Plano de 2027 (Fases 1 e 2): placas com QR nas 30 portas do CCET e nas 95 salas do NURCA, placas 3D com Braille nas 30 do CCET, kit do piloto de ocupação, 3 mapathons, evento nacional, 1 bolsa PIBIT, a parcela do servidor compartilhado e o espaço dos arquivos enviados.
+\end{cartao}
+\begin{cartao}[lasiverde]{rocket}{Escala (2028)}
+Fase 3 (2028): Campus Floresta, 300 portas a mais, placas 3D nas outras 81 salas do NURCA, servidor próprio com tiles e API para o Portal 3.4, 2 bolsas PIBIT (uma por campus). Mostra só o gasto de 2028, com o Recomendado já feito.
+\end{cartao}
+\end{grade}
+{\footnotesize\color{lasicinza}Preços consultados em 05/12/2026 (os da expansão, em 06/12/2026); US\$ 1 = R\$ 5,6645 (PTAX média de novembro/2026). Planilha com as fórmulas: \texttt{custos/planilha\_custos.xlsx}; documento completo: \texttt{custos/CUSTOS.pdf}.}
+
+
+\secao{boxes}{8. Equipamentos e preços}\hypertarget{sec-8}{}\label{sec-8}
+
+\subsecao{O que entra em 2027 (cenário recomendado)}
+{\small\begin{tabularx}{\textwidth}{@{}LP{2.2cm}Q{2.2cm}Q{2.4cm}@{}}
+\cab \cb{Item} & \cb{Quantidade} & \cb{Preço unitário} & \cb{No 1º ano}\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Capacitação e eventos}\\
+Apresentação em evento nacional\fonte{\hyperlink{preco-1}{P1}}\newline{\footnotesize\color{lasicinza}1 estudante (State of the Map Brasil ou SBSI), passagem e estadia} & 1 estudante & R\$~2.500,00 & R\$~2.500,00\\
+Kit lanche dos mapathons\fonte{\hyperlink{preco-2}{P2}}\newline{\footnotesize\color{lasicinza}2 mapathons da Fase 1 (25 pessoas) e a OSMGeoWeek (40)} & 90 pessoa & R\$~20,00 & R\$~1.800,00\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Equipamentos}\\
+Sensor ToF VL53L1X\fonte{\hyperlink{preco-3}{P3}}\newline{\footnotesize\color{lasicinza}Conta entradas e saídas na porta (opção C)} & 4 sensor & R\$~121,16 & R\$~484,64\\
+Trena laser do kit de campo\fonte{\hyperlink{preco-4}{P4}}\newline{\footnotesize\color{lasicinza}Alcance 40 m, cálculo de área} & 2 trena & R\$~160,00 & R\$~320,00\\
+Placa ESP32 do contador\fonte{\hyperlink{preco-5}{P5}}\newline{\footnotesize\color{lasicinza}Módulo ESP32 com Wi-Fi (opção B e C do doc 10)} & 6 placa & R\$~47,45 & R\$~284,70\\
+Fonte USB 5 V\fonte{\hyperlink{preco-6}{P6}}\newline{\footnotesize\color{lasicinza}Uma por ponto de medição} & 6 fonte & R\$~15,77 & R\$~94,62\\
+Sensor de presença PIR HC-SR501\fonte{\hyperlink{preco-7}{P7}}\newline{\footnotesize\color{lasicinza}Ocupado ou livre (opção B)} & 6 sensor & R\$~12,00 & R\$~72,00\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Infraestrutura}\\
+Servidor compartilhado\fonte{\hyperlink{preco-8}{P8}}\newline{\footnotesize\color{lasicinza}1/7 de uma Magalu Cloud BV2-4-10 com os 7 MVPs (o Mapa usa \textasciitilde{}81 MB, PRODUCAO.md §9)} & 1 mês & R\$~11,86 & R\$~142,32\\
+Volume extra para os arquivos enviados\fonte{\hyperlink{preco-9}{P9}}\newline{\footnotesize\color{lasicinza}Magalu Cloud Block Storage NVMe 1K: gravações, fotos, termos, fundos de planta, fotos das ocorrências e vídeos do guia 3D, e a cópia deles no backup local} & 10 GiB-mês & R\$~0,58 & R\$~69,60\\
+Domínio .br\fonte{\hyperlink{preco-10}{P10}}\newline{\footnotesize\color{lasicinza}Enquanto o NTI não cede o subdomínio; o endereço vai nos QR codes impressos} & 1 ano & R\$~40,00 & R\$~40,00\\
+Energia da impressão das placas 3D\fonte{\hyperlink{preco-11}{P11}}\newline{\footnotesize\color{lasicinza}2,8 h x 150 W por placa (Bambu Lab A1 Mini), tarifa B3 sem tributos} & 30 placa & R\$~0,35 & R\$~10,50\\
+Energia do piloto\fonte{\hyperlink{preco-12}{P12}}\newline{\footnotesize\color{lasicinza}6 contadores ESP32 ligados 24 h (pior caso), tarifa B3 sem tributos} & 1 mês & R\$~2,88 & R\$~8,64\\
+\end{tabularx}\par\vspace{1pt}
+\begin{tabularx}{\textwidth}{@{}LP{2.2cm}Q{2.2cm}Q{2.4cm}@{}}
+\cab \cb{Item} & \cb{Quantidade} & \cb{Preço unitário} & \cb{No 1º ano}\\
+Cópia dos arquivos enviados fora da máquina\fonte{\hyperlink{preco-13}{P13}}\newline{\footnotesize\color{lasicinza}Magalu Cloud Object Storage (2 GiB em 2027, PRODUCAO.md §11.2 e §13)} & 2 GiB-mês & R\$~0,10 & R\$~2,40\\
+Backups fora da máquina\fonte{\hyperlink{preco-13}{P13}}\newline{\footnotesize\color{lasicinza}Magalu Cloud Object Storage, 14 cópias diárias (< 250 MB)} & 0,25 GiB-mês & R\$~0,10 & R\$~0,30\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Materiais}\\
+Placas com QR code das demais salas de aula\fonte{\hyperlink{preco-14}{P14}}\newline{\footnotesize\color{lasicinza}95 salas do NURCA menos as 14 do CCET} & 81 placa & R\$~10,99 & R\$~890,19\\
+Placas com QR code das portas do CCET\fonte{\hyperlink{preco-14}{P14}}\newline{\footnotesize\color{lasicinza}PVC 15 x 20 cm com proteção contra intempéries, QR impresso} & 30 placa & R\$~10,99 & R\$~329,70\\
+Reposição de placas\fonte{\hyperlink{preco-14}{P14}}\newline{\footnotesize\color{lasicinza}10\% das instaladas por ano (risco R7)} & 12 placa & R\$~10,99 & R\$~131,88\\
+Cartazes A3 do lançamento público (2027.2)\fonte{\hyperlink{preco-15}{P15}}\newline{\footnotesize\color{lasicinza}Couchê, 4/0 cores} & 30 cartaz & R\$~4,22 & R\$~126,60\\
+Placas 3D com QR, Braille e letras em relevo (portas do CCET)\fonte{\hyperlink{preco-16}{P16}}\newline{\footnotesize\color{lasicinza}Impressas no makerspace (projeto 3.5): 31,5 g de PLA por placa (placa3d.py, opções padrão), ao lado da placa de PVC} & 30 placa & R\$~3,50 & R\$~105,00\\
+Filamento PLA dos cases\fonte{\hyperlink{preco-16}{P16}}\newline{\footnotesize\color{lasicinza}Impressos no makerspace (projeto 3.5)} & 0,50 kg & R\$~111,00 & R\$~55,50\\
+Banner do lançamento\fonte{\hyperlink{preco-17}{P17}}\newline{\footnotesize\color{lasicinza}Lona 90 x 120 cm} & 1 banner & R\$~48,34 & R\$~48,34\\
+Reposição de placas 3D\fonte{\hyperlink{preco-16}{P16}}\newline{\footnotesize\color{lasicinza}10\% das instaladas por ano (risco R7), filamento e energia} & 3 placa & R\$~3,85 & R\$~11,55\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Outros}\\
+Reserva para frete e variação de preço\fonte{\hyperlink{preco-18}{P18}}\newline{\footnotesize\color{lasicinza}10\% das compras de implantação (premissa, como no doc 05)} & 0,10 fração & R\$~2.811,29 & R\$~281,13\\
+\end{tabularx}}
+{\small\textbf{Total destes itens:} R\$~7.809,61 no primeiro ano. \textbf{Bolsas:} Bolsa PIBIT da frente F3 e da operação: R\$~8.400,00.}\par
+{\footnotesize\color{lasicinza}\textbf{Sem custo para a liga:} Subdomínio ufac.br; Certificado TLS; E-mail das rotinas; Monitor de disponibilidade de /saude; Repositório e Actions; Tiles do mapa; Bibliotecas e dados; Edição e análise de mapas; Imagem aérea do campus (vista aérea do mapa 3D); Treinamento da equipe em OpenStreetMap.}
+\subsecao{O que se soma em 2028 (escala)}
+{\small\begin{tabularx}{\textwidth}{@{}LP{2.2cm}Q{2.2cm}Q{2.4cm}@{}}
+\cab \cb{Item} & \cb{Quantidade} & \cb{Preço unitário} & \cb{No 1º ano}\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Capacitação e eventos}\\
+Relato em evento nacional\fonte{\hyperlink{preco-1}{P1}}\newline{\footnotesize\color{lasicinza}1 estudante (doc 02, Fase 3)} & 1 estudante & R\$~2.500,00 & R\$~2.500,00\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Equipamentos}\\
+Trena laser do kit de campo do Campus Floresta\fonte{\hyperlink{preco-4}{P4}}\newline{\footnotesize\color{lasicinza}Alcance 40 m} & 1 trena & R\$~160,00 & R\$~160,00\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Infraestrutura}\\
+Servidor próprio do Mapa\fonte{\hyperlink{preco-19}{P19}}\newline{\footnotesize\color{lasicinza}Magalu Cloud BV1-2-10 (1 vCPU, 2 GB, 10 GB): API para o Portal 3.4, tiles próprios e dois campi} & 1 mês & R\$~44,99 & R\$~539,88\\
+\rowcolor{lasifundo}\multicolumn{4}{@{}l}{\bfseries\color{lasiazul}Materiais}\\
+Placas com QR code (laboratórios, setores e Campus Floresta)\fonte{\hyperlink{preco-14}{P14}}\newline{\footnotesize\color{lasicinza}PVC 15 x 20 cm} & 300 placa & R\$~10,99 & R\$~3.297,00\\
+Placas 3D com QR e Braille nas demais salas do NURCA\fonte{\hyperlink{preco-16}{P16}}\newline{\footnotesize\color{lasicinza}95 salas do NURCA menos as 14 do CCET; 31,5 g de PLA por placa} & 81 placa & R\$~3,50 & R\$~283,50\\
+Cartazes A3 do lançamento no Campus Floresta\fonte{\hyperlink{preco-15}{P15}}\newline{\footnotesize\color{lasicinza}Couchê, 4/0 cores} & 30 cartaz & R\$~4,22 & R\$~126,60\\
+Banner do lançamento no Campus Floresta\fonte{\hyperlink{preco-17}{P17}}\newline{\footnotesize\color{lasicinza}Lona 90 x 120 cm} & 1 banner & R\$~48,34 & R\$~48,34\\
+\end{tabularx}}
+
+
+\secao{building}{9. Sala, economia e financiamento}\hypertarget{sec-9}{}\label{sec-9}
+
+\subsecao{Não precisa de laboratório próprio: bancada numa sala que já existe}
+O trabalho é no campo (celular e trena) e no computador de cada pessoa da equipe; o piloto fica no espaço escolhido com o NTI. Só aparece a opção de uma bancada numa sala da LASI ou do CCET, com armário para guardar o kit. Construir uma sala não faz sentido para este projeto.\par\vspace{3pt}
+{\small\begin{tabularx}{\textwidth}{@{}LQ{3.0cm}@{}}
+\cab \cb{Item} & \cb{Valor}\\
+Armário de aço para guardar o kit de campo e o piloto (1) & R\$~1.098,93\\
+Trenas laser (kit de campo) (2) & R\$~320,00\\
+Placas ESP32 (6) & R\$~284,70\\
+Sensores PIR HC-SR501 (6) & R\$~72,00\\
+Sensores ToF VL53L1X (4) & R\$~484,64\\
+Fontes USB 5 V (6) & R\$~94,62\\
+Filamento PLA dos cases (0,50) & R\$~55,50\\
+\linhatotal \textbf{Total} & \textbf{R\$~2.410,39}\\
+\end{tabularx}}
+{\footnotesize\color{lasicinza}Trenas e kit do piloto já estão no Recomendado; só o armário é a mais. Custo por mês depois de pronta: energia de 3,47 kWh dos 6 contadores ESP32 na tarifa B3 sem tributos; se o campus for grupo A4 (não confirmado), R\$ 0,93.}
+
+\subsecao{Quanto a UFAC economiza por ano}
+{\small\begin{tabularx}{\textwidth}{@{}P{5.2cm}Q{2.6cm}L@{}}
+\cab \cb{Economia} & \cb{Por ano} & \cb{Como foi calculada}\\
+Manutenção do mapa e do cadastro feita pela equipe, sem contratar empresa & R\$~30.300,00 & {\footnotesize Horas por ano das tarefas recorrentes do PRODUCAO.md §10 (avisos, revisão, QR, grade, piloto, operação, registros) x R\$ 150,00 por hora de serviço técnico (contrato MGI); com o teto de R\$ 180,00 seria 20\% a mais}\\
+Licença de plataforma comercial de mapa de campus evitada & R\$~5.777,79 & {\footnotesize US\$ 85 por mapa por mês (Mappedin Advanced, preço de lista mínimo) x 12 x PTAX, paga pela UFAC (IOF 0\%); no Escala, 2 mapas (Rio Branco e Campus Floresta)}\\
+Horas de servidores para montar à mão a ocupação das salas & R\$~794,72 & {\footnotesize 8 h por semestre (premissa) x 2 semestres x R\$ 49,67 por hora de TAE; o painel de ocupação faz a conta}\\
+Tempo dos calouros procurando salas (economia de tempo, não é dinheiro) & R\$~3.210,58 & {\footnotesize 2.650 vagas x 54\% que usam o mapa x 10 min (premissa) = 238,5 h x R\$ 13,46 por hora (valor da hora de estudante pela bolsa PIBIT: R\$ 700 / 52 h por mês)}\\
+Mapa impresso de bolso que não precisa ser feito & R\$~901,00 & {\footnotesize Premissa da equipe LASI: 1 folheto 15 x 21 cm por vaga ofertada x R\$ 0,34 (mediana de compras públicas); só vale se a recepção fosse imprimir mapa}\\
+\linhatotal \textbf{Total} & \textbf{R\$~40.984,09} & \\
+\end{tabularx}}
+{\footnotesize\color{lasicinza}Valores do cenário Recomendado. Mínimo: R\$ 40.984,09 por ano; Escala: R\$ 68.961,88 (dois campi). A linha dos calouros é tempo, não dinheiro; sem ela e sem o mapa impresso, a economia do Recomendado é R\$ 36.872,51.}
+
+\begin{destaque}
+\textbf{Quanto custaria contratar este sistema.} O MVP tem 25.375 linhas de código. Pelo
+método COCOMO II, refazê-lo levaria cerca de 103,0 pessoas-mês em
+16,0 meses, entre \textbf{R\$~2.348.050,92} e
+\textbf{R\$~2.817.661,11} em serviço técnico contratado. {\footnotesize\color{lasicinza}COCOMO II.2000 com fatores nominais (A = 2,94, B = 0,91, soma dos fatores 18,97, C = 3,67, D = 0,28, 152 h por pessoa-mês; Model Definition Manual, Boehm et al., USC). Horas x R\$ 150 (contrato MGI de 2026) a R\$ 180 (contrato UFMG de 2026).}
+\end{destaque}
+
+\subsecao{De onde pode vir o dinheiro}
+{\small\begin{tabularx}{\textwidth}{@{}P{4.0cm}LL@{}}
+\cab \cb{Necessidade} & \cb{Fonte possível} & \cb{Situação em dezembro de 2026}\\
+Bolsa da frente F3 e da operação (12 meses) & {\footnotesize \href{https://www3.ufac.br/propeg/2026/edital-propeg-no-14-2026-pibit-programa-institucional-de-iniciacao-cientifica-desenvolvimento-tecnologico-e-inovacao-2026-2027/edital-propeg-n-14_2026-pibit.pdf}{Edital PROPEG nº 14/2026, PIBIT/UFAC}: R\$ 700,00, 12 meses, 12 h por semana, 12 bolsas; ou o \href{https://www3.ufac.br/propeg/2026/edital-propeg-no-12-2026-pibic-programa-institucional-de-iniciacao-cientifica-2026-2027/edital-propeg-n-12_2026-pibic.pdf}{PIBIC} (215 bolsas)} & {\footnotesize A edição 2026/2027 abriu em maio/2026 e as bolsas começaram em 01/09/2026; a de 2027/2028 deve seguir o mesmo calendário. Exige docente orientador(a) com 40 h ou dedicação exclusiva e plano de trabalho}\\
+Placas com QR code de todas as salas & {\footnotesize PREFCAM e PROPLAN (interesse direto da gestão, doc 05), compra pela PRAD} & {\footnotesize Proposta com o painel de ocupação planejada na Fase 2}\\
+Kit do piloto (ESP32, sensores, fontes) & {\footnotesize Compra pela PRAD com tombamento, recurso do CCET ou da PROPLAN; empréstimo de kits da Engenharia Elétrica (doc 05)} & {\footnotesize Só se o NTI não exportar o Wi-Fi (opção A, R\$ 0)}\\
+Lanche dos mapathons & {\footnotesize Apoio do CCET ou da PROEX a evento de extensão; a ação registrada no \href{https://www3.ufac.br/proex/2026/edital-daex-proex-no-01-2026-apoio-a-realizacao-de-acoes-de-extensao-fluxo-continuo}{fluxo contínuo} não recebe recurso, só certificação} & {\footnotesize Pedido por evento; sem apoio, o mapathon acontece sem lanche}\\
+Apresentação em evento nacional & {\footnotesize \href{https://www3.ufac.br/proex/2026/edital-daex-proex-no-11-2026-apoio-para-apresentacao-de-trabalhos-em-eventos}{Edital Daex/Proex nº 11/2026}: até R\$ 2.500,00 por discente do Campus Rio Branco e R\$ 3.000,00 do Campus Floresta, parcela única (\texttt{\small ufac\_\allowbreak{}auxilio\_\allowbreak{}evento\_\allowbreak{}discente\_\allowbreak{}2026})} & {\footnotesize Edital anual; até 30 discentes em 2026}\\
+Bolsas para mapathons nos bairros (setembro a dezembro) & {\footnotesize \href{https://www3.ufac.br/proex/2026/edital-daex-proex-n-o-14-2026-acoes-regionais-de-extensao-universitaria/edital-regional.pdf}{Edital Daex/Proex nº 14/2026, Ações Regionais}: 2 bolsistas por 4 meses, R\$ 700,00} & {\footnotesize Só para ações nos bairros listados no edital (ex.: Cidade do Povo): serve a um mapathon do bairro com a comunidade, não ao campus}\\
+Campus Floresta, API e dados abertos (2028) & {\footnotesize \href{https://fapac.ac.gov.br/}{FAPAC} (editais estaduais); \href{https://www.gov.br/cnpq/pt-br}{CNPq} (chamadas de extensão e popularização da ciência); P\&D da Lei nº 8.387/1991 via CAPDA/SUFRAMA: a UFAC é ICT credenciada (Resolução nº 47/2024/CAPDA, \href{https://www.gov.br/suframa/pt-br/assuntos/pdi/capda/credenciadas/icts}{lista de ICTs}, consultada em 05/12/2026)} & {\footnotesize Acompanhar com a coordenação docente; não há chamada aberta para o tema em dez/2026}\\
+Servidor, domínio e backups & {\footnotesize Caixa da LASI (R\$ 11,86 por mês, R\$ 40,00 por ano e R\$ 0,03 por mês) ou VM do NTI sem custo direto} & {\footnotesize Decisão da diretoria da LASI}\\
+Trabalho de campo e comunidade & {\footnotesize Rede YouthMappers e comunidade OSM Brasil (doc 05 e doc 08): apoios a trabalho de campo e material de mapathon} & {\footnotesize Edições futuras a confirmar; pedido do capítulo da UFAC}\\
+\end{tabularx}}
+
+
+\secao{chart-line}{10. Próximos passos e escala}\hypertarget{sec-10}{}\label{sec-10}
+
+\begin{center}
+\begin{tikzpicture}
+\fill[lasicinza] (0.00,0) rectangle (4.03,0.75);
+\node[text=white,font=\small\bfseries,align=center,text width=3.85cm] at (2.02,0.375) {Fase 0 · Articulação};
+\node[text=lasicinza,font=\scriptsize,anchor=north] at (2.02,-0.05) {dez/2026–fev/2027};
+\fill[lasiazul] (4.15,0) rectangle (8.18,0.75);
+\node[text=white,font=\small\bfseries,align=center,text width=3.85cm] at (6.17,0.375) {Fase 1 · Implantação no CCET};
+\node[text=lasicinza,font=\scriptsize,anchor=north] at (6.17,-0.05) {mar–jul/2027};
+\fill[lasiazul!75!black] (8.30,0) rectangle (12.33,0.75);
+\node[text=white,font=\small\bfseries,align=center,text width=3.85cm] at (10.32,0.375) {Fase 2 · Lançamento e expansão};
+\node[text=lasicinza,font=\scriptsize,anchor=north] at (10.32,-0.05) {ago–dez/2027};
+\fill[lasiverde] (12.45,0) rectangle (16.48,0.75);
+\node[text=white,font=\small\bfseries,align=center,text width=3.85cm] at (14.47,0.375) {Fase 3 · Escala};
+\node[text=lasicinza,font=\scriptsize,anchor=north] at (14.47,-0.05) {jan–dez/2028};
+\end{tikzpicture}
+\end{center}
+\begin{grade}[2]
+\begin{cartao}{calendar-check}{Articulação}
+\begin{itemize}
+\item Plano aprovado pela Reitoria e coordenação docente confirmada
+\item Proposta submetida à PROEX na Paec até 31/12/2026
+\item Reunião com PREFCAM e NTI: subdomínio, servidor e plantas
+\item Placas autorizadas pela PREFCAM e pela direção do CCET
+\item Equipe selecionada e treinada em OpenStreetMap
+\end{itemize}\fonte{\hyperlink{fonte-F9}{F9}, \hyperlink{fonte-F15}{F15}}
+\end{cartao}
+\begin{cartao}{calendar-check}{Implantação no CCET}
+\begin{itemize}
+\item Dicionário de dados aprovado pela PREFCAM até 15/03
+\item CCET: salas cadastradas até 31/03 e 30 placas até 30/04
+\item Primeira placa 3D com Braille conferida por quem lê Braille
+\item Teste com calouros na recepção de 2027.1
+\item Dois mapathons e 100\% dos prédios no OSM até 31/07
+\item RIPD do piloto enviado à Procuradoria até 15/07
+\end{itemize}\fonte{\hyperlink{fonte-F6}{F6}, \hyperlink{fonte-F15}{F15}}
+\end{cartao}
+\begin{cartao}{calendar-check}{Lançamento e expansão}
+\begin{itemize}
+\item Lançamento público na recepção de calouros de 2027.2
+\item 95 salas do NURCA cadastradas e com placa até 15/12
+\item Painel de ocupação planejada até 30/09, apresentado até 30/11
+\item Piloto de ocupação em 1 espaço até 31/10
+\item Rotas acessíveis principais com o projeto 3.2 e o NAI
+\item Mapathon da OSMGeoWeek e relatório final na Paec
+\end{itemize}\fonte{\hyperlink{fonte-F6}{F6}, \hyperlink{fonte-F3}{F3}}
+\end{cartao}
+\begin{cartao}{calendar-check}{Escala}
+\begin{itemize}
+\item Mapa do Campus Floresta com o LabGAMA
+\item API aberta para o Portal Acadêmico (projeto 3.4)
+\item Conjunto de dados aberto publicado e documentado
+\item Rotina de atualização assumida por um setor da UFAC
+\item Avaliação da navegação dentro dos prédios
+\item Relato submetido a evento nacional, como o SBSI
+\end{itemize}\fonte{\hyperlink{fonte-F6}{F6}}
+\end{cartao}
+\end{grade}
+\subsecao{Depois de 2028}
+\begin{grade}[3]
+\begin{cartao}[lasiverde]{road}{2029}
+Ocupação em tempo real em mais espaços de alto uso, como biblioteca e restaurante universitário, se o piloto e o RIPD permitirem.
+\end{cartao}
+\begin{cartao}[lasiverde]{road}{2030}
+Cadastro de espaços mantido pela PREFCAM, com indicadores de uso das salas no PDI e no ANUFAC da PROPLAN.
+\end{cartao}
+\begin{cartao}[lasiverde]{road}{2031 em diante}
+Navegação dentro dos prédios por posicionamento, se a avaliação feita em 2028 mostrar que vale o custo.
+\end{cartao}
+\end{grade}
+
+{\footnotesize\color{lasicinza}O passo de 2028 custa R\$~26.132,55 no primeiro ano (cenário Escala, seção 7).}
+
+
+\secao{shield-alt}{11. Riscos e indicadores}\hypertarget{sec-11}{}\label{sec-11}
+
+\subsecao{Principais riscos e a resposta planejada}
+{\small\begin{tabularx}{\textwidth}{@{}P{5.4cm}M{1.5cm}L@{}}
+\cab \cb{Risco} & \cb{Nível} & \cb{Resposta}\\
+Coleta de dados que permita rastrear pessoas\fonte{\hyperlink{fonte-F7}{F7}} & \etiqueta[lasivermelho]{alto} & Só contagens agregadas, sem MAC, imagem ou login; RIPD e FAQ público aprovados antes do piloto.\\
+PREFCAM sem tempo ou interesse para apoiar\fonte{\hyperlink{fonte-F7}{F7}} & \etiqueta[lasivermelho]{alto} & Começar pelo que a PREFCAM precisa, com ponto focal e a lista de salas do CCET pronta.\\
+Dados desatualizados por obras, como o novo CAp\fonte{\hyperlink{fonte-F7}{F7}} & \etiqueta[lasivermelho]{alto} & Responsável por prédio, revisão semestral com a PREFCAM, botão Informar erro e data da última verificação.\\
+Baixa adoção: a comunidade não usa o mapa\fonte{\hyperlink{fonte-F7}{F7}} & \etiqueta[lasivermelho]{alto} & Lançamento na recepção de calouros, link nos sites da UFAC, placas nas portas e matéria da ASCOM.\\
+Rotatividade da equipe por formatura ou troca de gestão\fonte{\hyperlink{fonte-F7}{F7}, \hyperlink{fonte-F8}{F8}} & \etiqueta[lasivermelho]{alto} & Documentação no repositório, pares em cada frente e integração de 2 semanas com padrinho.\\
+Mapa expor áreas sensíveis ou vítimas de ocorrências\fonte{\hyperlink{fonte-F7}{F7}, \hyperlink{fonte-F4}{F4}} & \etiqueta[lasilaranja]{médio} & Segurança do campus valida exclusões; relatos de segurança só como área aproximada após 2 h; assédio, nunca.\\
+\end{tabularx}}
+\subsecao{Como vamos medir}
+{\small\begin{tabularx}{\textwidth}{@{}LL@{}}
+\cab \cb{Indicador} & \cb{Meta}\\
+Qualidade do cadastro: registros com campos obrigatórios\fonte{\hyperlink{fonte-F7}{F7}} & 95\% ou mais dos registros\\
+Locais verificados nos últimos 6 meses\fonte{\hyperlink{fonte-F7}{F7}} & 90\% ou mais do total\\
+Leituras por placa com QR code\fonte{\hyperlink{fonte-F7}{F7}} & 5 ou mais por placa, por mês\\
+Avisos de erro resolvidos em até 15 dias\fonte{\hyperlink{fonte-F7}{F7}} & 80\% ou mais dos avisos recebidos\\
+Itens críticos da WCAG 2.2 AA atendidos\fonte{\hyperlink{fonte-F7}{F7}} & 100\% na auditoria do projeto 3.2\\
+Incidentes com dados pessoais\fonte{\hyperlink{fonte-F7}{F7}} & Zero\\
+Participantes em mapathons no ano\fonte{\hyperlink{fonte-F7}{F7}} & 40 ou mais\\
+\end{tabularx}}
+
+
+\secao{handshake}{12. Parcerias, pedidos e fontes}\hypertarget{sec-12}{}\label{sec-12}
+
+\subsecao{Com quem contamos}
+{\small\begin{tabularx}{\textwidth}{@{}P{4.6cm}LM{1.6cm}@{}}
+\cab \cb{Quem} & \cb{Papel} & \cb{Tipo}\\
+\textbf{PREFCAM, Diretoria de Obras e segurança do campus} & Aprovam dicionário e placas, cedem plantas e definem as áreas fora do mapa. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{NTI} & Subdomínio, servidor, e-mail institucional e contagem agregada de conexões Wi-Fi para o piloto. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{NURCA e PROGRAD} & Grade por sala sem dados de estudantes e uso do painel na alocação. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{PROAFE/NAI e projeto 3.2 da LASI} & Validam rotas acessíveis, a acessibilidade dos prédios e o Braille da primeira placa. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{Makerspace da LASI (projeto 3.5)} & Imprime as placas 3D com QR code e Braille e os cases dos sensores. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{Curso de Geografia e LabGAMA (Campus Floresta)} & Coorientação cartográfica, estudantes para os mapathons e o mapa do Campus Floresta em 2028. & \etiqueta[lasiazul]{UFAC}\\
+\textbf{YouthMappers, TeachOSM e comunidade OpenStreetMap Brasil} & Capítulo YouthMappers UFAC, tarefas de mapeamento e revisão das edições antes do lançamento. & \etiqueta[lasiverde]{externo}\\
+\textbf{UFPR (CEPAG) e IFMT Cuiabá (IFMTmaps)} & Conversas técnicas sobre modelo de dados, rotina de atualização e validação com QR code. & \etiqueta[lasiverde]{externo}\\
+\end{tabularx}}
+\subsecao{O que pedimos à Reitoria}
+\begin{enumerate}[label=\protect\circled{\arabic*},leftmargin=22pt,itemsep=4pt]
+\item Apoiar o plano e indicar o setor que assumirá o cadastro de espaços em 2028 \hfill\textcolor{lasicinza}{\small Reitoria}
+\item Aprovar o dicionário de dados, autorizar placas nas portas e enviar a lista oficial de blocos \hfill\textcolor{lasicinza}{\small PREFCAM}
+\item Ceder subdomínio ufac.br, servidor e e-mail de envio e avaliar a contagem agregada do Wi-Fi \hfill\textcolor{lasicinza}{\small NTI}
+\item Enviar a grade de horários por sala em formato aberto, sem dados de estudantes \hfill\textcolor{lasicinza}{\small NURCA e PROGRAD}
+\item Dar parecer sobre o RIPD do piloto de ocupação antes de qualquer instalação \hfill\textcolor{lasicinza}{\small Procuradoria Federal e encarregado de dados}
+\item Confirmar o canal oficial da segurança do campus para os relatos de segurança do mapa \hfill\textcolor{lasicinza}{\small PREFCAM (segurança do campus)}
+\end{enumerate}
+\subsecao{Fontes do texto}
+{\footnotesize\begin{itemize}[leftmargin=30pt,labelwidth=26pt,align=left,itemsep=1pt]
+\item[{\hypertarget{fonte-F1}{[F1]}}] UFAC/PROPLAN, Ufac em Números 2022 (dados de 2022). \url{https://www.ufac.br/site/ufac/proplan/ufac-em-numeros/ufac-em-numeros-2022.pdf/view}
+\item[{\hypertarget{fonte-F2}{[F2]}}] UFAC, Mapa da Universidade Federal do Acre (contagem de pontos pela equipe, out/2026). \url{https://sistemas.ufac.br/mapa/}
+\item[{\hypertarget{fonte-F3}{[F3]}}] UFAC/NURCA, Distribuição dos Cursos de Graduação por Bloco e Sala, 2º semestre de 2026 (PDF de 30/10/2026), 2026. \url{https://www.ufac.br/site/academico/calendario-academico}
+\item[{\hypertarget{fonte-F4}{[F4]}}] LASI, MVP Mapa do Campus: guia técnico (docs/GUIA\_\allowbreak{}TECNICO.md), coletas de 28/11 e 06/12/2026, 2026.
+\item[{\hypertarget{fonte-F5}{[F5]}}] UNSW Sydney, estudo sobre alocação de salas pela presença real (IPSN), 2018. \url{http://www2.ee.unsw.edu.au/~hhabibi/pubs/conf/18ipsn.pdf}
+\item[{\hypertarget{fonte-F6}{[F6]}}] LASI, Projetos\_\allowbreak{}LASI\_\allowbreak{}UFAC, 07\_\allowbreak{}Mapeamento\_\allowbreak{}Inteligente\_\allowbreak{}Campus, doc 02: Planejamento e Cronograma, 2026.
+\item[{\hypertarget{fonte-F7}{[F7]}}] LASI, Projetos\_\allowbreak{}LASI\_\allowbreak{}UFAC, 07\_\allowbreak{}Mapeamento\_\allowbreak{}Inteligente\_\allowbreak{}Campus, doc 09: Riscos e Indicadores, 2026.
+\item[{\hypertarget{fonte-F8}{[F8]}}] LASI, Projetos\_\allowbreak{}LASI\_\allowbreak{}UFAC, 07\_\allowbreak{}Mapeamento\_\allowbreak{}Inteligente\_\allowbreak{}Campus, doc 04: Estrutura e Divisão da Equipe, 2026.
+\item[{\hypertarget{fonte-F9}{[F9]}}] UFAC/PROEX, Edital DAEX/PROEX nº 01/2026: ações de extensão em fluxo contínuo, 2026. \href{https://www3.ufac.br/proex/2026/edital-daex-proex-no-01-2026-apoio-a-realizacao-de-acoes-de-extensao-fluxo-continuo}{\nolinkurl{www3.ufac.br/...}}
+\item[{\hypertarget{fonte-F10}{[F10]}}] IFMT Campus Cuiabá, notícia: estudantes e docentes desenvolvem mapa digital do campus (IFMTmaps), 2026. \href{https://cba.ifmt.edu.br/estudantes-e-docentes-desenvolvem-mapa-digital-para-facilitar-a-localizacao-no-campus-octayde/}{\nolinkurl{cba.ifmt.edu.br/...}}
+\item[{\hypertarget{fonte-F11}{[F11]}}] UFPR, UFPR CampusMap: ferramenta auxilia na localização interna e externa dos campi, 2023. \href{https://terra.ufpr.br/blog/2023/11/23/ufpr-campusmap-ferramenta-auxilia-na-localizacao-interna-e-externa-dos-campi-da-ufpr/}{\nolinkurl{terra.ufpr.br/...}}
+\item[{\hypertarget{fonte-F12}{[F12]}}] MazeMap, estudo de caso: NTNU campus navigation, consulta em out/2026. \url{https://mazemap.com/case-studies-posts/ntnu-campus-navigation}
+\item[{\hypertarget{fonte-F13}{[F13]}}] UC San Diego Facility Services, Live Density Program FAQ, consulta em out/2026. \url{https://facilityservices.ucsd.edu/information/density-faq.html}
+\item[{\hypertarget{fonte-F14}{[F14]}}] UNSW Sydney, contagem de ocupação de salas pela infraestrutura Wi-Fi, 2022. \url{http://www2.ee.unsw.edu.au/~hhabibi/pubs/jrnl/22SensJcountWiFi.pdf}
+\item[{\hypertarget{fonte-F15}{[F15]}}] LASI, Projetos\_\allowbreak{}LASI\_\allowbreak{}UFAC, 07\_\allowbreak{}Mapeamento\_\allowbreak{}Inteligente\_\allowbreak{}Campus, doc 03: Passo a Passo, 2026.
+\item[{\hypertarget{fonte-F16}{[F16]}}] LASI, MVP Mapa do Campus: guia de produção (docs/PRODUCAO.md), seções 6, 7 e 10, 2026.
+\item[{\hypertarget{fonte-F17}{[F17]}}] OpenStreetMap, relação 9579465 (Universidade Federal do Acre), licença ODbL, coleta de 28/11/2026. \url{https://www.openstreetmap.org/relation/9579465}
+\end{itemize}}
+\subsecao{Fontes dos preços}
+{\scriptsize\begin{multicols}{2}\begin{itemize}[leftmargin=24pt,labelwidth=21pt,align=left,itemsep=0pt]
+\item[{\hypertarget{preco-1}{[P1]}}] ufac\_\allowbreak{}auxilio\_\allowbreak{}evento\_\allowbreak{}discente\_\allowbreak{}2026.
+\item[{\hypertarget{preco-2}{[P2]}}] p37\_\allowbreak{}kit\_\allowbreak{}lanche\_\allowbreak{}ac.
+\item[{\hypertarget{preco-3}{[P3]}}] p37\_\allowbreak{}tof\_\allowbreak{}vl53l1x\_\allowbreak{}usinainfo.
+\item[{\hypertarget{preco-4}{[P4]}}] p37\_\allowbreak{}trena\_\allowbreak{}laser\_\allowbreak{}40m.
+\item[{\hypertarget{preco-5}{[P5]}}] p37\_\allowbreak{}esp32\_\allowbreak{}modulo.
+\item[{\hypertarget{preco-6}{[P6]}}] p37\_\allowbreak{}fonte\_\allowbreak{}5v\_\allowbreak{}usb.
+\item[{\hypertarget{preco-7}{[P7]}}] p37\_\allowbreak{}pir\_\allowbreak{}mediana.
+\item[{\hypertarget{preco-8}{[P8]}}] magalu\_\allowbreak{}bv2\_\allowbreak{}4\_\allowbreak{}10\_\allowbreak{}se1.
+\item[{\hypertarget{preco-9}{[P9]}}] p37\_\allowbreak{}magalu\_\allowbreak{}block\_\allowbreak{}nvme1k\_\allowbreak{}se1.
+\item[{\hypertarget{preco-10}{[P10]}}] registrobr\_\allowbreak{}dominio\_\allowbreak{}ano.
+\item[{\hypertarget{preco-11}{[P11]}}] p37\_\allowbreak{}a1mini\_\allowbreak{}potencia.
+\item[{\hypertarget{preco-12}{[P12]}}] p37\_\allowbreak{}esp32\_\allowbreak{}corrente.
+\item[{\hypertarget{preco-13}{[P13]}}] magalu\_\allowbreak{}object\_\allowbreak{}storage\_\allowbreak{}se1.
+\item[{\hypertarget{preco-14}{[P14]}}] p37\_\allowbreak{}placa\_\allowbreak{}pvc\_\allowbreak{}15x20.
+\item[{\hypertarget{preco-15}{[P15]}}] p37\_\allowbreak{}cartaz\_\allowbreak{}a3.
+\item[{\hypertarget{preco-16}{[P16]}}] p37\_\allowbreak{}pla\_\allowbreak{}mediana.
+\item[{\hypertarget{preco-17}{[P17]}}] p37\_\allowbreak{}banner\_\allowbreak{}lona\_\allowbreak{}90x120.
+\item[{\hypertarget{preco-18}{[P18]}}] doc 05.
+\item[{\hypertarget{preco-19}{[P19]}}] magalu\_\allowbreak{}bv1\_\allowbreak{}2\_\allowbreak{}10\_\allowbreak{}se1.
+\end{itemize}\end{multicols}}
+{\footnotesize\color{lasicinza}Documentos completos no repositório \texttt{lasi-mapa-campus}: \texttt{README.md}, \texttt{custos/} (custos, planilha e PDF),
+\texttt{docs/} (guia técnico, produção e matriz de conformidade) e \texttt{site/} (apresentação). Este plano: \texttt{plano/plano.pdf}.}
+
+\end{document}

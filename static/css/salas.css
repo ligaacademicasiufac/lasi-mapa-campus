@@ -1,0 +1,269 @@
+/* Rodada 5 (08/12/2026, agente Salas): plantas bonitas e fáceis de ler, "Para onde você vai?" e o passo a passo do /ir.
+   Carregado depois dos outros CSS (no bloco js das páginas /interior e /ir). Sem maiúsculas forçadas; texto de 16 px. */
+
+/* ----------------------------------------------------------------------------------------- planta (SVG) */
+.guia-planta-caixa { position: relative; border: 1px solid #c9cad6; border-radius: 12px; background: #fbfbfd; overflow: hidden; }
+.guia-planta-caixa > svg.guia-planta { display: block; width: 100%; height: auto; max-height: none; touch-action: pan-x pan-y; }
+.guia-planta .guia-fundo { fill: #fbfbfd; }
+.guia-planta .guia-contorno { fill: #f3f3f8; stroke: #2b2b33; stroke-width: 2.6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.guia-planta .guia-corredor { fill: none; stroke: #ffffff; stroke-width: 1.9; stroke-linecap: butt; stroke-linejoin: round; }
+.guia-planta .guia-corredor.is-degrau { stroke: #f6e7c4; stroke-dasharray: .6 .4; }
+.guia-planta .guia-sala polygon { stroke: #4b4c63; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: miter; }
+/* rodada 6: a cor de cada uso vem da tabela interior.USOS (atributo fill do SVG); aqui só os estados */
+.guia-planta .guia-sala.is-restrita polygon { fill: #e4e4ea; stroke: #9c9ca8; }
+.guia-planta .guia-sala.is-destino polygon { fill: #ffd34d; stroke: #7a5200; stroke-width: 3px; }
+.guia-planta a.guia-sala:hover polygon, .guia-planta a.guia-sala:focus polygon { fill: #cfd0f7; }
+.guia-planta a.guia-sala.is-destino:hover polygon { fill: #ffc61a; }
+.guia-planta a.guia-sala:focus { outline: none; }
+.guia-planta a.guia-sala:focus-visible polygon { stroke: #1c1c1f; stroke-width: 3.5px; }
+.guia-planta .guia-vao { stroke: #fbfbfd; stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linecap: butt; }
+.guia-planta .guia-porta { fill: #3c3c44; }
+.guia-planta .guia-rotulo { fill: #1c1c1f; font-family: var(--font-body, system-ui, sans-serif); font-weight: 600; text-anchor: middle;
+  pointer-events: none; stroke: none; }
+.guia-planta .guia-rotulo.is-destino { fill: #1c1c1f; font-weight: 800; }
+.guia-planta .is-miuda { display: none; }
+.guia-planta .guia-ponto circle { fill: #fff; stroke: #3d3fa6; stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-ponto use { color: #2f3190; }
+.guia-planta .guia-ponto-entrada circle { fill: #3d3fa6; stroke: #fff; }
+.guia-planta .guia-ponto-entrada use { color: #fff; }
+.guia-planta .guia-ponto.is-acessivel circle { stroke: #1e7a4c; stroke-width: 2.4px; }
+.guia-planta .guia-ponto-qr use { color: #1c1c1f; }
+.guia-planta .guia-rota-linha { fill: none; stroke: #5b5ee6; stroke-width: 5px; vector-effect: non-scaling-stroke; stroke-linecap: round;
+  stroke-linejoin: round; opacity: .55; }
+.guia-planta .guia-rota-linha.is-atual { stroke: #2f3190; stroke-width: 7px; opacity: 1; stroke-dasharray: 14 7; animation: guia-anda 1.2s linear infinite; }
+.guia-planta .guia-rota-linha.is-feito { stroke: #8a8b99; opacity: .7; }
+.guia-planta .guia-rota-seta { fill: none; stroke: #2f3190; stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-linecap: round;
+  stroke-linejoin: round; opacity: .7; }
+.guia-planta .guia-rota-seta.is-atual { opacity: 1; stroke: #fff; stroke-width: 2.6px; }
+.guia-planta .guia-passo-num circle { fill: #fff; stroke: #2f3190; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-passo-num text { fill: #2f3190; font-weight: 700; text-anchor: middle; font-family: var(--font-body, system-ui, sans-serif); }
+.guia-planta .guia-passo-num.is-atual circle { fill: #2f3190; }
+.guia-planta .guia-passo-num.is-atual text { fill: #fff; }
+.guia-planta .guia-rota-inicio { fill: #fff; stroke: #2f3190; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-rota-fim { fill: #2f3190; stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-alfinete path { fill: #c8264f; stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-alfinete circle { fill: #fff; }
+.guia-planta .guia-aqui-ponto { fill: #1e7a4c; stroke: #fff; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-aqui-onda { fill: rgba(30, 122, 76, .16); stroke: #1e7a4c; stroke-width: 1.5px; vector-effect: non-scaling-stroke;
+  transform-box: fill-box; transform-origin: center; animation: guia-onda 1.8s ease-out infinite; }
+.guia-planta .guia-aqui-texto { fill: #135437; font-weight: 700; text-anchor: middle; font-family: var(--font-body, system-ui, sans-serif);
+  paint-order: stroke; stroke: #fff; stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.guia-planta .guia-norte path { fill: #2b2b33; }
+.guia-planta .guia-norte .guia-norte-fundo { fill: rgba(255, 255, 255, .92); stroke: #8f90a3; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.guia-planta .guia-norte text { fill: #2b2b33; font-weight: 700; text-anchor: middle; font-family: var(--font-body, system-ui, sans-serif); }
+.guia-planta .guia-escala path { stroke: #2b2b33; stroke-width: 2px; vector-effect: non-scaling-stroke; fill: none; }
+.guia-planta .guia-escala text { fill: #2b2b33; text-anchor: middle; font-family: var(--font-body, system-ui, sans-serif); }
+@keyframes guia-anda { to { stroke-dashoffset: -21; } }
+@keyframes guia-onda { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .guia-planta .guia-rota-linha.is-atual, .guia-planta .guia-aqui-onda { animation: none; }
+}
+
+/* mapa pequeno "Onde fica no campus" do /interior */
+.guia-campus { height: 240px; }
+.guia-campus > svg.guia-planta { height: 100%; max-height: none; }
+
+/* mapa do campus do /ir */
+.ir-campus .ir-campus-fundo { fill: #f4f6ef; }
+.ir-campus .ir-campus-predio { fill: #dedfe8; stroke: #8f90a3; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ir-campus .ir-campus-predio.is-destino { fill: #ffd34d; stroke: #7a5200; stroke-width: 3px; }
+.ir-campus .ir-campus-predio.is-origem { fill: #cdebdc; stroke: #1e7a4c; stroke-width: 2px; }
+.ir-campus .ir-campus-codigo { fill: #3a3a46; font-weight: 600; text-anchor: middle; font-family: var(--font-body, system-ui, sans-serif);
+  paint-order: stroke; stroke: rgba(255, 255, 255, .9); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.ir-campus .ir-campus-codigo.is-destino { fill: #1c1c1f; font-weight: 800; }
+
+/* marcas com tamanho fixo na tela (planta.js): o traço não cresce com o zoom */
+.guia-planta .guia-rota-inicio circle, .guia-planta .guia-rota-fim circle { vector-effect: non-scaling-stroke; }
+.guia-planta .guia-ponto.is-escondido { display: none; }
+.guia-planta .guia-aqui-texto { font-weight: 700; }
+
+/* tamanho do desenho: a planta inteira ocupa a largura; prédio quadrado ou alto não passa de 75% da tela */
+.guia-planta-caixa > svg.guia-planta { max-height: 75vh; }
+.guia-planta-caixa.tem-rota > svg.guia-planta, .ir-desenho > svg.guia-planta { max-height: none; }
+/* desenho em pé (prédio comprido girado) só no celular: fica com a largura toda e a altura que precisar */
+.guia-planta-caixa > svg.guia-planta-em-pe { display: none; }
+@media (max-width: 640px) {
+  .guia-planta-caixa.tem-em-pe > svg.guia-planta:not(.guia-planta-em-pe) { display: none; }
+  .guia-planta-caixa.tem-em-pe > svg.guia-planta-em-pe { display: block; max-height: 165vh; }
+  .js-guia .guia-planta-caixa.tem-rota { height: min(70vh, 600px); }
+  .js-guia .guia-planta-caixa.tem-rota > svg { height: 100%; max-height: none; }
+}
+
+/* visor: botões, foco, tela cheia */
+.guia-planta-caixa:focus-visible { outline: 3px solid #1c1c1f; outline-offset: 2px; }
+.guia-visor-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.guia-visor-botoes .btn { min-height: 44px; min-width: 44px; font-size: 16px; text-transform: none; letter-spacing: normal; }
+.guia-visor-botoes .guia-mais, .guia-visor-botoes .guia-menos { font-size: 22px; font-weight: 700; padding: 0 12px; }
+.guia-planta-caixa.is-ampliada { position: fixed; inset: 0; z-index: 1200; height: auto !important; border-radius: 0; border: 0; background: #fbfbfd;
+  touch-action: none; }
+.guia-planta-caixa.is-ampliada > svg.guia-planta { width: 100%; height: 100%; max-height: none; }
+.guia-visor-botoes.is-ampliada { position: fixed; z-index: 1201; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  margin: 0; padding: 8px; background: rgba(255, 255, 255, .96); border: 1px solid #c9cad6; border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
+html.guia-tela-cheia, html.guia-tela-cheia body { overflow: hidden; }
+
+/* legenda */
+.guia-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; color: #33333d; }
+.guia-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.guia-legenda svg { width: 22px; height: 22px; color: #2f3190; }
+.guia-leg { width: 20px; height: 14px; border-radius: 3px; border: 1.5px solid #4b4c63; display: inline-block; }
+/* rodada 6: amostra da cor (SVG com a cor da tabela interior.USOS) e o ícone do uso ao lado da palavra */
+.guia-legenda svg.guia-leg-cor { width: 20px; height: 14px; flex: none; }
+.guia-legenda svg.guia-leg-icone { width: 18px; height: 18px; flex: none; color: #33333d; margin-left: -2px; }
+.guia-leg-rota { width: 24px; height: 6px; border-radius: 3px; background: #2f3190; display: inline-block; }
+.guia-leg-destino { width: 18px; height: 14px; border-radius: 3px; background: #ffd34d; border: 2px solid #7a5200; display: inline-block; }
+.guia-leg-aqui { width: 14px; height: 14px; border-radius: 50%; background: #1e7a4c; display: inline-block; box-shadow: 0 0 0 3px rgba(30, 122, 76, .25); }
+
+/* abas de andar e pilha */
+.guia-andares { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.guia-andares .chip { min-height: 44px; padding: 0 18px; font-size: 16px; text-transform: none; letter-spacing: normal; }
+.selo-sugerida { margin-left: 6px; }
+
+/* ----------------------------------------------------------------------------------------- busca "Para onde você vai?" */
+.ir-topo { margin: 8px 0 16px; }
+.ir-topo h1 { margin: 0 0 12px; }
+.ir-busca { display: grid; gap: 6px; max-width: 640px; }
+.ir-busca-rotulo { font-size: 18px; font-weight: 700; }
+.ir-busca-linha { display: flex; gap: 8px; }
+.ir-busca-campo { flex: 1 1 auto; min-height: 52px; font-size: 18px; min-width: 0; }
+.ir-busca-botao { min-height: 52px; text-transform: none; letter-spacing: normal; }
+.ir-busca-dica { margin: 0; font-size: 15px; color: #55555f; }
+.ir-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ir-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 16px; text-transform: none;
+  letter-spacing: normal; border: 1.5px solid #6d6fd8; }
+.ir-chip.is-active { background: #2f3190; color: #fff; border-color: #2f3190; }
+.ir-chip.is-active svg { color: #fff; }
+.ir-resultados-titulo { font-size: 17px; margin: 8px 0; }
+.ir-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ir-item { display: grid; grid-template-columns: 52px minmax(0, 1fr) 24px; gap: 12px; align-items: center; padding: 10px 12px; min-height: 64px;
+  border: 1px solid #d5d6e2; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; }
+.ir-item:hover { border-color: #6d6fd8; background: #f6f6fe; }
+.ir-item:focus-visible { outline: 3px solid #1c1c1f; outline-offset: 2px; }
+.ir-item-texto { display: grid; gap: 2px; min-width: 0; }
+.ir-item-texto strong { font-size: 18px; }
+.ir-item-texto > span { font-size: 15px; color: #45454f; }
+.ir-item-icone { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: #eef0fb; color: #2f3190; }
+.ir-selo { justify-self: start; margin-top: 2px; }
+.ir-mini { width: 52px; height: 52px; border-radius: 10px; background: #f4f6ef; }
+.ir-mini-predio polygon { fill: #dedfe8; stroke: #4b4c63; stroke-width: 2.5; }
+.ir-mini-ponto circle { fill: #c8264f; stroke: #fff; stroke-width: 3; }
+.ir-como-passos { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 8px 0 16px; padding: 0; list-style: none; }
+.ir-como-passos li { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.ir-como-passos svg { color: #2f3190; }
+.ir-proximo { margin: 16px 0; }
+.ir-proximo a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.ir-vazio p { margin: 0 0 10px; }
+
+/* ----------------------------------------------------------------------------------------- /ir/<destino> */
+.ir-destino { margin: 4px 0 14px; }
+.ir-destino-cabeca { display: flex; gap: 12px; align-items: flex-start; }
+.ir-destino-pino { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: #c8264f; color: #fff; }
+.ir-destino-pino svg { width: 24px; height: 24px; color: #fff; }
+.ir-destino-nome { margin: 0; font-size: 28px; line-height: 1.2; }
+.ir-destino-onde { margin: 2px 0 0; font-size: 17px; color: #33333d; }
+.ir-selos { margin: 8px 0 0; }
+.ir-destino-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.ir-tempo { margin: 0; font-size: 18px; }
+.ir-tempo strong { font-size: 24px; }
+.ir-comecar { text-transform: none; letter-spacing: normal; }
+.ir-origem { margin: 0 0 16px; padding: 14px; border: 1px solid #d5d6e2; border-radius: 14px; background: #fff; }
+.ir-origem.is-escolhida { padding: 8px 12px; }
+.ir-origem h2 { font-size: 19px; margin: 0 0 10px; }
+.ir-origem-atual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
+.ir-origens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ir-opcao { border: 1.5px solid #c9cad6; border-radius: 12px; background: #fafaff; font-size: 16px; color: inherit; }
+button.ir-opcao, .ir-opcao > summary { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 12px; cursor: pointer;
+  font: inherit; font-weight: 600; text-align: left; background: none; border: 0; color: inherit; }
+button.ir-opcao { border: 1.5px solid #c9cad6; background: #fafaff; }
+.ir-opcao > summary::-webkit-details-marker { display: none; }
+.ir-opcao > summary { list-style: none; }
+.ir-opcao svg { color: #2f3190; flex: 0 0 auto; }
+.ir-opcao[open] { grid-column: 1 / -1; }
+.ir-form { display: grid; gap: 6px; padding: 0 12px 12px; }
+.ir-form label { font-size: 15px; }
+.ir-form-linha { display: flex; gap: 8px; }
+.ir-form-linha .input, .ir-form-linha .select { flex: 1 1 auto; min-width: 0; min-height: 48px; font-size: 16px; }
+.ir-entradas { display: grid; gap: 8px; margin: 0; padding: 0 12px 12px; list-style: none; }
+.ir-entradas .btn { width: 100%; justify-content: flex-start; min-height: 48px; text-transform: none; letter-spacing: normal; }
+.ir-passos-titulo { font-size: 20px; margin: 4px 0 10px; }
+.ir-passo { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px 14px; align-items: center; padding: 14px; border-radius: 14px;
+  background: #2f3190; color: #fff; scroll-margin-top: 72px; }
+.ir-passo:focus-visible { outline: 3px solid #1c1c1f; outline-offset: 3px; }
+.ir-passo .guia-seta { width: 72px; height: 72px; }
+.ir-passo .guia-seta path, .ir-passo .guia-seta polygon { fill: #fff; }
+.ir-passo-texto { display: grid; gap: 4px; min-width: 0; }
+.ir-passo-contador { font-size: 15px; opacity: .92; }
+.ir-passo-instrucao { font-size: 22px; font-weight: 700; line-height: 1.25; }
+.ir-passo-detalhe { font-size: 16px; opacity: .95; }
+.ir-passo-botoes { grid-column: 1 / -1; display: flex; gap: 10px; }
+.ir-passo-botoes .btn { flex: 1 1 0; min-height: 52px; font-size: 17px; text-transform: none; letter-spacing: normal; }
+.ir-passo-botoes .ir-anterior { background: rgba(255, 255, 255, .12); color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
+.ir-passo-botoes .ir-proximo { background: #fff; color: #2f3190; border: 2px solid #fff; }
+.ir-passo-botoes .ir-proximo svg, .ir-passo-botoes .ir-anterior svg { color: currentColor; }
+.ir-passo-botoes .btn:disabled { opacity: .45; }
+.ir-passo-botoes .btn:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+.ir-vistas { display: grid; gap: 12px; margin-top: 12px; }
+.ir-vista { margin: 0; }
+.ir-vista[hidden] { display: none; }
+.ir-vista-titulo { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.ir-vista-titulo svg { color: #2f3190; }
+.js-guia .ir-desenho { height: clamp(280px, 50vh, 560px); }
+.js-guia .ir-desenho > svg.guia-planta { height: 100%; }
+.ir-andares { display: grid; gap: 8px; }
+.ir-pilha { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-width: 360px; }
+.ir-pilha li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 12px;
+  border: 1.5px solid #b9bacb; border-radius: 6px; background: #f3f3f8; font-size: 15px; transform: skewX(-8deg); }
+.ir-pilha li > * { transform: skewX(8deg); }
+.ir-pilha li.is-destino { background: #ffd34d; border-color: #7a5200; font-weight: 700; }
+.ir-pilha li.is-agora { outline: 3px solid #2f3190; outline-offset: 1px; }
+.ir-pilha-marca { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.ir-pilha-marca.is-voce { color: #135437; }
+.ir-todos { margin-top: 12px; }
+.ir-todos > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.ir-lista-passos > li { cursor: pointer; }
+.ir-lista-passos > li:focus-visible { outline: 3px solid #1c1c1f; outline-offset: 2px; }
+.ir-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.ir-acoes .btn { min-height: 48px; text-transform: none; letter-spacing: normal; }
+.ir-sem-planta { display: flex; gap: 8px; align-items: center; }
+.ir-chegada { margin: 16px 0; padding: 14px; border: 2px solid #1e7a4c; border-radius: 14px; background: #f0faf5; }
+.ir-chegada h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; }
+.ir-chegada h2 svg { color: #1e7a4c; }
+.ir-chegada-onde { margin: 4px 0 8px; }
+.ir-chegada-fatos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ir-saiba { margin: 12px 0; font-size: 15px; }
+.ir-saiba > summary { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ir-chegada.is-agora { box-shadow: 0 0 0 4px rgba(30, 122, 76, .25); }
+@media (min-width: 900px) {
+  .ir-passos.tem-rota { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  /* o título "Passo a passo" fica só para o leitor de tela (fora da grade): passo e desenho começam na mesma linha */
+  .ir-passos.tem-rota > .ir-passo, .ir-passos.tem-rota > .ir-todos, .ir-passos.tem-rota > .ir-acoes { grid-column: 1; }
+  .ir-passos.tem-rota > .ir-vistas { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 12px; margin-top: 0; }
+  .ir-origens { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ir-opcao[open] { grid-column: span 2; }
+}
+@media (max-width: 899px) {
+  .ir-com-passos .ir-passos.tem-rota { scroll-margin-top: 64px; }
+}
+
+/* cores forçadas (alto contraste do Windows): bordas e texto do sistema, destino e rota com a cor de destaque */
+@media (forced-colors: active) {
+  .guia-planta .guia-sala polygon, .guia-planta .guia-contorno { fill: Canvas; stroke: CanvasText; }
+  .guia-planta .guia-sala.is-destino polygon { fill: Highlight; stroke: CanvasText; }
+  .guia-planta .guia-rotulo, .guia-planta .guia-norte text, .guia-planta .guia-escala text { fill: CanvasText; stroke: none; }
+  .guia-planta .guia-aqui-texto, .ir-campus .ir-campus-codigo { fill: CanvasText; stroke: Canvas; }
+  .guia-planta .guia-norte .guia-norte-fundo { fill: Canvas; stroke: CanvasText; }
+  .guia-planta .guia-rota-linha, .guia-planta .guia-rota-linha.is-atual, .guia-planta .guia-rota-seta { stroke: Highlight; opacity: 1; }
+  .guia-planta .guia-ponto circle, .guia-planta .guia-passo-num circle { fill: Canvas; stroke: CanvasText; }
+  .guia-planta .guia-ponto use, .guia-planta .guia-passo-num text { color: CanvasText; fill: CanvasText; }
+  .guia-planta .guia-aqui-ponto, .guia-planta .guia-alfinete path { fill: Highlight; stroke: CanvasText; }
+  .guia-planta .guia-corredor { stroke: Canvas; }
+  .guia-planta .guia-vao { stroke: Canvas; }
+  .ir-campus .ir-campus-predio { fill: Canvas; stroke: CanvasText; }
+  .ir-campus .ir-campus-predio.is-destino { fill: Highlight; }
+  .guia-leg, .guia-leg-rota, .guia-leg-destino, .guia-leg-aqui { forced-color-adjust: none; border: 2px solid CanvasText; }
+  .guia-legenda svg.guia-leg-cor { forced-color-adjust: none; }
+  .ir-passo { border: 2px solid CanvasText; }
+  .ir-passo .guia-seta path, .ir-passo .guia-seta polygon { fill: CanvasText; }
+  .ir-destino-pino { border: 2px solid CanvasText; }
+  .ir-destino-pino svg { color: CanvasText; }
+  .ir-pilha li.is-destino { border-width: 3px; }
+}

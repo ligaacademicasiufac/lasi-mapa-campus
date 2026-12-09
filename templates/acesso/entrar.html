@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block titulo %}Entrar na área da equipe{% endblock %}
+{% block conteudo %}
+<section class="page-head wrap-narrow">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Entrar</h1>
+  <p class="lead">Cadastro de salas, levantamento em campo, QR codes, avisos, ocupação e indicadores. Cada pessoa da equipe entra com a própria conta.</p>
+</section>
+{% if sem_contas %}
+<div class="notice notice-warn wrap-narrow mb-16" role="status">{{ icone('info') }}<p>Ainda não há nenhuma conta. Quem administra o servidor cria a primeira com
+  <code>python gerenciar.py usuario-criar --email ... --nome ... --papel admin</code>.</p></div>
+{% endif %}
+<form method="post" class="card stack wrap-narrow form-entrar" action="{{ url_for('acesso.entrar') }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="proximo" value="{{ proximo }}">
+  {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" class="input" autocomplete="username" value="{{ email }}" required{% if erro %} aria-invalid="true"{% endif %}>
+  </div>
+  <div class="field">
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" class="input" autocomplete="current-password" required{% if erro %} aria-invalid="true"{% endif %}>
+  </div>
+  <div class="row between">
+    <button class="btn btn-primary" type="submit">{{ icone('log-in') }}Entrar</button>
+    <a class="small" href="{{ url_for('acesso.pedir_link') }}">Esqueci a senha</a>
+  </div>
+  <p class="tiny muted">A sessão dura até 8 horas. Depois de 5 tentativas erradas, o acesso fica bloqueado por 15 minutos.</p>
+</form>
+{% endblock %}

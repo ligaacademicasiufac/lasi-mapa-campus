@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block titulo %}Dicionário de dados{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Dados abertos</p>
+  <h1>Dicionário de dados de espaços</h1>
+  <p class="lead">Campos, valores permitidos e quem atualiza cada um, pelo modelo de dados do doc 10 do projeto. Os campos obrigatórios entram no indicador K3 (qualidade do cadastro).</p>
+</section>
+{% if aprovacao %}
+<div class="notice notice-ok mb-24" role="status">{{ icone('shield-check') }}<p>Aprovado por {{ aprovacao.quem_aprovou }} em {{ aprovacao.data | data_br }} ({{ aprovacao.referencia }}).</p></div>
+{% else %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('info') }}<p><strong>Proposta da equipe LASI, a validar.</strong> O dicionário ainda precisa da aprovação da PREFCAM (despacho no SEI ou e-mail), como manda o planejamento.</p></div>
+{% endif %}
+{% for entidade, campos in entidades %}
+<section class="card mb-24" aria-labelledby="e-{{ entidade }}">
+  <h2 id="e-{{ entidade }}"><code>{{ entidade }}</code></h2>
+  <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Campos de {{ entidade }}">
+    <table class="table">
+      <thead><tr><th scope="col">Campo</th><th scope="col">O que é</th><th scope="col">Valores permitidos</th><th scope="col">Quem atualiza</th><th scope="col">Obrigatório</th></tr></thead>
+      <tbody>{% for c in campos %}<tr><th scope="row"><code>{{ c[0] }}</code></th><td>{{ c[1] }}</td><td class="small">{{ c[2] }}</td><td class="small">{{ c[3] }}</td><td class="small">{{ c[4] }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+<p><a class="btn btn-secondary" href="{{ url_for('publico.dicionario_csv') }}">{{ icone('file-spreadsheet') }}Baixar o dicionário (CSV)</a></p>
+{% endblock %}

@@ -1,0 +1,143 @@
+/* Maquete 3D do prédio (rodada 6, 08/12/2026, agente Maquete). Cores dos usos: as mesmas da tabela comum
+   (interior.USOS); o maquete.js troca pelas da API. Cor nunca sozinha: sempre ícone e palavra junto. */
+.mq-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.mq { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+@media (min-width: 980px) {
+  .mq { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .mq-modelo { grid-column: 1; grid-row: 1 / span 2; }
+  .mq-cartao { grid-column: 2; grid-row: 1; }
+  .mq-lista { grid-column: 2; }
+  .mq-plantas { grid-column: 1 / -1; }
+}
+.mq-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.mq-barra .chip, .mq-legenda .chip { min-height: 44px; }
+.mq-palco { position: relative; height: min(68vh, 620px); min-height: 360px; border: 1px solid #c9ccd6; border-radius: 14px;
+  background: linear-gradient(#f5f6fa, #e9ebf1); overflow: hidden; touch-action: none; }
+.mq-canvas { display: block; width: 100%; height: 100%; outline: none; cursor: grab; }
+.mq-canvas:active { cursor: grabbing; }
+.mq-canvas:focus-visible { box-shadow: inset 0 0 0 3px #5b3fd6; }
+.mq-rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mq-rotulo { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 4px; max-width: 160px;
+  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgba(255, 255, 255, .94); color: #1f2230; border: 1px solid #8a8fa3;
+  font-size: 13px; line-height: 1.25; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 1px 3px rgba(20, 22, 40, .18); will-change: transform; }
+.mq-rotulo svg { width: 15px; height: 15px; flex: none; }
+.mq-rotulo.is-ponto { padding: 3px; border-radius: 50%; background: #1f2230; color: #fff; border-color: #fff; }
+.mq-rotulo.is-ponto svg { width: 16px; height: 16px; }
+.mq-rotulo.is-escolhida { background: #fff3c4; border: 2px solid #7a5200; font-size: 14px; z-index: 2; }
+.mq-rotulo[hidden] { display: none; }
+.mq-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.mq-redondo { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid #8a8fa3; background: #fff; color: #1f2230; cursor: pointer; }
+.mq-redondo:hover { border-color: #5b3fd6; color: #3b23a8; }
+.mq-redondo:focus-visible, .mq-sala:focus-visible { outline: 3px solid #5b3fd6; outline-offset: 2px; }
+.mq-aviso { position: absolute; left: 12px; bottom: 12px; right: 64px; margin: 0; display: flex; gap: 6px; align-items: center;
+  padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .95); color: #1f2230; font-size: 14px; }
+.mq-aviso[hidden], .mq-dica[hidden] { display: none; }
+.mq-dica { position: absolute; left: 12px; top: 10px; right: 64px; margin: 0; font-size: 13px; color: #3d4152; }
+.mq-legenda { margin-top: 8px; }
+.mq-amostra { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid #4b5563; flex: none; }
+.mq-cor-aula { background: #e4e5fb; } .mq-cor-informatica { background: #dcebfc; } .mq-cor-laboratorio { background: #d7f0e3; }
+.mq-cor-auditorio { background: #eee0fa; } .mq-cor-biblioteca { background: #fbe2ee; } .mq-cor-administrativo { background: #fbeccb; }
+.mq-cor-coordenacao { background: #fde1cc; } .mq-cor-professores { background: #d6f1ec; } .mq-cor-apoio { background: #eceef2; }
+.mq-cor-copa { background: #e9f2d3; } .mq-cor-deposito { background: #ece4da; } .mq-cor-banheiro { background: #d3ecf7; }
+.mq-cor-circulacao { background: #dcdce4; }
+.mq-uso[aria-pressed="true"] .mq-amostra { outline: 2px solid #1f2230; }
+/* cartão da sala: ao lado no computador, folha de baixo no celular */
+.mq-cartao { background: #fff; border: 1px solid #c9ccd6; border-radius: 14px; padding: 14px 16px; box-shadow: 0 6px 24px rgba(20, 22, 40, .12); }
+.mq-cartao[hidden] { display: none; }
+.mq-cartao:focus { outline: none; }
+.mq-cartao:focus-visible { outline: 3px solid #5b3fd6; }
+.mq-cartao-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mq-cartao-topo h2 { margin: 0; font-size: 1.25rem; }
+.mq-fatos { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.mq-fatos li { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.mq-fatos li[hidden] { display: none; }
+.mq-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.mq-acoes [hidden] { display: none; }
+@media (max-width: 979px) {
+  .mq-cartao { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; max-height: 55vh; overflow: auto; }
+}
+@media (max-width: 640px) {
+  /* acima da barra de abas do celular (lp-padroes.css) */
+  body:has(.lp-abas) .mq-cartao { bottom: calc(var(--lp-abas-altura, 64px) + env(safe-area-inset-bottom, 0px) + 8px); }
+  .mq-palco { height: 58vh; }
+}
+/* lista de salas em texto (também o caminho sem WebGL) */
+.mq-lista h2, .mq-plantas h2 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; margin: 0 0 8px; }
+.mq-lista-andar { display: flex; align-items: center; gap: 6px; font-size: 1rem; margin: 12px 0 6px; }
+.mq-salas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.mq-sala { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1px solid #c9ccd6; border-radius: 10px;
+  background: #fff; color: #1f2230; text-decoration: none; font-size: 14px; }
+.mq-sala:hover { border-color: #5b3fd6; }
+.mq-sala.is-escolhida { border: 2px solid #7a5200; background: #fff8dc; }
+.mq-sala.is-apagada { opacity: .55; }
+.mq-planta { margin: 0 0 16px; }
+.mq-planta figcaption { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
+/* com WebGL a planta 2D fica guardada (a aba "Ver na planta" leva à página da planta) */
+.mq.tem-3d .mq-plantas { display: none; }
+.mq:not(.tem-3d) .mq-zoom, .mq:not(.tem-3d) .mq-legenda, .mq:not(.tem-3d) .mq-barra { display: none; }
+.mq:not(.tem-3d) .mq-palco { height: auto; min-height: 0; }
+.mq:not(.tem-3d) .mq-canvas { display: none; }
+.mq:not(.tem-3d) .mq-aviso { position: static; }
+@media (forced-colors: active) {
+  .mq-rotulo, .mq-sala, .mq-cartao, .mq-redondo { border: 1px solid CanvasText; }
+  .mq-amostra { forced-color-adjust: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq-rotulo { will-change: auto; }
+}
+
+/* trajeto na maquete (M3): passos sincronizados com o tubo 3D; sem JavaScript a lista de passos fica, os botões não */
+.mq-rota { background: #fff; border: 1px solid #c9ccd6; border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.mq-rota h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; }
+.mq-rota .mq-fatos { margin: 0; }
+.mq-rota-erro { display: flex; gap: 6px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4e5; color: #5c3b00; }
+.mq-rota-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mq-rota-nav .btn, .mq-inteiro, .mq-de .btn { min-height: 44px; }
+.mq-inteiro { justify-self: start; }
+.mq-passo-n { margin: 0; font-weight: 700; text-align: center; }
+.mq-passos { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.mq-passo { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid #d5d8e1; border-radius: 10px; background: #fafbfd; }
+.mq.tem-3d .mq-passo { cursor: pointer; }
+.mq-passo-seta { flex: none; display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 50%;
+  background: #fde3ec; color: #8a1240; }
+.mq-passo-texto { display: grid; gap: 2px; min-width: 0; }
+.mq-passo-texto small { color: #4a4f63; font-size: 13px; }
+.mq-passo.is-atual { border: 2px solid #b0124f; background: #fff0f5; }
+.mq-passo.is-atual .mq-passo-seta { background: #b0124f; color: #fff; }
+.mq-de { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mq-de label { display: inline-flex; align-items: center; gap: 6px; }
+.mq-de select { min-height: 44px; max-width: 100%; }
+.mq-check { min-height: 44px; }
+.mq-check input { width: 20px; height: 20px; }
+.mq-rota-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+.mq-rota-links a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.mq:not(.tem-3d) .mq-rota-nav, .mq:not(.tem-3d) .mq-inteiro { display: none; }
+@media (min-width: 980px) {
+  .mq-com-rota .mq-rota { grid-column: 2; grid-row: 1; }
+  .mq-com-rota .mq-cartao { grid-row: 2; }
+}
+@media (forced-colors: active) {
+  .mq-passo, .mq-rota { border: 1px solid CanvasText; }
+  .mq-passo.is-atual { border: 3px solid Highlight; }
+}
+.mq-passos:focus-visible { outline: 3px solid #5b3fd6; outline-offset: 2px; }
+/* celular: o passo atual por cima da maquete, para ver o modelo mudar sem rolar a página */
+.mq-passo-barra { display: none; }
+@media (max-width: 979px) {
+  .mq.tem-rota .mq-passo-barra { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px;
+    padding: 6px; border-radius: 12px; background: rgba(255, 255, 255, .96); border: 1px solid #c9ccd6; }
+  .mq-passo-barra p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: #1f2230; }
+  .mq-passo-barra .mq-redondo[disabled] { opacity: .45; cursor: default; }
+}
+.mq-inteiro[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* /ir/<destino> (maquete-ir.js): a maquete com o trajeto nos passos de dentro do prédio; "Planta 2D" a um toque */
+.mq-embutida { display: block; margin: 0; }
+.mq-embutida .mq-palco { height: min(56vh, 460px); min-height: 280px; }
+.ir-modo { margin: 0 0 8px; }
+.ir-modo .chip { min-height: 44px; }
+.ir-modo[hidden], .ir-vista-maquete[hidden] { display: none; }
+.ir-vistas.is-maquete .ir-vista[data-andar], .ir-vistas.is-maquete .ir-andares { display: none; }
+@media (max-width: 640px) { .mq-embutida .mq-palco { height: 52vh; } }

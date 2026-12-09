@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Painel da equipe{% endblock %}
+{% block conteudo %}
+{# passada de interface (06/12/2026): o que fazer vem primeiro; os indicadores em cartões curtos e o detalhe de cada um
+   na tabela "Como cada indicador é calculado" #}
+{{ m.cabeca('Área da equipe', 'Painel', ident='tour-painel', linha='O que fazer agora e os indicadores do doc 09, calculados em ' ~ (agora().date() | data_br) ~ '.') }}
+
+<div class="duas-colunas">
+  <section class="card" aria-labelledby="t-fazer">
+    <h2 id="t-fazer">Para fazer</h2>
+    <ul class="lista-fazer mt-16" role="list">
+      <li><a href="{{ url_for('levantamento.inicio') }}">{{ icone('clipboard-check') }}<span>Levantamento em campo</span></a><span class="small muted">no celular</span></li>
+      <li><a href="{{ url_for('equipe.blocos') }}">{{ m.selo(a_conferir | length, 'warn' if a_conferir else 'ok') }}<span>ligações de bloco para conferir</span></a></li>
+      <li><a href="{{ url_for('equipe.blocos') }}">{{ m.selo(sem_predio | length, 'warn' if sem_predio else 'ok') }}<span>blocos do NURCA sem prédio no mapa</span></a></li>
+      <li><a href="{{ url_for('equipe.salas', f='ccet') }}">{{ m.selo(ccet_sem_local | length, 'warn' if ccet_sem_local else 'ok') }}<span>espaços do CCET sem prédio conferido</span></a></li>
+      <li><a href="{{ url_for('equipe.avisos') }}">{{ m.selo(ind.K7.abertos, 'danger' if ind.K7.atrasados else ('warn' if ind.K7.abertos else 'ok')) }}<span>avisos abertos{% if ind.K7.atrasados %} ({{ ind.K7.atrasados }} atrasados){% endif %}</span></a></li>
+      <li><a href="{{ url_for('equipe.qrcodes') }}">{{ m.selo(ind.O3.gerados, 'warn' if ind.O3.gerados else 'ok') }}<span>QR codes gerados, falta instalar</span></a></li>
+    </ul>
+    {% if sem_predio %}
+    {% call m.como_funciona('Quais blocos estão sem prédio') %}<p class="small">{{ sem_predio | map(attribute='nome') | join(', ') }}</p>{% endcall %}
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="t-reg">
+    <h2 id="t-reg">Últimas mudanças</h2>
+    {% if registro %}
+    <ol class="linha-tempo mt-16">
+      {% for r in registro[:6] %}<li><span class="quando">{{ r.quando | data_br(true) }} · {{ r.usuario }}</span><strong>{{ r.acao }}</strong> <span class="small">{{ r.detalhe }}</span></li>{% endfor %}
+    </ol>
+    {% if registro | length > 6 %}
+    <details class="como-funciona"><summary>{{ icone('history') }}<span>Mais {{ registro | length - 6 }} mudança(s)</span></summary>
+      <ol class="linha-tempo como-funciona-corpo">{% for r in registro[6:] %}<li><span class="quando">{{ r.quando | data_br(true) }} · {{ r.usuario }}</span><strong>{{ r.acao }}</strong> <span class="small">{{ r.detalhe }}</span></li>{% endfor %}</ol>
+    </details>
+    {% endif %}
+    {% else %}
+    {{ m.vazio('history', 'Nada registrado ainda', 'Cada sala conferida, bloco ligado, QR gerado e aviso respondido aparece aqui.', url_for('equipe.blocos'), 'Começar pelos blocos do NURCA') }}
+    {% endif %}
+  </section>
+</div>
+
+<section class="mt-24" aria-labelledby="t-ind">
+  <h2 id="t-ind">Indicadores</h2>
+  <div class="kpis kpis-largos mt-16">
+    {{ m.kpi('K2 · salas completas', ind.K2.valor | pct, '', 'CCET 100% em mar/2027', (ind.K2.ccet_den and ind.K2.ccet_num == ind.K2.ccet_den) or false) }}
+    {{ m.kpi('K3 · campos completos', ind.K3.valor | pct, '', 'meta 95%', (ind.K3.valor or 0) >= 0.95) }}
+    {{ m.kpi('K4 · verificados em 6 meses', ind.K4.valor | pct, '', 'meta 90%', (ind.K4.valor or 0) >= 0.9) }}
+    {{ m.kpi('O3 · QR instalados no CCET', ind.O3.ativos_ccet, '', 'meta %d até 30/04/2027' % ind.O3.meta, ind.O3.ativos_ccet >= ind.O3.meta) }}
+    {{ m.kpi('K6 · leituras por QR no mês', ('%.1f' % ind.K6.valor).replace('.', ',') if ind.K6.valor is not none else '-', '', 'meta 5', (ind.K6.valor or 0) >= 5 if ind.K6.ativos else none) }}
+    {{ m.kpi('K7 · avisos em até 15 dias', ind.K7.valor | pct, '', 'meta 80%', (ind.K7.valor or 0) >= 0.8 if ind.K7.den else none) }}
+    {% if todos.K1.aproximado %}
+    {{ m.kpi('K1 · pontos oficiais no OSM', ind.K1.valor | pct, '', 'aproximado', none) }}
+    {% else %}
+    {{ m.kpi('K1 · blocos da PREFCAM no mapa', todos.K1.valor | pct, '', 'meta 100% até jul/2027', todos.K1.ok) }}
+    {% endif %}
+    {{ m.kpi('K5 · entradas no mês', todos.K5.valor, '', 'meta 2.000', todos.K5.ok if todos.K5.dias else none) }}
+    {{ m.kpi('K8 · WCAG críticos', todos.K8.valor | pct, '', 'meta 100%', todos.K8.ok) }}
+    {{ m.kpi('K9 · reuniões com o painel', todos.K9.valor, '', 'meta 1 até nov/2027', todos.K9.ok if todos.K9.den else none) }}
+    {{ m.kpi('K10 · piloto no ar (7 dias)', todos.K10.valor | pct, '', 'meta 95%', todos.K10.ok) }}
+    {{ m.kpi('K11 · incidentes', todos.K11.valor, '', 'meta 0', todos.K11.ok) }}
+    {{ m.kpi('K12 · pessoas em mapathons', todos.K12.valor, '', 'meta 40 no ano', todos.K12.ok if todos.K12.den else none) }}
+  </div>
+  {% call m.como_funciona('Como cada indicador é calculado') %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Detalhe dos indicadores">
+    <table class="table">
+      <thead><tr><th scope="col">Indicador</th><th scope="col">Agora</th><th scope="col">Meta</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">K2 · Salas de aula com cadastro completo</th><td>{{ '%d de %d salas de aula; CCET: %d de %d' % (ind.K2.num, ind.K2.den, ind.K2.ccet_num, ind.K2.ccet_den) }}</td><td>CCET 100% em mar/2027</td></tr>
+        <tr><th scope="row">K3 · Registros com todos os campos</th><td>{{ '%d de %d espaços' % (ind.K3.num, ind.K3.den) }}</td><td>95% ou mais</td></tr>
+        <tr><th scope="row">K4 · Verificados nos últimos 6 meses</th><td>{{ '%d de %d espaços' % (ind.K4.num, ind.K4.den) }}</td><td>90% ou mais</td></tr>
+        <tr><th scope="row">O3 · QR codes instalados no CCET</th><td>{{ '%d gerados aguardando instalação' % ind.O3.gerados }}</td><td>{{ ind.O3.meta }} até 30/04/2027 ({{ ind.O3.dias_para_prazo }} dias)</td></tr>
+        <tr><th scope="row">K6 · Leituras por QR instalado no mês</th><td>{{ '%d leituras, %d QR instalados (%s)' % (ind.K6.leituras, ind.K6.ativos, ind.K6.mes) }}</td><td>5 ou mais por QR</td></tr>
+        <tr><th scope="row">K7 · Avisos resolvidos em até 15 dias</th><td>{{ '%d abertos, %d atrasados' % (ind.K7.abertos, ind.K7.atrasados) }}</td><td>80% ou mais</td></tr>
+        {% if todos.K1.aproximado %}
+        <tr><th scope="row">K1 (aproximado) · Pontos do mapa oficial com prédio no OSM</th><td>{{ '%d de %d pontos' % (ind.K1.num, ind.K1.den) }}</td><td>Importe a lista oficial da PREFCAM em Dados</td></tr>
+        {% else %}
+        <tr><th scope="row">K1 · Blocos da lista da PREFCAM no mapa</th><td>{{ '%d de %d; faltam: %s' % (todos.K1.num, todos.K1.den, (todos.K1.faltam[:6] | join(', ')) or 'nenhum') }}</td><td>100% até jul/2027</td></tr>
+        {% endif %}
+        <tr><th scope="row">K5 · Entradas no site no mês (sem cookies)</th><td>{{ '%d páginas vistas em %d dia(s)' % (todos.K5.visualizacoes, todos.K5.dias) }}</td><td>média de 2.000 em set–nov/2027</td></tr>
+        <tr><th scope="row">K8 · Itens críticos WCAG 2.2 AA atendidos</th><td>{{ ('auditoria do 3.2 em ' ~ (todos.K8.data | data_br)) if todos.K8.den else 'sem auditoria registrada' }}</td><td>100%</td></tr>
+        <tr><th scope="row">K9 · Reuniões de gestão com o painel ({{ todos.K9.ano }})</th><td>{{ '%d reunião(ões) registrada(s)' % todos.K9.den }}</td><td>1 ou mais até nov/2027</td></tr>
+        <tr><th scope="row">K10 · Disponibilidade do piloto (7 dias)</th><td>{{ 'aguardando sensor' if todos.K10.valor is none else '%d de %d minutos' % (todos.K10.num, todos.K10.den) }}</td><td>95% ou mais</td></tr>
+        <tr><th scope="row">K11 · Incidentes de dados pessoais ({{ todos.K11.ano }})</th><td>{{ todos.K11.valor }}</td><td>0</td></tr>
+        <tr><th scope="row">K12 · Participantes em mapathons ({{ todos.K12.ano }})</th><td>{{ '%d mapathon(s)' % todos.K12.den }}</td><td>40 ou mais no ano</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">"-" quer dizer que ainda não há dados para calcular. Fórmulas, fontes e histórico mensal em <a href="{{ url_for('registros.indicadores_tela') }}">Indicadores</a>;
+    K8, K9, K11 e K12 vêm dos <a href="{{ url_for('registros.lista') }}">Registros</a>.</p>
+  {% endcall %}
+</section>
+
+<section class="card card-soft mt-24 dados-publicos" aria-labelledby="t-dados">
+  {% set fo = (base.osm or {}).get('fonte', {}) %}
+  <h2 id="t-dados" class="sr-only">Dados públicos</h2>
+  <p class="small">{{ icone('database') }} <strong>Dados públicos:</strong> OSM de {{ fo.get('coletado_em', '') | data_br }} ·
+    NURCA {{ ((base.ufac or {}).get('nurca') or {}).get('semestre', '-') }} ({{ (base.ufac or {}).get('coletado_em', '') | data_br }}) ·
+    mapa oficial: {% if base.oficial %}{{ base.oficial.pontos | length }} pontos ({% if base.oficial.origem == 'internet_archive' %}cópia de {{ base.oficial.capturado_em | data_br }}{% else %}página salva em {{ base.oficial.coletado_em | data_br }}{% endif %}){% else %}não importado{% endif %}
+    · <a href="{{ url_for('equipe.dados') }}">Atualizar dados</a>{% if coleta.rodando %} {{ m.selo('coleta em andamento', 'info') }}{% endif %}</p>
+</section>
+{% endblock %}

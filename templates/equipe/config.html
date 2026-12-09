@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Configurações</h1>
+</section>
+<div class="duas-colunas">
+  <form method="post" class="card stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Endereço público dos QR codes</h2>
+    <p class="small">Os QR codes levam a este endereço + /sala/... ou /local/.... Use o endereço onde o app foi publicado (domínio da UFAC ou da LASI).
+      Mudar depois de imprimir quebra as plaquinhas já coladas.</p>
+    {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+    <div class="field">
+      <label for="base_url">Endereço (BASE_URL)</label>
+      <input id="base_url" name="base_url" class="input" type="url" value="{{ base_url_db }}" placeholder="https://" aria-describedby="base-dica"{% if erro %} aria-invalid="true"{% endif %}>
+      <span class="hint" id="base-dica">Deixe em branco para usar o BASE_URL do .env{% if base_url_env %} ({{ base_url_env }}){% endif %} ou o endereço atual.</span>
+    </div>
+    <p class="small">Em uso agora: <code>{{ base_url_atual }}</code></p>
+    <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar</button></div>
+  </form>
+  <section class="card stack">
+    <h2>Outras configurações (arquivo .env)</h2>
+    <dl class="kv">
+      <dt>Ambiente</dt><dd>{{ config.AMBIENTE }}{% if modo_local %} (modo local sem contas){% endif %}</dd>
+      <dt>Acesso à equipe</dt><dd>contas individuais (<a href="{{ url_for('admin.usuarios') }}">Contas</a>); sessão de 8 horas</dd>
+      <dt>E-mail</dt><dd>{{ config.EMAIL_MODO }}{% if config.EMAIL_MODO == 'smtp' %} via {{ config.SMTP_HOST }}{% endif %}</dd>
+      <dt>Fundo do mapa</dt><dd>{% if tiles %}<code>{{ tiles }}</code>{% if config.TILE_DIR %} (tiles próprios servidos pelo app){% endif %}{% else %}desligado (TILE_URL=off): só o desenho do extrato{% endif %}</dd>
+      <dt>Endereço do app</dt><dd>{{ config.HOST }}:{{ config.PORT }}</dd>
+    </dl>
+    <p class="small muted">Mudanças no .env valem depois de reiniciar o app. A lista de variáveis está no README e no .env.example.</p>
+  </section>
+</div>
+{% endblock %}

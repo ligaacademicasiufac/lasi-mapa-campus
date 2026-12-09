@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block titulo %}Registros{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Registros e aprovações</h1>
+  <p class="lead">O que acontece fora do app e o planejamento pede para acompanhar: aprovações, reuniões (K9), mapathons (K12),
+    auditorias de acessibilidade do projeto 3.2 (K8), incidentes (K11) e rotas conferidas em campo. Sem dados pessoais: setores, números e referências.</p>
+  <div class="row"><a class="btn btn-secondary btn-sm" href="{{ url_for('registros.indicadores_tela') }}">{{ icone('chart-column') }}Indicadores K1 a K12</a>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('registros.exclusoes') }}">{{ icone('eye-off') }}Lista de exclusões</a></div>
+</section>
+
+<section class="card" id="aprovacoes" aria-labelledby="t-aprov">
+  <h2 id="t-aprov">{{ icone('shield-check') }} Aprovações e autorizações</h2>
+  <ul class="list-rows mt-16">
+    {% for tipo, nome in TIPOS_APROVACAO.items() %}
+    <li><strong>{{ nome }}</strong>
+      {% for a in aprovacoes[tipo][:2] %}<span class="small d-block">{{ icone('circle-check', 'i i-sm') }} {{ a.data | data_br }} · {{ a.quem_aprovou }} · {{ a.referencia }}{% if a.observacao %} · {{ a.observacao }}{% endif %}
+        {% if pode('editar') %}<form method="post" action="{{ url_for('registros.aprovacao_revogar', aid=a.id) }}" class="d-inline" data-confirmar="Marcar esta aprovação como revogada?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit">revogar</button></form>{% endif %}</span>
+      {% else %}<span class="small texto-aviso d-block">Ainda não registrada.</span>{% endfor %}</li>
+    {% endfor %}
+  </ul>
+  {% if pode('editar') %}
+  <form method="post" action="{{ url_for('registros.aprovacao') }}" class="form-grid mt-16" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field full"><label for="a-tipo">Tipo</label><select id="a-tipo" name="tipo" class="select">{% for tipo, nome in TIPOS_APROVACAO.items() %}<option value="{{ tipo }}"{% if tipo == tipo_aprovacao %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="a-data">Data da aprovação</label><input id="a-data" name="data" type="date" class="input" max="{{ hoje }}"></div>
+    <div class="field"><label for="a-quem">Quem aprovou (setor ou instância)</label><input id="a-quem" name="quem_aprovou" class="input" maxlength="160" placeholder="Ex.: PREFCAM"></div>
+    <div class="field"><label for="a-ref">Referência</label><input id="a-ref" name="referencia" class="input" maxlength="200" placeholder="Processo SEI, despacho, ata ou e-mail institucional"></div>
+    <div class="field"><label for="a-obs">Observação</label><input id="a-obs" name="observacao" class="input" maxlength="600"></div>
+    <div class="full"><button class="btn btn-primary" type="submit">{{ icone('check') }}Registrar aprovação</button>
+      <span class="small muted">RIPD e autorização do contador: só contas de administração ou de ocupação.</span></div>
+  </form>
+  {% endif %}
+</section>
+
+<div class="duas-colunas mt-24">
+  <section class="card" id="reunioes" aria-labelledby="t-reun">
+    <h2 id="t-reun">{{ icone('users') }} Reuniões de gestão (K9)</h2>
+    <ul class="list-rows mt-8">{% for r in reunioes %}<li class="small"><strong>{{ r.data | data_br }}</strong> · {{ r.setores }} · {{ 'usou o painel' if r.usou_painel else 'sem o painel' }}{% if r.ata_referencia %} · ata {{ r.ata_referencia }}{% endif %}{% if r.decisoes %}<span class="d-block muted">{{ r.decisoes }}</span>{% endif %}</li>
+      {% else %}<li class="small">Nenhuma reunião registrada.</li>{% endfor %}</ul>
+    {% if pode('editar') %}
+    <form method="post" action="{{ url_for('registros.reuniao') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="field"><label for="r-data">Data</label><input id="r-data" name="data" type="date" class="input" max="{{ hoje }}"></div>
+        <div class="field"><label for="r-set">Setores</label><input id="r-set" name="setores" class="input" maxlength="160" placeholder="PREFCAM e PROGRAD"></div>
+        <div class="field"><label for="r-ata">Ata (referência)</label><input id="r-ata" name="ata_referencia" class="input" maxlength="200"></div>
+        <div class="field"><label class="check mt-24"><input type="checkbox" name="usou_painel" value="1" checked><span>O painel de ocupação foi usado</span></label></div>
+        <div class="field full"><label for="r-dec">Decisões</label><textarea id="r-dec" name="decisoes" class="textarea" maxlength="1000"></textarea></div>
+      </div>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('check') }}Registrar reunião</button></div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card" id="mapathons" aria-labelledby="t-map">
+    <h2 id="t-map">{{ icone('map') }} Mapathons (K12)</h2>
+    <ul class="list-rows mt-8">{% for r in mapathons %}<li class="small"><strong>{{ r.data | data_br }}</strong> · {{ r.nome }} · {{ r.participantes }} participantes{% if r.edicoes %} · {{ r.edicoes }} edições{% endif %}{% if r.relatorio_referencia %} · {{ r.relatorio_referencia }}{% endif %}</li>
+      {% else %}<li class="small">Nenhum mapathon registrado.</li>{% endfor %}</ul>
+    {% if pode('editar') %}
+    <form method="post" action="{{ url_for('registros.mapathon') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="field"><label for="m-data">Data</label><input id="m-data" name="data" type="date" class="input" max="{{ hoje }}"></div>
+        <div class="field"><label for="m-nome">Nome</label><input id="m-nome" name="nome" class="input" maxlength="120" placeholder="Mapathon 1 #MapaUFAC"></div>
+        <div class="field"><label for="m-part">Participantes (pela lista de presença)</label><input id="m-part" name="participantes" class="input" inputmode="numeric"></div>
+        <div class="field"><label for="m-ed">Edições no OSM (opcional)</label><input id="m-ed" name="edicoes" class="input" inputmode="numeric"></div>
+        <div class="field full"><label for="m-rel">Relatório (referência)</label><input id="m-rel" name="relatorio_referencia" class="input" maxlength="200"></div>
+      </div>
+      <p class="tiny muted">Só o número de participantes. A lista de presença com nomes fica no drive da LASI, fora do app.</p>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('check') }}Registrar mapathon</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<div class="duas-colunas mt-24">
+  <section class="card" id="acessibilidade" aria-labelledby="t-acs">
+    <h2 id="t-acs">{{ icone('list-checks') }} Auditoria de acessibilidade do 3.2 (K8)</h2>
+    <ul class="list-rows mt-8">{% for r in auditorias %}<li class="small"><strong>{{ r.data | data_br }}</strong> · versão {{ r.versao or '-' }} · {{ r.itens_criticos_atendidos }} de {{ r.itens_criticos }} itens críticos{% if r.relatorio_referencia %} · {{ r.relatorio_referencia }}{% endif %}</li>
+      {% else %}<li class="small">Nenhuma auditoria registrada. Ela é feita pelo projeto 3.2 (Laboratório de Acessibilidade e IHC).</li>{% endfor %}</ul>
+    {% if pode('editar') %}
+    <form method="post" action="{{ url_for('registros.auditoria_acess') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="field"><label for="c-data">Data do relatório</label><input id="c-data" name="data" type="date" class="input" max="{{ hoje }}"></div>
+        <div class="field"><label for="c-ver">Versão do app avaliada</label><input id="c-ver" name="versao" class="input" maxlength="40" value="{{ VERSAO }}"></div>
+        <div class="field"><label for="c-tot">Itens críticos WCAG 2.2 AA</label><input id="c-tot" name="itens_criticos" class="input" inputmode="numeric"></div>
+        <div class="field"><label for="c-ok">Itens críticos atendidos</label><input id="c-ok" name="itens_criticos_atendidos" class="input" inputmode="numeric"></div>
+        <div class="field full"><label for="c-rel">Relatório (referência)</label><input id="c-rel" name="relatorio_referencia" class="input" maxlength="200"></div>
+      </div>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('check') }}Registrar auditoria</button></div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card" id="incidentes" aria-labelledby="t-inc">
+    <h2 id="t-inc">{{ icone('triangle-alert') }} Incidentes de dados pessoais (K11)</h2>
+    <ul class="list-rows mt-8">
+      {% for r in incidentes %}
+      <li class="small"><strong>{{ r.data | data_br }}</strong> · {{ r.situacao }} · {{ r.descricao }}
+        <ol class="passos-incidente">
+          <li>Coleta suspensa: {{ 'sim' if r.suspendeu_piloto else 'não se aplica ou não marcada' }}</li>
+          {% for campo, rotulo, passo in [('coordenacao_nti_avisados_em', 'Coordenação docente e NTI avisados', 'avisados'),
+                                          ('encarregado_comunicado_em', 'Procuradoria/encarregado de dados comunicado', 'encarregado'),
+                                          ('causa_corrigida_em', 'Causa corrigida', 'corrigido')] %}
+          <li>{{ rotulo }}: {% if r[campo] %}{{ r[campo] | data_br }}{% elif pode('editar') and r.situacao == 'aberto' %}
+            <form method="post" action="{{ url_for('registros.incidente_passo', iid=r.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="passo" value="{{ passo }}"><button class="btn btn-ghost btn-sm" type="submit">feito hoje</button></form>{% else %}pendente{% endif %}</li>
+          {% endfor %}
+        </ol>
+        {% if r.situacao == 'aberto' and pode('editar') %}<form method="post" action="{{ url_for('registros.incidente_passo', iid=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="passo" value="encerrar"><button class="btn btn-ghost btn-sm" type="submit">Encerrar incidente</button></form>{% endif %}
+      </li>
+      {% else %}<li class="small">Nenhum incidente registrado. Meta: zero.</li>{% endfor %}
+    </ul>
+    {% if pode('editar') %}
+    <form method="post" action="{{ url_for('registros.incidente') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="field"><label for="i-data">Data</label><input id="i-data" name="data" type="date" class="input" max="{{ hoje }}"></div>
+        <div class="field"><label for="i-dados">Dados afetados</label><input id="i-dados" name="dados_afetados" class="input" maxlength="300"></div>
+        <div class="field full"><label for="i-desc">O que aconteceu</label><textarea id="i-desc" name="descricao" class="textarea" maxlength="1000"></textarea></div>
+        <div class="field full"><label for="i-exp">Exposto para quem</label><input id="i-exp" name="exposto_para" class="input" maxlength="300"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="suspender" value="1" checked><span>Suspender a coleta do piloto agora</span></label>
+      <div><button class="btn btn-danger" type="submit">{{ icone('triangle-alert') }}Registrar incidente</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card mt-24" aria-labelledby="t-rotas">
+  <h2 id="t-rotas">{{ icone('route') }} Rotas conferidas em campo</h2>
+  <ul class="list-rows mt-8">{% for r in rotas %}<li class="small"><a href="{{ url_for('publico.rota', de=r.de, para=r.para, sem_escadas='1' if r.sem_escadas else '') }}">{{ r.de }} → {{ r.para }}</a>
+    · {{ 'sem escadas' if r.sem_escadas else 'a pé' }} · {{ r.data | data_br }} · {{ r.quem_conferiu }} · {{ 'ok' if r.resultado == 'ok' else 'com obstáculos' }}{% if r.observacao %} · {{ r.observacao }}{% endif %}</li>
+    {% else %}<li class="small">Nenhuma rota conferida. Na tela Como chegar, quem é da equipe registra a conferência de uma rota (com o projeto 3.2 e o NAI).</li>{% endfor %}</ul>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{# Andares do prédio no painel da vista (incluído em vista_painel.html; mapa3d.andares_do_painel). #}
+{% set m3 = mapa3d_andares(l.chave) if mapa3d_andares is defined else none %}
+{% if m3 %}
+<section aria-label="Andares do prédio">
+  <h3>{{ icone('layers') }}Andares</h3>
+  <ul class="m3-andares-lista">
+    {% for a in m3.linhas %}
+    <li>
+      <span><span class="m3-andar-nome">{{ a.nome }}</span>
+        {% if a.planta %}<span class="badge badge-ok">Planta publicada</span>{% else %}<span class="badge badge-outline">Planta não levantada</span>{% endif %}
+        {% if a.banheiros %}<span class="small muted"> · {{ a.banheiros }} {{ 'banheiro' if a.banheiros == 1 else 'banheiros' }}{% if a.acessiveis %} ({{ a.acessiveis }} acessível){% endif %}</span>{% endif %}</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-m3-andar="{{ a.andar }}">Ver em 3D</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {# rodada 6 (agente Maquete, M4): a maquete do prédio, salas e trajeto entre andares; um link, não um marcador #}
+  {% if m3.url_planta %}<p class="mt-8"><a class="btn btn-primary btn-sm" href="{{ url_for('maquete.pagina', chave=l.chave) }}" id="m3-abrir-maquete">{{ icone('box') }}Abrir maquete</a></p>{% endif %}
+  <p class="vista-fonte">{{ m3.n }} {{ 'andar' if m3.n == 1 else 'andares' }}: {{ m3.fonte }}.{% if m3.url_planta %} <a href="{{ m3.url_planta }}">Planta interna</a>.{% endif %}</p>
+</section>
+{% endif %}

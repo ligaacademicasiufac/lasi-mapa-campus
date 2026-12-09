@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{# Lugares com guia 3D publicado (rodada 5, agente Descoberta, D4): a mesma regra do convite "Ver o guia"
+   (holograma.oferta): história publicada num lugar público e guia que não foi retirado do ar. #}
+{% block titulo %}Guia 3D{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('camera.inicio') }}">Câmera</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Guia 3D</span>
+</nav>
+<section class="cam" aria-labelledby="guias-titulo">
+  <h1 id="guias-titulo">Guia 3D</h1>
+  <p class="cam-linha">Conta a história do lugar.</p>
+  {% if lista %}
+  <ul class="cam-guias" role="list" id="tour-guias-lista">
+    {% for x in lista %}
+    <li class="cam-guia card card-tight">
+      <div class="cam-guia-texto">
+        <h2 class="cam-guia-nome">{{ x.nome }}</h2>
+        <p class="small muted">{{ x.tipo_nome }}{% if x.predio %} · {{ x.predio }}{% endif %}</p>
+      </div>
+      <div class="cam-guia-acoes">
+        <a class="btn btn-primary" href="{{ x.url_guia }}">{{ icone('sparkles') }}Ver o guia<span class="sr-only"> de {{ x.nome }}</span></a>
+        <a class="btn btn-secondary" href="{{ x.url_lugar }}">Ver o lugar<span class="sr-only"> {{ x.nome }}</span></a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty" id="tour-guias-lista">
+    <p class="empty-titulo">Nenhum lugar tem guia 3D ainda.</p>
+    <p class="small">O guia aparece quando a equipe publica a história de um lugar.</p>
+    <a class="btn btn-secondary" href="{{ url_for('acervo.lista_publica') }}">{{ icone('history') }}Ver as histórias</a>
+  </div>
+  {% endif %}
+  <section class="cam-passos" aria-labelledby="guias-qr-t">
+    <h2 id="guias-qr-t">Pelo QR da porta</h2>
+    <ol class="cam-passos-lista">
+      <li>Ache o QR na porta.</li>
+      <li>Leia com o celular.</li>
+      <li>Toque em "Ver o guia".</li>
+    </ol>
+    <a class="btn btn-secondary" href="{{ url_for('camera.leitor') }}">{{ icone('scan-line') }}Ler o QR</a>
+  </section>
+</section>
+{% endblock %}

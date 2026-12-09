@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ e.nome_exibido }} · campo{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('vista.equipe.painel') }}">Vista e pontos</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ e.nome_exibido }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ e.nome_exibido }}</h1>
+  <p class="small muted">{% if e.perto %}Perto de {{ e.perto[0].predio.nome }} · {% endif %}<a href="https://www.openstreetmap.org/{{ e.osm }}" rel="noopener">OSM {{ e.osm }}</a>
+    {% if e.levantamento %} · último levantamento em {{ e.levantamento.levantado_em | data_br }}{% endif %}</p>
+</section>
+{% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset class="card stack"><legend class="sr-only">Vagas</legend>
+    <h2>{{ icone('car') }}Vagas contadas</h2>
+    <div class="vista-form-linha vista-form-numeros">
+      {% for campo, rotulo in [('vagas_total', 'Total'), ('vagas_pcd', 'PcD'), ('vagas_idosos', 'Pessoa idosa'), ('vagas_moto', 'Motos')] %}
+      <div class="field">
+        <label for="{{ campo }}">{{ rotulo }}</label>
+        <input id="{{ campo }}" name="{{ campo }}" class="input input-lg" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+               value="{{ atual.get(campo) if atual.get(campo) is not none else '' }}"{{ m.invalido(erros, campo) }}>
+        {{ m.campo_erro(erros, campo) }}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="vista-referencia" data-referencia-legal>{{ icone('accessibility', 'i i-sm') }} Referência legal: 2% PcD, no mínimo 1 ({{ LEI_PCD[0].split(':')[0] }}); 5% para pessoas idosas ({{ LEI_IDOSOS[0].split(':')[0] }}).
+      Conte o que está sinalizado no local.</p>
+  </fieldset>
+  {% for campo, titulo, opcoes in [('coberto', 'Coberto?', COBERTO), ('acesso', 'Quem pode estacionar?', ACESSO), ('cobranca', 'Cobrança', COBRANCA)] %}
+  <fieldset class="campo-pergunta card"><legend>{{ titulo }}</legend>
+    <div class="segmented">
+      {% for k, nome in opcoes.items() %}<label><input type="radio" name="{{ campo }}" value="{{ k }}"{% if atual.get(campo) == k %} checked{% endif %}><span>{{ nome }}</span></label>{% endfor %}
+      <label><input type="radio" name="{{ campo }}" value=""{% if not atual.get(campo) %} checked{% endif %}><span>Não sei</span></label>
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="field card">
+    <label for="observacoes">Observações</label>
+    <textarea id="observacoes" name="observacoes" class="textarea" maxlength="500" placeholder="Ex.: 2 vagas PcD sem sinalização no piso.">{{ atual.get('observacoes', '') }}</textarea>
+    <span class="hint">Sem placas de carro nem nomes de pessoas.</span>
+  </div>
+  <div class="barra-salvar"><button class="btn btn-primary btn-block" type="submit">{{ icone('check') }}Salvar (levantado hoje)</button></div>
+</form>
+{% endblock %}

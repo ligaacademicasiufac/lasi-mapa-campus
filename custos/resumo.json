@@ -1,0 +1,218 @@
+{
+ "projeto": "3.7 Mapeamento Inteligente do Campus",
+ "gerado_em": "2026-12-08T00:22:36-05:00",
+ "referencia_precos": "Preços consultados em 05/12/2026 (os da expansão, em 06/12/2026); US$ 1 = R$ 5,6645 (PTAX média de novembro/2026).",
+ "cenarios": [
+  {
+   "id": "minimo",
+   "nome": "Mínimo",
+   "descricao": "Voluntários com horas de extensão certificadas, VM do NTI, software livre, 30 adesivos com QR no CCET e o Wi-Fi do NTI no lugar dos sensores.",
+   "implantacao": 140.25,
+   "mensal": 1.06,
+   "anual": 12.75,
+   "bolsas_ano": 0.0,
+   "bolsistas": 0,
+   "primeiro_ano": 153.0
+  },
+  {
+   "id": "recomendado",
+   "nome": "Recomendado (2027)",
+   "descricao": "Plano de 2027 (Fases 1 e 2): placas com QR nas 30 portas do CCET e nas 95 salas do NURCA, placas 3D com Braille nas 30 do CCET, kit do piloto de ocupação, 3 mapathons, evento nacional, 1 bolsa PIBIT, a parcela do servidor compartilhado e o espaço dos arquivos enviados.",
+   "implantacao": 3102.92,
+   "mensal": 1092.22,
+   "anual": 13106.69,
+   "bolsas_ano": 8400.0,
+   "bolsistas": 1,
+   "primeiro_ano": 16209.61
+  },
+  {
+   "id": "escala",
+   "nome": "Escala (2028)",
+   "descricao": "Fase 3 (2028): Campus Floresta, 300 portas a mais, placas 3D nas outras 81 salas do NURCA, servidor próprio com tiles e API para o Portal 3.4, 2 bolsas PIBIT (uma por campus). Mostra só o gasto de 2028, com o Recomendado já feito.",
+   "implantacao": 4335.33,
+   "mensal": 1816.44,
+   "anual": 21797.22,
+   "bolsas_ano": 16800.0,
+   "bolsistas": 2,
+   "primeiro_ano": 26132.55
+  }
+ ],
+ "linhas_extras": [
+  {
+   "rotulo": "Tempo de servidores (custo econômico, não é desembolso)",
+   "valores": {
+    "minimo": 12551.26,
+    "recomendado": 12551.26,
+    "escala": 25102.52
+   }
+  },
+  {
+   "rotulo": "Economia por ano",
+   "valores": {
+    "minimo": 40984.09,
+    "recomendado": 40984.09,
+    "escala": 68961.88
+   }
+  }
+ ],
+ "laboratorio": {
+  "titulo": "Não precisa de laboratório próprio: bancada numa sala que já existe",
+  "descricao": "O trabalho é no campo (celular e trena) e no computador de cada pessoa da equipe; o piloto fica no espaço escolhido com o NTI. Só aparece a opção de uma bancada numa sala da LASI ou do CCET, com armário para guardar o kit. Construir uma sala não faz sentido para este projeto.",
+  "itens": [
+   {
+    "item": "Armário de aço para guardar o kit de campo e o piloto (1)",
+    "valor": 1098.93,
+    "fonte": "Mediana de 180 compras de universidades e institutos federais (base comum)"
+   },
+   {
+    "item": "Trenas laser (kit de campo) (2)",
+    "valor": 320.0,
+    "fonte": "Mediana de 5 compras"
+   },
+   {
+    "item": "Placas ESP32 (6)",
+    "valor": 284.7,
+    "fonte": "Mediana de 12 compras"
+   },
+   {
+    "item": "Sensores PIR HC-SR501 (6)",
+    "valor": 72.0,
+    "fonte": "Mediana de 5 lojas"
+   },
+   {
+    "item": "Sensores ToF VL53L1X (4)",
+    "valor": 484.64,
+    "fonte": "Um preço só (IN 65, art. 6º, § 5º)"
+   },
+   {
+    "item": "Fontes USB 5 V (6)",
+    "valor": 94.62,
+    "fonte": "Mediana de 3 compras"
+   },
+   {
+    "item": "Filamento PLA dos cases (0,50)",
+    "valor": 55.5,
+    "fonte": "Mediana de 3 lojas"
+   }
+  ],
+  "total": 2410.39,
+  "mensal": 2.88,
+  "nota": "Trenas e kit do piloto já estão no Recomendado; só o armário é a mais. Custo por mês depois de pronta: energia de 3,47 kWh dos 6 contadores ESP32 na tarifa B3 sem tributos; se o campus for grupo A4 (não confirmado), R$ 0,93."
+ },
+ "economia": {
+  "itens": [
+   {
+    "item": "Manutenção do mapa e do cadastro feita pela equipe, sem contratar empresa",
+    "valor_ano": 30300.0,
+    "como": "Horas por ano das tarefas recorrentes do PRODUCAO.md §10 (avisos, revisão, QR, grade, piloto, operação, registros) x R$ 150,00 por hora de serviço técnico (contrato MGI); com o teto de R$ 180,00 seria 20% a mais"
+   },
+   {
+    "item": "Licença de plataforma comercial de mapa de campus evitada",
+    "valor_ano": 5777.79,
+    "como": "US$ 85 por mapa por mês (Mappedin Advanced, preço de lista mínimo) x 12 x PTAX, paga pela UFAC (IOF 0%); no Escala, 2 mapas (Rio Branco e Campus Floresta)"
+   },
+   {
+    "item": "Horas de servidores para montar à mão a ocupação das salas",
+    "valor_ano": 794.72,
+    "como": "8 h por semestre (premissa) x 2 semestres x R$ 49,67 por hora de TAE; o painel de ocupação faz a conta"
+   },
+   {
+    "item": "Tempo dos calouros procurando salas (economia de tempo, não é dinheiro)",
+    "valor_ano": 3210.58,
+    "como": "2.650 vagas x 54% que usam o mapa x 10 min (premissa) = 238,5 h x R$ 13,46 por hora (valor da hora de estudante pela bolsa PIBIT: R$ 700 / 52 h por mês)"
+   },
+   {
+    "item": "Mapa impresso de bolso que não precisa ser feito",
+    "valor_ano": 901.0,
+    "como": "Premissa da equipe LASI: 1 folheto 15 x 21 cm por vaga ofertada x R$ 0,34 (mediana de compras públicas); só vale se a recepção fosse imprimir mapa"
+   }
+  ],
+  "total_ano": 40984.09,
+  "nota": "Valores do cenário Recomendado. Mínimo: R$ 40.984,09 por ano; Escala: R$ 68.961,88 (dois campi). A linha dos calouros é tempo, não dinheiro; sem ela e sem o mapa impresso, a economia do Recomendado é R$ 36.872,51."
+ },
+ "software": {
+  "sloc": 25375,
+  "pessoas_mes": 102.98,
+  "prazo_meses": 16.02,
+  "valor_min": 2348050.92,
+  "valor_max": 2817661.11,
+  "metodo": "COCOMO II.2000 com fatores nominais (A = 2,94, B = 0,91, soma dos fatores 18,97, C = 3,67, D = 0,28, 152 h por pessoa-mês; Model Definition Manual, Boehm et al., USC). Horas x R$ 150 (contrato MGI de 2026) a R$ 180 (contrato UFMG de 2026)."
+ },
+ "financiamento": [
+  {
+   "necessidade": "Bolsa da frente F3 e da operação (12 meses)",
+   "fonte": "[Edital PROPEG nº 14/2026, PIBIT/UFAC](https://www3.ufac.br/propeg/2026/edital-propeg-no-14-2026-pibit-programa-institucional-de-iniciacao-cientifica-desenvolvimento-tecnologico-e-inovacao-2026-2027/edital-propeg-n-14_2026-pibit.pdf): R$ 700,00, 12 meses, 12 h por semana, 12 bolsas; ou o [PIBIC](https://www3.ufac.br/propeg/2026/edital-propeg-no-12-2026-pibic-programa-institucional-de-iniciacao-cientifica-2026-2027/edital-propeg-n-12_2026-pibic.pdf) (215 bolsas)",
+   "situacao": "A edição 2026/2027 abriu em maio/2026 e as bolsas começaram em 01/09/2026; a de 2027/2028 deve seguir o mesmo calendário. Exige docente orientador(a) com 40 h ou dedicação exclusiva e plano de trabalho"
+  },
+  {
+   "necessidade": "Placas com QR code de todas as salas",
+   "fonte": "PREFCAM e PROPLAN (interesse direto da gestão, doc 05), compra pela PRAD",
+   "situacao": "Proposta com o painel de ocupação planejada na Fase 2"
+  },
+  {
+   "necessidade": "Kit do piloto (ESP32, sensores, fontes)",
+   "fonte": "Compra pela PRAD com tombamento, recurso do CCET ou da PROPLAN; empréstimo de kits da Engenharia Elétrica (doc 05)",
+   "situacao": "Só se o NTI não exportar o Wi-Fi (opção A, R$ 0)"
+  },
+  {
+   "necessidade": "Lanche dos mapathons",
+   "fonte": "Apoio do CCET ou da PROEX a evento de extensão; a ação registrada no [fluxo contínuo](https://www3.ufac.br/proex/2026/edital-daex-proex-no-01-2026-apoio-a-realizacao-de-acoes-de-extensao-fluxo-continuo) não recebe recurso, só certificação",
+   "situacao": "Pedido por evento; sem apoio, o mapathon acontece sem lanche"
+  },
+  {
+   "necessidade": "Apresentação em evento nacional",
+   "fonte": "[Edital Daex/Proex nº 11/2026](https://www3.ufac.br/proex/2026/edital-daex-proex-no-11-2026-apoio-para-apresentacao-de-trabalhos-em-eventos): até R$ 2.500,00 por discente do Campus Rio Branco e R$ 3.000,00 do Campus Floresta, parcela única (`ufac_auxilio_evento_discente_2026`)",
+   "situacao": "Edital anual; até 30 discentes em 2026"
+  },
+  {
+   "necessidade": "Bolsas para mapathons nos bairros (setembro a dezembro)",
+   "fonte": "[Edital Daex/Proex nº 14/2026, Ações Regionais](https://www3.ufac.br/proex/2026/edital-daex-proex-n-o-14-2026-acoes-regionais-de-extensao-universitaria/edital-regional.pdf): 2 bolsistas por 4 meses, R$ 700,00",
+   "situacao": "Só para ações nos bairros listados no edital (ex.: Cidade do Povo): serve a um mapathon do bairro com a comunidade, não ao campus"
+  },
+  {
+   "necessidade": "Campus Floresta, API e dados abertos (2028)",
+   "fonte": "[FAPAC](https://fapac.ac.gov.br/) (editais estaduais); [CNPq](https://www.gov.br/cnpq/pt-br) (chamadas de extensão e popularização da ciência); P&D da Lei nº 8.387/1991 via CAPDA/SUFRAMA: a UFAC é ICT credenciada (Resolução nº 47/2024/CAPDA, [lista de ICTs](https://www.gov.br/suframa/pt-br/assuntos/pdi/capda/credenciadas/icts), consultada em 05/12/2026)",
+   "situacao": "Acompanhar com a coordenação docente; não há chamada aberta para o tema em dez/2026"
+  },
+  {
+   "necessidade": "Servidor, domínio e backups",
+   "fonte": "Caixa da LASI (R$ 11,86 por mês, R$ 40,00 por ano e R$ 0,03 por mês) ou VM do NTI sem custo direto",
+   "situacao": "Decisão da diretoria da LASI"
+  },
+  {
+   "necessidade": "Trabalho de campo e comunidade",
+   "fonte": "Rede YouthMappers e comunidade OSM Brasil (doc 05 e doc 08): apoios a trabalho de campo e material de mapathon",
+   "situacao": "Edições futuras a confirmar; pedido do capítulo da UFAC"
+  }
+ ],
+ "opcoes": {
+  "titulo": "Opções fora dos totais: foto aérea por drone e fundo verde do guia 3D",
+  "itens": [
+   {
+    "item": "Foto aérea: aerolevantamento contratado",
+    "valor": 6154.35,
+    "fonte": "p37_aerofotogrametria_ibiam_2026"
+   },
+   {
+    "item": "Foto aérea: drone próprio para mapeamento",
+    "valor": 13337.0,
+    "fonte": "p37_drone_20mp_mediana"
+   },
+   {
+    "item": "Foto aérea: parceiro com drone",
+    "valor": 0.0,
+    "fonte": "p37_drone_seict_ac_2026"
+   },
+   {
+    "item": "Guia 3D: fundo verde para gravar a pessoa",
+    "valor": 139.99,
+    "fonte": "p37_fundo_chroma_key"
+   }
+  ]
+ },
+ "arquivos": {
+  "md": "CUSTOS.md",
+  "xlsx": "planilha_custos.xlsx",
+  "pdf": "CUSTOS.pdf"
+ }
+}

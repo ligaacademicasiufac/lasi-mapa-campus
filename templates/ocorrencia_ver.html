@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}Ocorrência {{ o.protocolo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('ocorrencias.inicio') }}">Ocorrências</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ o.protocolo }}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="vista-eyebrow">{{ icone(c.icone) }}{{ GRUPOS[c.grupo] }} · {{ o.protocolo }}</p>
+  <h1>{{ c.nome }}</h1>
+  <div class="row">{{ oc.situacao(o) }}<span class="small muted">{{ lugar }} · {{ idade }}{% if o.confirmacoes %} · {{ o.confirmacoes }} também {{ 'viu' if o.confirmacoes == 1 else 'viram' }}{% endif %}</span></div>
+</section>
+{% if c.grupo == 'seguranca' %}{{ oc.emergencia(compacta=true, assedio=(o.categoria == 'assedio')) }}{% endif %}
+
+{% if c.grupo != 'seguranca' and o.situacao in ('nova', 'em_analise', 'encaminhada') %}
+<div class="row oc-votos" id="tour-oc-votos">
+  {% for tipo, rotulo, ic in [('confirma', 'Também vi isso', 'thumbs-up'), ('resolvido', 'Já foi resolvido', 'circle-check')] %}
+  <form method="post" action="{{ url_for('ocorrencias.voto', protocolo=o.protocolo) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn {{ 'btn-primary' if tipo == 'confirma' else 'btn-secondary' }}" type="submit" name="tipo" value="{{ tipo }}">{{ icone(ic) }}{{ rotulo }}</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if dono %}
+<section class="card stack mt-16" aria-labelledby="t-meu">
+  <h2 id="t-meu">{{ icone('user') }}O que você enviou</h2>
+  {% if o.descricao %}<p>{{ o.descricao }}</p>{% else %}<p class="muted">Sem texto.</p>{% endif %}
+  {% if fotos %}<div class="oc-galeria">{% for f in fotos %}<a href="{{ url_for('ocorrencias.foto', arquivo=f.arquivo) }}"><img src="{{ url_for('ocorrencias.foto', arquivo=f.arquivo) }}" alt="Foto {{ loop.index }} enviada" loading="lazy" width="{{ f.largura or 320 }}" height="{{ f.altura or 200 }}"></a>{% endfor %}</div>{% endif %}
+</section>
+{% endif %}
+
+<section class="stack mt-16" aria-labelledby="t-tempo">
+  <h2 id="t-tempo">{{ icone('history') }}Linha do tempo</h2>
+  {{ oc.linha_do_tempo(eventos) }}
+</section>
+<div class="row mt-16">
+  <a class="btn btn-secondary" href="{{ url_for('ocorrencias.inicio') }}">Todas as ocorrências</a>
+  <a class="btn btn-ghost" href="{{ url_for('ocorrencias.nova') }}">{{ icone('flag') }}Reportar outra</a>
+</div>
+{% endblock %}

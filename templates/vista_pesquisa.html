@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}Pesquisa e laboratórios{% endblock %}
+{% block css %}{{ v.css() }}{% endblock %}
+{% block js %}{{ v.js() }}{% endblock %}
+{% macro detalhes(it, com_local_texto=false) %}
+{% if it.descricao or it.areas or it.fonte_url or (com_local_texto and it.local_texto) %}
+<details class="vista-mais">
+  <summary>Detalhes</summary>
+  {% if it.descricao %}<p class="small">{{ it.descricao }}</p>{% endif %}
+  {% if com_local_texto and it.local_texto %}<p class="small muted">Na página: "{{ it.local_texto }}".</p>{% endif %}
+  {% if it.areas %}<div class="vista-fatos">{% for a in it.areas %}<span class="vista-fato">{{ a }}</span>{% endfor %}</div>{% endif %}
+  {% if it.fonte_url %}<a class="small" href="{{ it.fonte_url }}" rel="noopener">{{ icone('external-link', 'i i-sm') }}Fonte{% if it.fonte_data %} ({{ it.fonte_data | data_br }}){% endif %}</a>{% endif %}
+</details>
+{% endif %}
+{% endmacro %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="vista-topo-pagina">
+  <nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Pesquisa</span></nav>
+  <h1>Pesquisa e laboratórios</h1>
+  {# passada de interface (06/12/2026): números em cartões; descrições e áreas de cada laboratório em "Detalhes" #}
+  <div class="kpis kpis-pagina">
+    <div class="kpi"><span class="kpi-num">{{ n }}</span><span class="kpi-label">espaços de pesquisa</span></div>
+    <div class="kpi"><span class="kpi-num">{{ grupos | length }}</span><span class="kpi-label">prédios</span></div>
+    <div class="kpi"><span class="kpi-num">{{ conferidos }}</span><span class="kpi-label">conferidos em campo</span></div>
+    <div class="kpi"><span class="kpi-num">{{ sem_local | length }}</span><span class="kpi-label">com local a conferir</span></div>
+  </div>
+</section>
+
+{{ v.mapa(modo='3d', foco='pesquisa', rotulo='Mapa com os prédios que têm laboratórios ou salas de pesquisa', destaques=grupos | map(attribute='local.chave') | list, embutida=true) }}
+<details class="como-funciona">
+  <summary>{{ icone('circle-help') }}<span>De onde vem a lista</span></summary>
+  <div class="como-funciona-corpo">
+    <p class="small">Lista pública de laboratórios multiusuário da PROPPI (coleta de {{ (proppi.fonte or {}).get('coletado_em', '') | data_br }}),
+      mapa oficial da UFAC, OpenStreetMap e o cadastro da equipe. "A conferir" até a equipe confirmar no local.</p>
+    <p class="small">{% for f, q in fontes.items() %}{{ f }}: {{ q }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+</details>
+
+{% if sem_local %}
+<section class="vista-grupo" aria-labelledby="t-sem-local">
+  <h2 id="t-sem-local">{{ icone('circle-help') }}Localização a conferir <span class="count small muted">{{ sem_local | length }}</span></h2>
+  <ul class="vista-itens">
+    {% for it in sem_local %}
+    <li class="vista-item" id="{{ it.id }}">
+      <div class="vista-item-topo"><strong>{{ it.titulo }}</strong>{{ v.estado(it) }}<span class="badge badge-outline">{{ it.fonte }}</span></div>
+      {{ detalhes(it, true) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% for g in (grupos if todas else grupos[:10]) %}
+<section class="vista-grupo vista-cartao" id="g-{{ g.local.chave }}" aria-labelledby="t-g-{{ loop.index }}">
+  <h2 id="t-g-{{ loop.index }}">{{ icone('building-2') }}<a href="{{ url_for('publico.local', chave=g.local.chave) }}">{{ g.local.nome }}</a>{% if g.codigo and g.codigo not in g.local.nome %} <span class="small muted">Bloco {{ g.codigo }}</span>{% endif %}
+    <span class="count small muted">{{ g.itens | length }}</span></h2>
+  <ul class="vista-itens">
+    {% for it in g.itens %}
+    <li class="vista-item" id="{{ it.id }}">
+      <div class="vista-item-topo">
+        {% if it.url %}<a href="{{ it.url }}"><strong>{{ it.titulo }}</strong></a>{% else %}<strong>{{ it.titulo }}</strong>{% endif %}
+        {{ v.estado(it) }}<span class="badge badge-outline">{{ it.fonte }}</span>
+        {% if it.tipo_nome %}<span class="small muted">{{ it.tipo_nome }}</span>{% endif %}
+        {% if it.andar is defined and it.andar is not none %}<span class="small muted">{{ andar_nome(it.andar) }}</span>{% endif %}
+        {% if it.sala %}<span class="small muted">sala {{ it.sala }}</span>{% endif %}
+      </div>
+      {{ detalhes(it) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% if not todas and grupos | length > 10 %}{{ m.mostrar_todas(grupos | length, 'Mostrar todos os prédios') }}{% endif %}
+
+{% if outros_campi %}
+<details class="vista-grupo">
+  <summary>Outros campi na lista da PROPPI ({{ outros_campi | length }})</summary>
+  <ul class="vista-linhas mt-8">{% for x in outros_campi %}<li><a href="{{ x.url }}" rel="noopener">{{ x.nome }}</a> <span class="small muted">Campus {{ x.campus }}</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

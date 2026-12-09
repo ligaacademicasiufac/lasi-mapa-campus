@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block titulo %}Indicadores{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-indicadores">
+  <p class="eyebrow">Doc 09, seção 3</p>
+  <h1>Indicadores K1 a K12</h1>
+  <p class="lead">Cada indicador com a fórmula do planejamento, a meta de 2027, o valor de hoje e o registro que o alimenta. K1, K2, K5 e K10 decidem os portões das Fases 1 e 2.</p>
+</section>
+<section class="card">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de indicadores">
+    <table class="table">
+      <thead><tr><th scope="col">Indicador</th><th scope="col">Fórmula</th><th scope="col" class="num">Hoje</th><th scope="col">Meta 2027</th><th scope="col">Fonte no app</th></tr></thead>
+      <tbody>
+      {% for k in ordem %}{% set v = valores[k] %}
+      <tr><th scope="row">{{ k }} · {{ v.ficha[0] }}{% if k == 'K1' and v.aproximado %} <span class="badge badge-warn">aproximado</span>{% endif %}</th>
+        <td class="small">{{ v.ficha[1] }}</td>
+        <td class="num"><strong>{% if v.valor is none %}-{% elif k in ('K5', 'K9', 'K11', 'K12') %}{{ v.valor | int }}{% elif k == 'K6' %}{{ '%.1f' | format(v.valor) | replace('.', ',') }}{% else %}{{ v.valor | pct }}{% endif %}</strong>
+          {% if v.den %}<span class="small muted d-block">{{ v.num | int }} de {{ v.den | int }}</span>{% endif %}</td>
+        <td class="small"><span class="dot {{ 'dot-ok' if v.ok else ('dot-warn' if v.ok is sameas false else 'dot-muted') }}"></span> {{ v.ficha[2] }}</td>
+        <td class="small">{{ v.ficha[3] }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">"-" quer dizer que ainda não há dado. K5 conta entradas no site por mês (estimativa de sessões, sem cookies nem IP). K10 só existe depois que o piloto for ligado.</p>
+</section>
+
+<section class="card mt-24" aria-labelledby="t-hist">
+  <h2 id="t-hist">Histórico mensal</h2>
+  {% if historico %}
+  <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Histórico mensal dos indicadores">
+    <table class="table">
+      <thead><tr><th scope="col">Mês</th>{% for k in ordem %}<th scope="col" class="num">{{ k }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for mes, por in historico %}<tr><th scope="row">{{ mes }}</th>{% for k in ordem %}{% set r = por.get(k) %}
+        <td class="num small">{% if not r or r.valor is none %}-{% elif k in ('K5', 'K9', 'K11', 'K12') %}{{ r.valor | int }}{% elif k == 'K6' %}{{ '%.1f' | format(r.valor) | replace('.', ',') }}{% else %}{{ r.valor | pct }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<p class="small">A rotina <code>python tarefas.py indicadores</code> guarda o valor de cada mês (no loop, uma vez por dia).</p>{% endif %}
+  <p class="mt-8"><a class="btn btn-secondary btn-sm" href="{{ url_for('registros.indicadores_csv') }}">{{ icone('download') }}Baixar o histórico (CSV)</a></p>
+</section>
+{% endblock %}

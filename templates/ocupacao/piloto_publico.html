@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block titulo %}Piloto de ocupação em tempo real{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Perguntas frequentes</p>
+  <h1>Piloto de ocupação em tempo real</h1>
+  <p class="lead">Um teste em um único espaço de alto uso para mostrar se ele está vazio ou cheio, sem identificar ninguém.</p>
+</section>
+
+{% if estado.ripd %}
+<div class="notice notice-ok mb-24" role="status">{{ icone('shield-check') }}<p>RIPD e este texto aprovados em {{ estado.ripd.data | data_br }} por {{ estado.ripd.quem_aprovou }} ({{ estado.ripd.referencia }}).
+  Situação do piloto: {% if estado.estado == 'ativo' %}em funcionamento{% elif estado.estado == 'suspenso' %}coleta suspensa{% else %}aguardando instalação{% endif %}.</p></div>
+{% else %}
+<div class="notice notice-warn mb-24" role="status">{{ icone('info') }}<p><strong>Texto proposto pela equipe LASI, a validar.</strong> O piloto ainda não coleta nada:
+  ele só começa depois que o relatório de impacto à proteção de dados (RIPD) e este texto forem aprovados pela coordenação do projeto e pela
+  Procuradoria/encarregado de dados da UFAC.</p></div>
+{% endif %}
+
+<div class="duas-colunas">
+  <div class="stack">
+    <section class="card"><h2>O que é medido?</h2>
+      <p class="small">Só o número agregado de cada janela de 10 a 15 minutos: quantas pessoas (ou dispositivos conectados) havia no espaço, ou se havia alguém.
+        O contador pode ser a contagem de conexões por ponto de acesso Wi-Fi exportada pelo NTI, um sensor de presença (PIR) ou um sensor de distância na porta (ToF).</p></section>
+    <section class="card"><h2>O que nunca é coletado?</h2>
+      <p class="small">Endereço MAC, IP, login, nome, imagem ou qualquer identificador de aparelho ou pessoa. O sistema recusa envios com esses campos. Câmeras estão fora do projeto.</p></section>
+    <section class="card"><h2>O que aparece no mapa?</h2>
+      <p class="small">Só a faixa: vazio, baixo, médio ou alto (com sensor de presença: vazio ou em uso). A contagem exata não é publicada, para não expor salas pequenas.</p></section>
+  </div>
+  <div class="stack">
+    <section class="card"><h2>Para que serve?</h2>
+      <p class="small">Gestão de espaços pela PREFCAM e PROGRAD (comparar o uso planejado com o real) e informação para quem procura um lugar.
+        É proibido usar para controle de frequência, avaliação de pessoas ou vigilância.</p></section>
+    <section class="card"><h2>Por quanto tempo fica guardado?</h2>
+      <p class="small">As contagens de cada janela ficam {{ retencao }} dias. Depois disso fica só a média por hora, que não identifica ninguém.</p></section>
+    <section class="card"><h2>Como saber mais ou não participar?</h2>
+      <p class="small">No caso do Wi-Fi, desconectar o aparelho da rede da UFAC tira ele da contagem. Dúvidas: coordenação do projeto, pelo e-mail institucional da LASI,
+        ou a Procuradoria/encarregado de dados da UFAC. Incidentes suspendem a coleta na hora e seguem o plano de resposta do projeto.</p></section>
+  </div>
+</div>
+
+<section class="card mt-24" aria-labelledby="t-espacos">
+  <h2 id="t-espacos">Espaço do piloto</h2>
+  {% if espacos %}
+  <ul class="list-rows mt-8">{% for e in espacos %}<li><a href="{{ url_for('publico.sala', chave=e.sala.chave) }}"><strong>{{ e.sala.titulo }}</strong></a>
+    <span class="small muted">{{ e.metodo }}</span>
+    {% set st = e.situacao %}{% if st.estado == 'ativo' and st.faixa %}<span class="badge badge-info">{{ FAIXAS[st.faixa] }}</span>{% elif st.estado == 'aguardando_sensor' %}<span class="badge">Aguardando sensor</span>{% elif st.estado == 'sem_leitura_recente' %}<span class="badge badge-warn">Sem leitura recente</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="small">Aguardando sensor: nenhum contador instalado ainda.</p>{% endif %}
+</section>
+{% endblock %}

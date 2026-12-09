@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}Vista 3D do campus{% endblock %}
+{% block css %}{{ v.css() }}{% endblock %}
+{% block js %}{{ v.js() }}{% endblock %}
+{% block main_classe %}vista-pagina{% endblock %}
+{% block conteudo %}
+<div class="vista-layout">
+  <div class="vista-cabeca">
+    <h1>Vista do campus</h1>
+    {{ v.modos('aerea' if modo == 'aerea' else '3d') }}
+  </div>
+
+  <section aria-label="Mapa do campus" class="vista-mapa-secao">
+    {{ v.mapa(modo=('aerea' if modo == 'aerea' else '3d'), foco=foco, rotulo='Vista do campus: prédios por categoria. Use as setas para mover e + e - para aproximar') }}
+  </section>
+
+  <aside class="vista-lado" aria-label="Detalhes e legenda">
+
+    <div id="vista-painel" class="vista-painel" aria-live="polite" tabindex="-1" data-vista-painel>
+      <p class="vista-dica">{{ icone('map-pin') }}<span>Toque num prédio, estacionamento ou ponto.</span></p>
+      <div class="vista-numeros">
+        <div class="vista-numero"><strong>{{ dados.n_predios }}</strong><span>prédios</span></div>
+        <div class="vista-numero"><strong>{{ dados.n_com_nome }}</strong><span>com nome</span></div>
+        <div class="vista-numero"><strong>{{ dados.n_estimadas }}</strong><span>altura estimada</span></div>
+      </div>
+    </div>
+
+    <section aria-labelledby="t-categorias">
+      <h2 id="t-categorias" class="vista-legenda-titulo">Categorias</h2>
+      <div class="vista-chips" data-vista-categorias>
+        {% for k, c in CATEGORIAS_VISTA.items() %}
+        <button type="button" class="vista-chip cat-{{ k }}" data-categoria="{{ k }}" aria-pressed="true"><span class="vista-cor"></span>{{ c.nome }} <span class="count">{{ dados.contagem[k] }}</span></button>
+        {% endfor %}
+      </div>
+      <div class="vista-fatos mt-8">
+        <span class="vista-fato is-aviso">Tom claro: altura estimada</span>
+        <span class="vista-fato"><span class="vista-cor vista-cor-corredor"></span>Corredor coberto</span>
+      </div>
+    </section>
+
+    {# passada de interface (06/12/2026): camadas e fontes recolhidas; a legenda das categorias fica à vista #}
+    <details class="vista-dobra" aria-labelledby="t-camadas">
+      <summary><h2 id="t-camadas" class="vista-legenda-titulo">Camadas</h2></summary>
+      <div class="vista-chips" data-vista-camadas>
+        <button type="button" class="vista-chip" data-camada="verde" aria-pressed="true">{{ icone('trees') }}Verde</button>
+        <button type="button" class="vista-chip" data-camada="agua" aria-pressed="true">{{ icone('droplet') }}Água</button>
+        <button type="button" class="vista-chip" data-camada="vias" aria-pressed="true">{{ icone('route') }}Vias e caminhos</button>
+        <button type="button" class="vista-chip" data-camada="estacionamentos" aria-pressed="true">{{ icone('square-parking') }}Estacionamentos</button>
+        <button type="button" class="vista-chip" data-camada="pontos" aria-pressed="true">{{ icone('map-pin') }}Pontos</button>
+        <button type="button" class="vista-chip" data-camada="arvores" aria-pressed="true">{{ icone('tree-deciduous') }}Árvores</button>
+        <button type="button" class="vista-chip" data-camada="rotulos" aria-pressed="true">{{ icone('list') }}Nomes</button>
+        {% if dados.ortofoto %}<button type="button" class="vista-chip" data-camada="ortofoto" aria-pressed="false">{{ icone('camera') }}Foto aérea</button>{% endif %}
+      </div>
+    </details>
+
+    <nav class="vista-chips" aria-label="Mais do campus">
+      <a class="vista-botao" href="{{ url_for('vista.vista_lista') }}">{{ icone('list') }}Em lista</a>
+      <a class="vista-botao" href="{{ url_for('vista.estacionamentos') }}">{{ icone('square-parking') }}Estacionar</a>
+      <a class="vista-botao" href="{{ url_for('vista.pesquisa') }}">{{ icone('flask-conical') }}Pesquisa</a>
+      <a class="vista-botao" href="{{ url_for('vista.pontos.campus') }}">{{ icone('layers') }}No campus</a>
+    </nav>
+
+    <details class="vista-dobra vista-nota">
+      <summary>{{ icone('info') }}<span>Fontes e altura dos prédios</span></summary>
+      <p>Só os dados do campus, sem mapa da cidade: {{ v.fonte_osm(dados.fonte) }}.
+        Altura: OSM, senão andares x 3 m, senão 1 andar estimado.{% if dados.ortofoto %} Foto aérea: {{ dados.ortofoto.atribuicao }}.{% endif %}
+        <a href="{{ url_for('vista.vista_lista') }}">Mesma informação em texto</a>.</p>
+    </details>
+  </aside>
+</div>
+{% endblock %}

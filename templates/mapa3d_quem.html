@@ -1,0 +1,17 @@
+{# "Quem é você?" na página inicial (rodada 4, BRIEF_NAV A.2; trecho "personas", variante B): cada cartão abre a tarefa
+   principal daquele público. Incluído em templates/publico/mapa.html. #}
+<nav class="lp-personas quem-e-voce" aria-labelledby="quem-titulo" id="tour-quem">
+  <h2 class="lp-personas-titulo" id="quem-titulo">Quem é você?</h2>
+  <ul class="lp-personas-lista" role="list">
+    {% for href, ic, nome, acao in [
+      (url_for('vista.vista'), 'graduation-cap', 'Estudante', 'Achar a sala no 3D'),
+      (url_for('ocorrencias.nova'), 'briefcase', 'Servidor', 'Reportar um problema'),
+      (url_for('publico.rota'), 'map', 'Visitante', 'Como chegar'),
+      (url_for('equipe.painel'), 'users', 'Equipe', 'Área da equipe')] %}
+    <li><a class="lp-persona" href="{{ href }}">
+      <span class="lp-persona-cab"><span class="lp-persona-avatar" aria-hidden="true">{{ icone(ic) }}</span><span class="lp-persona-nome">{{ nome }}</span></span>
+      <span class="lp-persona-ir">{{ acao }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</nav>

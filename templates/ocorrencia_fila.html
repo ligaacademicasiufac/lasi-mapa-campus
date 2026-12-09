@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}Ocorrências{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp.js') }}" defer></script><script src="{{ url_for('static', filename='js/ocorrencia_mapa.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set consulta = request.query_string.decode() %}
+<section class="page-head page-head-compacta">
+  <h1 id="tour-oc-fila">Ocorrências</h1>
+  <p class="muted">{% if novas %}{{ novas }} nova(s) desde a última olhada. {% endif %}Prazo por categoria; segurança primeiro.</p>
+</section>
+<div class="kpis kpis-largos">
+  <a class="kpi" href="{{ url_for('ocorrencias_equipe.fila', situacao='abertas') }}"><span class="kpi-label">Abertas</span><strong class="kpi-valor">{{ resumo.abertas }}</strong></a>
+  <a class="kpi" href="{{ url_for('ocorrencias_equipe.fila', situacao='nova') }}"><span class="kpi-label">Novas</span><strong class="kpi-valor">{{ resumo.novas }}</strong></a>
+  <a class="kpi{% if resumo.atrasadas %} kpi-alerta{% endif %}" href="{{ url_for('ocorrencias_equipe.fila', prazo='atrasadas') }}"><span class="kpi-label">Atrasadas</span><strong class="kpi-valor">{{ resumo.atrasadas }}</strong></a>
+  <a class="kpi" href="{{ url_for('ocorrencias_equipe.fila', grupo='seguranca') }}"><span class="kpi-label">Segurança abertas</span><strong class="kpi-valor">{{ resumo.seguranca }}</strong></a>
+  <div class="kpi"><span class="kpi-label">Resolvidas em 30 dias</span><strong class="kpi-valor">{{ resumo.resolvidas_30d }}</strong></div>
+</div>
+
+<form method="get" class="oc-filtros mt-16" aria-label="Filtros" id="tour-oc-filtros">
+  <div class="field"><label for="f-situacao">Situação</label>
+    <select id="f-situacao" name="situacao" class="select">
+      <option value="abertas"{% if f.situacao == 'abertas' %} selected{% endif %}>Abertas</option>
+      {% for k, nome in SITUACOES.items() %}<option value="{{ k }}"{% if f.situacao == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      <option value="todas"{% if f.situacao == 'todas' %} selected{% endif %}>Todas</option>
+    </select></div>
+  <div class="field"><label for="f-grupo">Grupo</label>
+    <select id="f-grupo" name="grupo" class="select"><option value="">Todos</option>{% for k, nome in GRUPOS.items() %}<option value="{{ k }}"{% if f.grupo == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-categoria">Categoria</label>
+    <select id="f-categoria" name="categoria" class="select"><option value="">Todas</option>{% for k in CATEGORIAS %}<option value="{{ k }}"{% if f.categoria == k %} selected{% endif %}>{{ cat(k).nome }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-setor">Setor</label>
+    <select id="f-setor" name="setor" class="select"><option value="">Todos</option>{% for k, nome in SETORES.items() %}<option value="{{ k }}"{% if f.setor == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-prazo">Prazo</label>
+    <select id="f-prazo" name="prazo" class="select"><option value="">Qualquer</option><option value="atrasadas"{% if f.prazo == 'atrasadas' %} selected{% endif %}>Atrasadas</option><option value="perto"{% if f.prazo == 'perto' %} selected{% endif %}>Vencendo</option></select></div>
+  <div class="field"><label for="f-q">Buscar</label><input id="f-q" name="q" class="input" value="{{ f.q }}" placeholder="Protocolo ou texto"></div>
+  <div class="row oc-filtros-acoes">
+    <button class="btn btn-primary" type="submit">{{ icone('filter') }}Filtrar</button>
+    <a class="btn btn-secondary" href="{{ url_for('ocorrencias_equipe.exportar') }}{% if consulta %}?{{ consulta }}{% endif %}">{{ icone('download') }}CSV</a>
+  </div>
+</form>
+
+<section class="mt-16" aria-labelledby="t-oc-mapa-eq">
+  <div class="row row-between"><h2 id="t-oc-mapa-eq">{{ icone('map') }}Mapa</h2>
+    <button type="button" class="btn btn-secondary btn-sm so-js" data-oc-calor aria-pressed="true" hidden>Mapa de calor</button></div>
+  <div class="oc-mapa oc-mapa-equipe" data-oc-mapa data-equipe="1" data-api="{{ url_for('ocorrencias_equipe.mapa_equipe') }}{% if consulta %}?{{ consulta }}{% endif %}"
+       data-vista="{{ url_for('vista.api_vista') }}" data-worker="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp-worker.js') }}"
+       role="region" aria-label="Mapa e mapa de calor das ocorrências filtradas" id="tour-oc-calor"></div>
+  {% if not ve_seguranca %}<p class="small muted">Ocorrências de segurança aparecem no centro da área aproximada: o ponto exato é só para a coordenação.</p>{% endif %}
+</section>
+
+<section class="stack mt-16" aria-labelledby="t-oc-lista">
+  <h2 id="t-oc-lista">{{ icone('list') }}{{ lista | length }} ocorrência(s)</h2>
+  {% if lista %}
+  <div class="table-wrap oc-tabela" role="region" aria-labelledby="t-oc-lista" tabindex="0">
+    <table class="table">
+      <thead><tr><th scope="col">Ocorrência</th><th scope="col">Lugar</th><th scope="col">Situação</th><th scope="col">Prazo</th><th scope="col">Setor</th><th scope="col">Fotos e +1</th></tr></thead>
+      <tbody>
+        {% for o in lista %}
+        <tr class="grp-{{ o.grupo }}">
+          <th scope="row"><a href="{{ url_for('ocorrencias_equipe.detalhe', oid=o.id) }}">{{ icone(o.c.icone, 'i i-sm') }} {{ o.c.nome }}</a><br><span class="small muted">{{ o.protocolo }} · {{ idade(o.criado_em) }}</span></th>
+          <td data-rotulo="Lugar">{{ o.lugar if not o.restrita else 'Área aproximada' }}</td>
+          <td data-rotulo="Situação">{{ oc.situacao(o) }}</td>
+          <td data-rotulo="Prazo">{% if o.prazo %}<span class="badge {{ 'badge-danger' if o.prazo.atrasada else ('badge-warn' if o.prazo.perto else 'badge-outline') }}">{{ o.prazo.texto }}</span>{% else %}-{% endif %}</td>
+          <td data-rotulo="Setor">{{ SETORES.get(o.setor, '-') }}</td>
+          <td data-rotulo="Fotos e +1">{{ o.n_fotos }} foto(s) · +{{ o.confirmacoes }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio"><p><strong>Nenhuma ocorrência com estes filtros.</strong></p><a class="btn btn-secondary" href="{{ url_for('ocorrencias_equipe.fila') }}">Limpar os filtros</a></div>
+  {% endif %}
+</section>
+{% endblock %}

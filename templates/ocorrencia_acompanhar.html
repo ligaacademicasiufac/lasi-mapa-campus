@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block titulo %}Acompanhar ocorrência{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('ocorrencias.inicio') }}">Ocorrências</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Acompanhar</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Acompanhar sem identificação</h1>
+  <p class="muted">Use o protocolo e o código que apareceram quando você enviou.</p>
+</section>
+{% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="vista-form-linha">
+    <div class="field"><label for="protocolo">Protocolo</label><input id="protocolo" name="protocolo" class="input" placeholder="OC-2026-00001" autocapitalize="characters" required></div>
+    <div class="field"><label for="codigo">Código</label><input id="codigo" name="codigo" class="input" autocapitalize="characters" autocomplete="off" required></div>
+  </div>
+  <div class="acao-fixa"><button class="btn btn-primary" type="submit">Ver a ocorrência</button></div>
+</form>
+{% endblock %}

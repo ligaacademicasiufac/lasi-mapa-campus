@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ p.nome if p else 'Novo ponto' }} · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/vista_equipe.js') }}" defer></script>{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('vista.equipe.painel') }}">Vista e pontos</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('vista.pontos_equipe.lista') }}">Pontos</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ p.nome if p else 'Novo' }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ p.nome if p else 'Novo ponto' }}</h1>
+  {% if p %}<div class="vista-fatos"><span class="vista-fato{% if p.situacao == 'publicado' %} is-ok{% elif p.situacao == 'rascunho' %} is-aviso{% endif %}">{{ SITUACOES[p.situacao] }}</span>
+    <span class="vista-fato">{{ icone('history') }}{{ p.atualizado_em | data_br(true) }} · {{ p.atualizado_por }}</span>
+    {% if p.situacao == 'publicado' %}<a class="vista-fato" href="{{ url_for('vista.pontos.ponto', ident=p.id) }}">{{ icone('eye') }}Página pública</a>{% endif %}</div>{% endif %}
+</section>
+{% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="categoria">Tipo <span class="req" aria-hidden="true">*</span></label>
+    <select id="categoria" name="categoria" class="select"{{ m.invalido(erros, 'categoria') }}>
+      <option value="">Escolha</option>
+      {% for t in TIPOS_EQUIPE %}<option value="{{ t }}"{% if valores.categoria == t %} selected{% endif %}>{{ tipo_info(t).nome }}</option>{% endfor %}
+    </select>{{ m.campo_erro(erros, 'categoria') }}
+  </div>
+  <div class="field">
+    <label for="nome">Nome <span class="req" aria-hidden="true">*</span></label>
+    <input id="nome" name="nome" class="input input-lg" maxlength="80" value="{{ valores.nome or '' }}" placeholder="Ex.: Reprografia do Bloco B"{{ m.invalido(erros, 'nome') }}>{{ m.campo_erro(erros, 'nome') }}
+  </div>
+  <div class="vista-form-linha vista-form-predio">
+    <div class="field">
+      <label for="local_chave">Prédio</label>
+      <select id="local_chave" name="local_chave" class="select" data-predio{{ m.invalido(erros, 'local_chave') }}>
+        <option value="">Fora de prédio</option>
+        {% for l in candidatos %}<option value="{{ l.chave }}" data-centro="{{ l.centro[0] }},{{ l.centro[1] }}"{% if valores.local_chave == l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endfor %}
+      </select>{{ m.campo_erro(erros, 'local_chave') }}
+    </div>
+    <div class="field">
+      <label for="andar">Andar</label>
+      <select id="andar" name="andar" class="select"><option value="">-</option>{% for a in range(0, 5) %}<option value="{{ a }}"{% if valores.andar == a %} selected{% endif %}>{{ andar_nome(a) }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  <fieldset class="card stack" aria-describedby="posicao-dica"><legend class="sr-only">Posição</legend>
+    <h2>{{ icone('locate-fixed') }}Posição</h2>
+    <div class="row">
+      <button type="button" class="btn btn-secondary so-js" data-gps-ponto hidden>{{ icone('locate-fixed') }}Usar minha posição</button>
+      <button type="button" class="btn btn-ghost so-js" data-centro-predio hidden>{{ icone('building-2') }}Centro do prédio</button>
+    </div>
+    <p class="small" data-gps-estado aria-live="polite"></p>
+    <div class="vista-form-linha">
+      <div class="field"><label for="lat">Latitude</label><input id="lat" name="lat" class="input" inputmode="decimal" value="{{ valores.lat if valores.lat is not none else '' }}"{{ m.invalido(erros, 'posicao') }}></div>
+      <div class="field"><label for="lon">Longitude</label><input id="lon" name="lon" class="input" inputmode="decimal" value="{{ valores.lon if valores.lon is not none else '' }}"{{ m.invalido(erros, 'posicao') }}></div>
+    </div>
+    {{ m.campo_erro(erros, 'posicao') }}
+    <span class="hint" id="posicao-dica">A posição só sai do celular quando você salva. Sem posição, o ponto fica no centro do prédio.</span>
+  </fieldset>
+  <div class="field">
+    <label for="horario">Horário</label>
+    <input id="horario" name="horario" class="input" maxlength="120" value="{{ valores.horario or '' }}" placeholder="Ex.: seg a sex, 7h às 21h">
+  </div>
+  <fieldset class="campo-pergunta"><legend>Acessível para cadeira de rodas?</legend>
+    <div class="segmented">
+      {% for k, nome in [('sim', 'Sim'), ('parcial', 'Em parte'), ('nao', 'Não'), ('', 'Não sei')] %}<label><input type="radio" name="acessivel" value="{{ k }}"{% if (valores.acessivel or '') == k %} checked{% endif %}><span>{{ nome }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="descricao">Descrição curta</label>
+    <textarea id="descricao" name="descricao" class="textarea" maxlength="300" placeholder="Ex.: impressão e encadernação, só dinheiro.">{{ valores.descricao or '' }}</textarea>
+  </div>
+  <div class="vista-form-linha">
+    <div class="field">
+      <label for="fonte">Fonte <span class="req" aria-hidden="true">*</span></label>
+      <input id="fonte" name="fonte" class="input" maxlength="200" value="{{ valores.fonte or '' }}"{{ m.invalido(erros, 'fonte') }}>{{ m.campo_erro(erros, 'fonte') }}
+    </div>
+    <div class="field">
+      <label for="fonte_url">Link da fonte</label>
+      <input id="fonte_url" name="fonte_url" class="input" type="url" maxlength="300" value="{{ valores.fonte_url or '' }}" placeholder="https://"{{ m.invalido(erros, 'fonte_url') }}>{{ m.campo_erro(erros, 'fonte_url') }}
+    </div>
+    <div class="field">
+      <label for="verificado_em">Conferido no local em</label>
+      <input id="verificado_em" name="verificado_em" class="input" type="date" max="{{ hoje.isoformat() }}" value="{{ valores.verificado_em or '' }}"{{ m.invalido(erros, 'verificado_em') }}>{{ m.campo_erro(erros, 'verificado_em') }}
+    </div>
+  </div>
+  {% if pode('editar') %}
+  <div class="barra-salvar">
+    {% if not p %}<button class="btn btn-primary btn-block" type="submit" name="publicar" value="1">{{ icone('check') }}Salvar e publicar</button>
+    <button class="btn btn-secondary btn-block" type="submit">{{ icone('pencil') }}Salvar como rascunho</button>
+    {% else %}<button class="btn btn-primary btn-block" type="submit">{{ icone('check') }}Salvar</button>{% endif %}
+  </div>
+  {% endif %}
+</form>
+
+{% if p and pode('editar') %}
+<section class="card stack mt-16" aria-labelledby="t-situacao">
+  <h2 id="t-situacao">{{ icone('eye') }}Situação</h2>
+  <form method="post" action="{{ url_for('vista.pontos_equipe.situacao', pid=p.id) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if p.situacao != 'publicado' %}<button class="btn btn-primary" type="submit" name="situacao" value="publicado">{{ icone('eye') }}Publicar</button>{% endif %}
+    {% if p.situacao == 'publicado' %}<button class="btn btn-secondary" type="submit" name="situacao" value="retirado">{{ icone('eye-off') }}Retirar do público</button>{% endif %}
+    {% if p.situacao == 'retirado' %}<button class="btn btn-ghost" type="submit" name="situacao" value="rascunho">Voltar a rascunho</button>{% endif %}
+  </form>
+</section>
+
+<section class="card stack mt-16" id="fotos" aria-labelledby="t-fotos">
+  <h2 id="t-fotos">{{ icone('camera') }}Fotos <span class="count small muted">{{ p.fotos | length }}/{{ FOTOS_POR_PONTO }}</span></h2>
+  {% if p.fotos %}
+  <div class="vista-fotos">
+    {% for f in p.fotos %}
+    <figure>
+      <img src="{{ url_for('vista.pontos_equipe.foto_equipe', fid=f.id) }}" alt="{{ f.descricao }}" width="{{ f.largura }}" height="{{ f.altura }}">
+      <figcaption>{{ f.credito }} · {{ f.licenca }} · {{ f.largura }}x{{ f.altura }}</figcaption>
+      <form method="post" action="{{ url_for('vista.pontos_equipe.foto_apagar', pid=p.id, fid=f.id) }}" data-confirmar="Apagar esta foto?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Apagar</button>
+      </form>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if p.fotos | length < FOTOS_POR_PONTO %}
+  <form method="post" action="{{ url_for('vista.pontos_equipe.foto_enviar', pid=p.id) }}" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="foto">Foto (JPEG, PNG ou WebP, até 2,5 MB)</label>
+      <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="input" required></div>
+    <div class="vista-form-linha">
+      <div class="field"><label for="descricao-foto">O que a foto mostra</label><input id="descricao-foto" name="descricao" class="input" maxlength="200" placeholder="Ex.: balcão da reprografia" required></div>
+      <div class="field"><label for="credito">Quem fez</label><input id="credito" name="credito" class="input" maxlength="120" placeholder="Ex.: Equipe LASI" required></div>
+      <div class="field"><label for="licenca">Licença</label><select id="licenca" name="licenca" class="select">{% for x in LICENCAS %}<option>{{ x }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="sem_pessoas" value="1" required><span>A foto não mostra pessoas identificáveis.</span></label>
+    <p class="tiny muted">Foto com pessoa precisa de autorização por escrito (Código Civil, art. 20): não envie por aqui. O app tira GPS e dados da câmera do arquivo.</p>
+    <div><button class="btn btn-secondary" type="submit">{{ icone('upload') }}Enviar foto</button></div>
+  </form>
+  {% endif %}
+</section>
+{% elif not p %}
+<p class="small muted mt-16">{{ icone('camera', 'i i-sm') }} Fotos: depois de salvar.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,114 @@
+% lasi-plano.sty: visual dos planos de projeto da LASI para a Reitoria da UFAC (rodada 7, dez/2026)
+% Compilar com pdflatex (latexmk -pdf plano.tex). Pacotes do TeX Live ou MiKTeX padrão.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lasi-plano}[2026/12/09 Planos LASI]
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[brazilian]{babel}
+\RequirePackage[default,semibold]{sourcesanspro}
+\RequirePackage{microtype}
+\RequirePackage[a4paper,top=2.1cm,bottom=2.0cm,left=2.0cm,right=2.0cm,headheight=15pt,headsep=0.5cm,footskip=0.9cm]{geometry}
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs,array,tabularx,xltabular,multirow}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{needspace}
+\RequirePackage{multicol}
+\RequirePackage{ragged2e}
+\RequirePackage{fontawesome5}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric,fit,backgrounds}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage{xurl}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\linespread{1.06}
+
+% ---------------------------------------------------------------- cores da LASI
+\definecolor{lasiazul}{RGB}{31,56,100}
+\definecolor{lasiclaro}{RGB}{217,225,242}
+\definecolor{lasilaranja}{RGB}{191,96,0}
+\definecolor{lasiverde}{RGB}{56,118,29}
+\definecolor{lasicinza}{RGB}{90,98,112}
+\definecolor{lasifundo}{RGB}{244,246,251}
+\definecolor{lasivermelho}{RGB}{170,38,38}
+\hypersetup{colorlinks=true,linkcolor=lasiazul,urlcolor=lasiazul!80!black,citecolor=lasiazul}
+
+% ---------------------------------------------------------------- cabeçalho e rodapé
+\newcommand{\lasiprojeto}{}
+\newcommand{\setprojeto}[1]{\renewcommand{\lasiprojeto}{#1}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{lasiazul}\textbf{LASI} \textcolor{lasicinza}{· Liga Acadêmica de Sistemas de Informação}}
+\fancyhead[R]{\small\color{lasicinza}\lasiprojeto}
+\fancyfoot[L]{\footnotesize\color{lasicinza}Proposta à Reitoria da UFAC · dezembro de 2026}
+\fancyfoot[R]{\footnotesize\color{lasicinza}\thepage\ de \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{lasiclaro}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------------------------------------------------------------- títulos de seção com ícone
+\newcounter{secaolasi}
+\newcommand{\secao}[2]{%
+  \needspace{11\baselineskip}%
+  \stepcounter{secaolasi}%
+  \vspace{8pt}%
+  \noindent\begin{tikzpicture}[baseline=(c.base)]
+    \node[circle,fill=lasiazul,text=white,minimum size=24pt,inner sep=0pt] (c) {\small\faIcon{#1}};
+  \end{tikzpicture}\hspace{8pt}%
+  {\Large\bfseries\color{lasiazul}#2}\par
+  \vspace{-2pt}{\color{lasiclaro}\rule{\linewidth}{1.2pt}}\par
+  \phantomsection\addcontentsline{toc}{section}{#2}%
+  \vspace{4pt}}
+\newcommand{\subsecao}[1]{\needspace{7\baselineskip}\vspace{4pt}{\large\bfseries\color{lasiazul!85!black}#1}\par\nopagebreak\vspace{2pt}}
+
+% ---------------------------------------------------------------- marcadores de fonte
+\newcommand{\fonte}[1]{\textsuperscript{\scriptsize\color{lasicinza}[#1]}}
+
+% ---------------------------------------------------------------- caixas
+\tcbset{lasibase/.style={enhanced,arc=3pt,boxrule=0.6pt,left=7pt,right=7pt,top=5pt,bottom=5pt,
+  colback=white,colframe=lasiclaro!90!lasiazul,fonttitle=\bfseries}}
+% cartão com ícone e título: \begin{cartao}{icone}{Título} texto \end{cartao}
+\newtcolorbox{cartao}[3][lasiazul]{lasibase,colframe=#1!35!white,borderline west={3pt}{0pt}{#1},
+  title={\textcolor{#1}{\faIcon{#2}}\hspace{5pt}\textcolor{#1!80!black}{#3}},
+  coltitle=black,colbacktitle=white,attach title to upper={\par\vspace{2pt}},
+  fontupper=\small,}
+% destaque azul-claro
+\newtcolorbox{destaque}[1][]{lasibase,colback=lasifundo,colframe=lasiazul!60!white,boxrule=0.8pt,#1}
+% faixa escura (resumo de números)
+\newtcolorbox{faixa}[1][]{enhanced,arc=4pt,boxrule=0pt,colback=lasiazul,coltext=white,left=10pt,right=10pt,
+  top=8pt,bottom=8pt,#1}
+% número grande com rótulo: \numero{63%}{rótulo}{texto}{fonte}
+\newcommand{\numero}[4]{%
+  \begin{tcolorbox}[lasibase,colback=lasifundo,colframe=lasifundo]
+    {\fontsize{20}{22}\selectfont\bfseries\color{lasilaranja}#1}\par\vspace{1pt}
+    {\small\bfseries\color{lasiazul}#2}\par\vspace{2pt}
+    {\footnotesize\color{black!85}#3#4}
+  \end{tcolorbox}}
+% grade de caixas
+\newenvironment{grade}[1][2]{\begin{tcbraster}[raster columns=#1,raster equal height=rows,raster column skip=8pt,
+  raster row skip=8pt,raster left skip=0pt,raster right skip=0pt]}{\end{tcbraster}}
+
+% ---------------------------------------------------------------- tabelas
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{R}{>{\RaggedLeft\arraybackslash}X}
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Q}[1]{>{\RaggedLeft\arraybackslash}p{#1}}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{5pt}
+\newcommand{\cab}{\rowcolor{lasiazul}}
+\newcommand{\cb}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\linhatotal}{\rowcolor{lasiclaro}}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt,leftmargin=14pt}
+\setlist[itemize]{label={\color{lasiazul}\small\faIcon{angle-right}}}
+
+% ---------------------------------------------------------------- etiquetas
+\newcommand{\etiqueta}[2][lasiazul]{\tikz[baseline=(e.base)]\node[fill=#1!14,text=#1!80!black,rounded corners=2pt,
+  inner xsep=4pt,inner ysep=1.5pt,font=\scriptsize\bfseries] (e) {#2};}
+\endinput

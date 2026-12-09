@@ -1,0 +1,132 @@
+/* Guia 3D ("holograma") e camada 3D do guia com câmera. Pedido da equipe LASI de 07/12/2026.
+   Celular primeiro: palco em tela cheia com as áreas seguras, botões de 44 px ou mais, legenda com fundo escuro (AA). */
+
+/* ---------- página do guia ---------- */
+.holo-cabeca .eyebrow .i { width: 16px; height: 16px; vertical-align: -3px; }
+.holo-inicio { max-width: 640px; display: grid; gap: var(--s-3); margin-bottom: var(--s-5); }
+.holo-escolha { display: grid; gap: var(--s-2); }
+.holo-escolha .btn { --h: 56px; justify-content: flex-start; font-size: 17px; width: 100%; }
+.holo-escolha .btn .i { width: 22px; height: 22px; }
+.holo-escolha .btn[hidden] { display: none; }
+.holo-suporte:empty { display: none; }
+.holo-nota { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0; font-size: 14px; color: var(--ink-2); }
+.holo-nota .i { flex: none; color: var(--ok); }
+.holo-vazio { justify-items: start; text-align: left; padding: var(--s-5) 0; max-width: 640px; }
+.holo-vazio p { color: var(--ink-2); margin: 0; }
+.holo-vazio .acoes-grandes { width: 100%; }
+.holo-texto { max-width: 720px; border-top: 1px solid var(--line); padding-top: var(--s-5); margin-bottom: var(--s-6); scroll-margin-top: 90px; }
+.holo-texto.is-foco { border-top: 3px solid var(--purple-ink); }
+.holo-texto h2 { margin: 0 0 var(--s-1); }
+.holo-leitura p { line-height: 1.6; margin: 0 0 var(--s-3); overflow-wrap: anywhere; }
+.holo-texto p.small > a, .holo-fato a { display: inline-block; min-height: 24px; padding: 3px 0; }   /* alvo de toque de 24 px */
+.holo-fatos { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.holo-fato { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-soft); overflow-wrap: anywhere; }
+.holo-fato > .i { flex: none; width: 22px; height: 22px; color: var(--purple-ink); margin-top: 2px; }
+
+/* ---------- convite na página da sala e do prédio ---------- */
+.holo-convite { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4);
+  margin: 0 0 var(--s-4); border: 1px solid var(--purple-200); border-radius: var(--radius); background: var(--purple-50); }
+.holo-convite.is-qr { border: 2px solid var(--purple-ink); }
+.holo-convite-icone .i { width: 30px; height: 30px; color: var(--purple-ink); }
+.holo-convite h2 { font-size: 16px; margin: 0; letter-spacing: 0; }
+.holo-convite p { margin: 2px 0 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.holo-convite-botao { --h: 48px; grid-column: 1 / -1; width: 100%; justify-content: center; }
+@media (min-width: 640px) {
+  .holo-convite { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .holo-convite-botao { grid-column: auto; width: auto; }
+}
+
+/* ---------- palco (tela cheia) ---------- */
+body.holo-aberto { overflow: hidden; }
+.holo-palco { position: fixed; inset: 0; z-index: 450; color: #fff; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr); background: radial-gradient(circle at 50% 38%, #1d3554 0%, #0b1426 62%, #070b16 100%); }
+.holo-palco[hidden] { display: none; }
+.holo-palco.com-camera, .holo-palco.is-xr { background: #000; }
+.holo-palco.is-xr { background: transparent; }
+.holo-camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; display: none; }
+.holo-palco.com-camera .holo-camera { display: block; }
+.holo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; outline: none; }
+.holo-canvas:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
+/* a dica e os cartões dividem a faixa do meio (mesma célula): coluna 1 explícita, senão a grade abre uma coluna nova */
+.holo-palco > .holo-topo, .holo-palco > .holo-base, .holo-palco > .holo-dica, .holo-palco > .holo-cartoes { position: relative; z-index: 2; grid-column: 1; }
+.holo-topo { grid-row: 1; display: flex; align-items: center; gap: var(--s-2); padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
+  background: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, 0)); }
+.holo-palco-nome { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.holo-selo { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .4); white-space: nowrap; }
+.holo-selo:empty { display: none; }
+.holo-fechar { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55); background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer;
+  display: grid; place-items: center; flex: none; }
+.holo-fechar .i { width: 22px; height: 22px; }
+.holo-dica { grid-row: 2; align-self: start; justify-self: center; margin: var(--s-2) var(--s-3) 0; padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72);
+  font-size: 15px; text-align: center; max-width: 520px; pointer-events: none; }
+.holo-dica:empty { display: none; }
+.holo-cartoes { grid-row: 2; align-self: end; list-style: none; margin: 0; padding: 0 calc(12px + env(safe-area-inset-right)) var(--s-2) calc(12px + env(safe-area-inset-left));
+  display: grid; gap: var(--s-2); justify-items: stretch; max-width: 560px; width: 100%; justify-self: center; pointer-events: none; }
+.holo-cartao { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .96); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .35); border-left: 5px solid #19b7d6; animation: holo-entra .35s ease-out both; pointer-events: auto; overflow-wrap: anywhere; }
+.holo-cartao .i { flex: none; width: 22px; height: 22px; color: #0b6f86; margin-top: 1px; }
+.holo-cartao strong { display: block; font-size: 13px; letter-spacing: 0; text-transform: none; color: #0b5566; }
+.holo-cartao span { font-size: 15.5px; line-height: 1.35; }
+.holo-cartao a { color: var(--purple-ink); font-weight: 600; }
+.holo-cartao.is-saindo { animation: holo-sai .3s ease-in both; }
+@keyframes holo-entra { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes holo-sai { to { opacity: 0; transform: translateY(-8px); } }
+.holo-base { grid-row: 3; display: grid; gap: 10px; padding: 12px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .82) 26%); }
+.holo-legenda { margin: 0; min-height: 2.6em; padding: 10px 14px; border-radius: 12px; background: rgba(0, 0, 0, .78); font-size: clamp(17px, 4.6vw, 21px); line-height: 1.35;
+  overflow-wrap: anywhere; }
+.holo-legenda:empty { visibility: hidden; }
+.holo-palco.sem-legendas .holo-legenda { display: none; }
+.holo-progresso { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.holo-progresso > span { display: block; height: 100%; width: 0; background: #5fe3ff; border-radius: inherit; transition: width .4s; }
+.holo-botoes { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.holo-botoes button, .holo-botoes a { flex: 1 1 120px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .14); color: #fff; font: 600 15.5px var(--font-body); cursor: pointer; text-decoration: none; padding: 0 10px; }
+.holo-botoes .is-principal { background: #fff; color: #0b2a3a; border-color: #fff; }
+.holo-botoes button[aria-pressed="false"] { opacity: .75; text-decoration: line-through; }
+.holo-botoes .i { width: 20px; height: 20px; }
+.holo-botoes button:focus-visible, .holo-botoes a:focus-visible, .holo-fechar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.holo-narrador { margin: 0; opacity: .9; }
+@media (min-width: 900px) {
+  .holo-base { max-width: 760px; width: 100%; margin: 0 auto; border-radius: 16px 16px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-cartao, .holo-cartao.is-saindo { animation: none; }
+  .holo-progresso > span { transition: none; }
+}
+
+/* ---------- equipe ---------- */
+.holo-equipe-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.holo-equipe-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); }
+.holo-equipe-item h2 { font-size: 16px; margin: 0; letter-spacing: 0; }
+.holo-equipe-item h2 a { display: inline-block; min-height: 24px; padding: 3px 0; }
+.holo-equipe-item p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.holo-etapas { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.holo-etapas li { display: inline-flex; gap: 6px; align-items: center; }
+.holo-etapas .i { width: 18px; height: 18px; }
+.holo-etapas .is-feito .i { color: var(--ok); }
+.holo-etapas .is-falta .i { color: var(--warn); }
+.holo-fatos-escolha { display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.holo-fatos-escolha .check { align-items: flex-start; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.holo-video-previa { display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
+.holo-video-previa video, .holo-video-previa canvas { width: 100%; max-height: 320px; background: #111; border-radius: var(--radius-sm); }
+.holo-video-previa canvas { background: repeating-conic-gradient(#d9d9e3 0% 25%, #fff 0% 50%) 50% / 24px 24px; }
+.holo-envio-barra { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.holo-envio-barra > span { display: block; height: 100%; width: 0; background: var(--purple-ink); }
+
+/* ---------- camada 3D do guia com câmera (/ar) ---------- */
+.guia-ar > .ar-nav-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+/* com a camada 3D, a seta 2D some (a distância continua); nos passos de escada, elevador e chegada a seta 2D volta */
+.guia-ar.com-3d .guia-ar-seta { visibility: hidden; }
+.guia-ar.com-3d.ar-nav-seta-2d .guia-ar-seta { visibility: visible; }
+.guia-ar.com-3d:not(.ar-nav-seta-2d) .guia-ar-centro { align-content: end; }
+.guia-ar.is-xr { background: transparent; }
+.guia-ar.is-xr video { display: none; }
+.ar-nav-opcoes { display: grid; gap: var(--s-2); }
+.ar-nav-depois { margin: 0; font-size: 15px; opacity: .92; }
+.ar-nav-depois[hidden] { display: none; }
+.ar-nav-botoes { display: contents; }
+.ar-nav-chegada { position: relative; z-index: 2; margin: 0 auto; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .96); color: var(--ink);
+  max-width: 520px; display: grid; gap: 8px; text-align: center; }
+.ar-nav-chegada[hidden] { display: none; }
+.ar-nav-chegada a { --h: 48px; }

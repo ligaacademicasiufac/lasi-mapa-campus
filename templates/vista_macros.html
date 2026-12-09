@@ -1,0 +1,57 @@
+{# Pacote A (Mapa): peças da vista do campus. #}
+
+{% macro css() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}">
+{%- endmacro %}
+
+{% macro js() -%}
+<script src="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/vista.js') }}" defer></script>
+{%- endmacro %}
+
+{# mapa MapLibre; modo: 3d ou aerea; foco: estacionamentos, pesquisa, pontos; destaques: chaves de prédios em destaque #}
+{% macro mapa(modo='3d', foco='', rotulo='Mapa do campus', destaques=none, grupo='', tipo='', embutida=false, presets=true) -%}
+<div class="{{ 'vista-embutida' if embutida else 'vista-mapa-caixa' }}">
+  <div class="vista-mapa" data-vista data-api="{{ url_for('vista.api_vista') }}"
+       data-worker="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp-worker.js') }}"
+       data-painel="{{ url_for('vista.vista_painel') }}" data-modo="{{ modo }}" data-foco="{{ foco }}"
+       data-grupo="{{ grupo }}" data-tipo="{{ tipo }}" data-embutida="{{ '1' if embutida else '0' }}" data-url-vista="{{ url_for('vista.vista') }}"
+       {% if destaques is not none %}data-destaques="{{ destaques | join(' ') }}"{% endif %}
+       role="region" aria-label="{{ rotulo }}"></div>
+  <p class="vista-carregando so-js" data-vista-carregando hidden><span class="spinner" aria-hidden="true"></span>Carregando</p>
+  <div class="vista-sem-webgl" data-vista-sem-webgl hidden>
+    {{ icone('triangle-alert', 'i i-lg') }}
+    <p><strong>Este navegador não desenha o mapa 3D.</strong></p>
+    <p><a class="btn btn-primary" href="{{ url_for('vista.vista_lista') }}">{{ icone('list') }}Ver em lista</a></p>
+  </div>
+  <noscript><div class="vista-sem-webgl"><p>O mapa precisa de JavaScript.</p><p><a class="btn btn-primary" href="{{ url_for('vista.vista_lista') }}">Ver em lista</a></p></div></noscript>
+  {% if presets %}
+  <div class="vista-flutua vista-flutua-topo so-js" data-vista-presets hidden>
+    <button type="button" class="vista-botao" data-preset="geral">{{ icone('map') }}Visão geral</button>
+    <button type="button" class="vista-botao" data-preset="entrada" hidden>{{ icone('door-open') }}Entrada principal</button>
+    <label class="sr-only" for="vista-ir">Ir para um prédio</label>
+    <select id="vista-ir" class="select vista-ir" data-vista-ir><option value="">Ir para…</option></select>
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro modos(atual='3d') -%}
+<div class="vista-modos so-js" role="group" aria-label="Modo de ver" hidden>
+  <button type="button" data-modo="aerea" aria-pressed="{{ 'true' if atual == 'aerea' else 'false' }}">{{ icone('map') }}Vista aérea</button>
+  <button type="button" data-modo="3d" aria-pressed="{{ 'true' if atual != 'aerea' else 'false' }}">{{ icone('box') }}Maquete 3D</button>
+</div>
+{%- endmacro %}
+
+{% macro estado(item) -%}
+<span class="badge {{ 'badge-ok' if item.conferido else 'badge-warn' }}">{{ item.estado }}</span>
+{%- endmacro %}
+
+{% macro metros(valor) -%}{% if valor is none %}-{% elif valor < 1000 %}{{ valor | round | int }} m{% else %}{{ '%.1f' | format(valor / 1000) | replace('.', ',') }} km{% endif %}{%- endmacro %}
+
+{% macro data(iso) -%}{{ iso | data_br }}{%- endmacro %}
+
+{% macro fonte_osm(fonte) -%}
+OpenStreetMap (ODbL), coleta de {{ fonte.get('coletado_em', '') | data_br }}{% if fonte.get('base_osm_em') %}, base de {{ fonte.base_osm_em | data_br }}{% endif %}
+{%- endmacro %}

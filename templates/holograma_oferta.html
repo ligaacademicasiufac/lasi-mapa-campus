@@ -1,0 +1,18 @@
+{# Holograma (07/12/2026): convite "Ver o guia" na página da sala e do prédio (a página que o QR code abre).
+   Incluído com uma linha em publico/sala.html e publico/local.html. Só aparece quando o lugar tem história publicada
+   e o guia não está fora do ar. Quem chegou pelo QR vê o convite em destaque. #}
+{% if s is defined and s %}{% set _holo = holograma_oferta('sala', s.chave) %}
+{% elif l is defined and l %}{% set _holo = holograma_oferta('local', l.chave) %}
+{% else %}{% set _holo = none %}{% endif %}
+{# rodada 5 (08/12/2026, agente Descoberta): sem o QR, o selo "Guia 3D" do topo da página já leva ao guia (D4) #}
+{% if _holo and pelo_qr %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/holograma.css') }}">
+<section class="holo-convite{% if pelo_qr %} is-qr{% endif %}" aria-labelledby="t-holo-convite">
+  <span class="holo-convite-icone" aria-hidden="true">{{ icone('sparkles') }}</span>
+  <div class="holo-convite-texto">
+    <h2 id="t-holo-convite">{% if pelo_qr %}O guia 3D conta a história daqui{% else %}Guia 3D deste lugar{% endif %}</h2>
+    <p class="small">{{ _holo.titulo }}</p>
+  </div>
+  <a class="btn {{ 'btn-primary' if pelo_qr else 'btn-secondary' }} holo-convite-botao" href="{{ _holo.url }}">{{ icone('camera') }}Ver o guia</a>
+</section>
+{% endif %}

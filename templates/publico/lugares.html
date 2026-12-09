@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block titulo %}Lugares{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}{% from 'camera_selo.html' import selo_guia with context %}
+{# rodada 5 (BRIEF_SIMPLES A.3): os 10 primeiros e "Mostrar todos (N)" (?todas=1); selo "Guia 3D" (D4) #}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta">
+  <h1>Lugares</h1>
+  <p class="lead">A mesma informação do mapa, em lista.</p>
+  <form class="busca busca-pagina" action="{{ url_for('publico.buscar') }}" method="get" role="search">
+    <label for="q" class="label">Buscar sala, prédio ou serviço</label>
+    <div class="busca-linha">
+      <div class="input-icon grow">{{ icone('search') }}<input id="q" name="q" class="input" type="search" placeholder="Ex.: biblioteca, A07" data-atalho-busca></div>
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </div>
+  </form>
+  <nav class="chips" aria-label="Filtrar por categoria">
+    <a class="chip{% if not cat %} is-active{% endif %}" href="{{ url_for('publico.lugares') }}"{% if not cat %} aria-current="true"{% endif %}>Tudo</a>
+    {% for k, nome in CATEGORIAS.items() %}
+    <a class="chip{% if cat == k %} is-active{% endif %}" href="{{ url_for('publico.lugares', categoria=k) }}"{% if cat == k %} aria-current="true"{% endif %}>{{ nome }}</a>
+    {% endfor %}
+  </nav>
+</section>
+
+{% if lista %}
+<ul class="lista-resultados lista-grande lista-lugares">
+  {% for l in (lista if todas else lista[:10]) %}
+  {% set cod = l.codigo or blocos.get(l.chave, {}).get('codigo', '') %}
+  <li><a href="{{ url_for('publico.local', chave=l.chave) }}">
+    {{ icone(icone_local(l)) }}
+    <span><strong>{{ l.nome }}</strong> {{ selo_guia('local', l.chave) }}
+      <span class="small muted">{% if cod and cod not in l.nome %}Bloco {{ cod }} · {% endif %}{{ categoria_nome(l) }}{% if com_salas.get(l.chave) %} · {{ com_salas[l.chave] }} espaços{% endif %}</span></span>
+    {{ icone('chevron-right', 'i i-sm vai') }}</a></li>
+  {% endfor %}
+</ul>
+{% if not todas and lista | length > 10 %}{{ m.mostrar_todas(lista | length, 'Mostrar todos') }}{% endif %}
+{% else %}
+<div class="empty">{{ icone('map-pin') }}<h2 class="empty-titulo">Nenhum lugar nesta categoria</h2><p class="small">Escolha outra categoria acima.</p></div>
+{% endif %}
+<details class="como-funciona mt-24">
+  <summary>{{ icone('circle-help') }}<span>De onde vem a lista</span></summary>
+  <div class="como-funciona-corpo"><p class="small">Lugares com nome no OpenStreetMap ou no mapa oficial da UFAC. Além desses, o OpenStreetMap
+    tem {{ sem_nome }} prédios sem nome no campus. Eles aparecem no mapa em cinza-claro e podem ganhar nome num mapathon
+    (ver <a href="{{ url_for('publico.sobre') }}#como-ajudar">como ajudar</a>).</p></div>
+</details>
+{% endblock %}

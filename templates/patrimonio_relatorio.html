@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Relatório de conferência · {{ r.s.titulo if r.s else r.c.sala_chave }}{% endblock %}
+{% block corpo %}pagina-impressao{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+{% set c = r.c %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }}
+  {% if r.s %}<a href="{{ url_for('acervo.patrimonio_sala', chave=r.s.chave) }}">{{ r.s.nome }}</a> {{ icone('chevron-right', 'i i-sm') }}{% endif %}<span aria-current="page">Relatório</span></nav>
+<div class="row no-print mt-16"><button type="button" class="btn btn-primary" data-imprimir>{{ icone('printer') }}Imprimir</button>
+  {% if c.situacao == 'aberta' %}<a class="btn btn-secondary" href="{{ url_for('acervo.patrimonio_conferencia', cid=c.id) }}">Voltar para a conferência</a>{% endif %}</div>
+<article class="relatorio mt-16" aria-labelledby="t-rel">
+  <p class="eyebrow">Universidade Federal do Acre · Mapa do Campus · uso interno</p>
+  <h1 id="t-rel">Relatório de conferência de patrimônio</h1>
+  <dl class="kv mt-16">
+    <dt>Sala</dt><dd>{{ r.s.titulo if r.s else c.sala_chave }}</dd>
+    {% if r.s and r.s.local %}<dt>Prédio</dt><dd>{{ r.s.local.nome }}</dd>{% endif %}
+    <dt>Conferência</dt><dd>nº {{ c.id }} · {{ 'concluída em ' ~ (c.concluida_em | data_br(true)) if c.concluida_em else 'em andamento' }} · começou em {{ c.iniciada_em | data_br(true) }}</dd>
+    {% if c.conferente_nome %}<dt>Conferido por</dt><dd>{{ c.conferente_nome }}{% if c.conferente_setor %} ({{ c.conferente_setor }}){% endif %} · conta {{ c.concluida_por }}</dd>{% endif %}
+  </dl>
+  <div class="kpis mt-24">
+    {% for k, nome in RESULTADOS.items() %}<div class="kpi"><span class="kpi-num">{{ r.contagem[k] }}</span><span class="kpi-label">{{ nome }}</span></div>{% endfor %}
+  </div>
+
+  <h2 class="mt-24 mb-8">Divergências ({{ r.divergencias | length }})</h2>
+  {% if r.divergencias %}
+  <div class="table-wrap"><table class="table tabela-compacta">
+    <thead><tr><th scope="col">Tombamento</th><th scope="col">Bem</th><th scope="col">O que foi visto</th><th scope="col">Providência</th></tr></thead>
+    <tbody>{% for l in r.divergencias %}{% set i = l.i %}
+      <tr><th scope="row" class="mono">{{ i.tombamento }}</th>
+        <td>{{ l.bem.descricao if l.bem else (i.descricao or '-') }}</td>
+        <td>{{ RESULTADOS[i.resultado] }}{% if i.resultado == 'estado_mudou' %}: {{ ESTADOS.get(i.estado_novo, '') }}{% endif %}
+          {% if i.resultado == 'outra_sala' %}<span class="d-block small">registrado em: {{ l.sala_registrada.titulo if l.sala_registrada else 'nenhuma sala do mapa' }}</span>{% endif %}
+          {% if i.observacao %}<span class="d-block small muted">{{ i.observacao }}</span>{% endif %}</td>
+        <td class="small">{{ {'nao_encontrado': 'Procurar o bem; se não aparecer, abrir o processo de bem não localizado.',
+                               'outra_sala': 'Registrar a transferência no sistema de patrimônio ou devolver o bem à sala dele.',
+                               'estado_mudou': 'Atualizar o estado no sistema de patrimônio.',
+                               'novo': 'Verificar o tombamento e incorporar no sistema de patrimônio.'}[i.resultado] }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Nenhuma divergência: todos os bens esperados foram encontrados.</p>{% endif %}
+
+  <h2 class="mt-24 mb-8">Encontrados ({{ r.encontrados | length }})</h2>
+  {% if r.encontrados %}
+  <div class="table-wrap"><table class="table tabela-compacta">
+    <thead><tr><th scope="col">Tombamento</th><th scope="col">Bem</th><th scope="col">Estado</th></tr></thead>
+    <tbody>{% for l in r.encontrados %}<tr><th scope="row" class="mono">{{ l.i.tombamento }}</th><td>{{ l.bem.descricao if l.bem else '' }}</td>
+      <td>{{ ESTADOS.get(l.bem.estado, '-') if l.bem else '-' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if c.observacoes %}<h2 class="mt-24 mb-8">Observações</h2><p>{{ c.observacoes }}</p>{% endif %}
+
+  <div class="assinaturas">
+    <div>{{ c.conferente_nome or 'Nome' }}<br>Quem conferiu</div>
+    <div>Nome legível:<br>Setor de patrimônio</div>
+  </div>
+  <p class="tiny muted mt-24">Relatório gerado pelo Mapa do Campus em {{ agora().strftime('%d/%m/%Y %Hh%M') }}. Documento interno: não publicar.</p>
+</article>
+{% endblock %}

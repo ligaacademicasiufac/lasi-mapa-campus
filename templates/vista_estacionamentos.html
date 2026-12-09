@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}Estacionamentos{% endblock %}
+{% block css %}{{ v.css() }}{% endblock %}
+{% block js %}{{ v.js() }}{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="vista-topo-pagina" id="tour-estac">
+  <nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Estacionamentos</span></nav>
+  <h1>Estacionamentos</h1>
+  <div class="kpis kpis-pagina">
+    <div class="kpi"><span class="kpi-num">{{ lista | length }}</span><span class="kpi-label">estacionamentos</span></div>
+    <div class="kpi"><span class="kpi-num">{{ com_vagas }}</span><span class="kpi-label">com vagas contadas</span></div>
+    <div class="kpi"><span class="kpi-num">{{ total or 0 }}</span><span class="kpi-label">vagas contadas</span></div>
+    <div class="kpi"><span class="kpi-num">2% · 5%</span><span class="kpi-label">vagas PcD e idosos (lei)</span></div>
+  </div>
+</section>
+
+{{ v.mapa(modo='aerea', foco='estacionamentos', rotulo='Mapa dos estacionamentos do campus', embutida=true) }}
+<details class="como-funciona">
+  <summary>{{ icone('circle-help') }}<span>De onde vêm as vagas</span></summary>
+  <div class="como-funciona-corpo"><p class="small">{{ v.fonte_osm(dados.fonte) }}. Vagas e vagas reservadas: etiquetas do OSM ou levantamento em
+    campo da equipe. Os percentuais legais (Lei 13.146/2015, art. 47: 2% para pessoa com deficiência, no mínimo 1; Lei 10.741/2003,
+    art. 41: 5% para pessoas idosas) são referência sobre o total contado, não a quantidade que existe no local.</p></div>
+</details>
+
+{% set curto = true %}
+<div class="vista-grade mt-16">
+  {% for e in (lista if todas else lista[:10]) %}
+  {% set va = e.vagas %}
+  <article class="vista-cartao" id="e-{{ e.osm | replace('/', '-') }}" aria-labelledby="t-{{ loop.index }}">
+    <h2 id="t-{{ loop.index }}">{{ icone('square-parking') }}{{ e.nome_exibido }}</h2>
+    {% include 'vista_estacionamento_numeros.html' %}
+    {% if e.perto %}
+    <ul class="vista-blocos-perto" aria-label="Blocos perto">
+      {% for p in e.perto %}
+      <li><a href="{{ url_for('publico.local', chave=p.predio.chave) }}"{% if p.predio.codigo %} title="{{ p.predio.nome }}"{% endif %}>{{ ('Bloco ' ~ p.predio.codigo) if p.predio.codigo else p.predio.nome }}</a><span>{% if p.a_pe_m is not none %}{{ v.metros([p.a_pe_m, p.reta_m] | max) }} a pé{% else %}{{ v.metros(p.reta_m) }} reta{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="vista-acoes">
+      {% if e.chave %}<a class="btn btn-primary btn-sm" href="{{ url_for('publico.rota', para='local:' ~ e.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('vista.vista') }}#estacionamento={{ e.osm }}">{{ icone('box') }}Ver no 3D</a>
+      {% if vista_pode_editar() %}<a class="btn btn-ghost btn-sm" href="{{ url_for('vista.equipe.estacionamento', osm=e.osm) }}">{{ icone('clipboard-check') }}Levantar</a>{% endif %}
+    </div>
+    {% if va.observacoes %}<p class="small">{{ va.observacoes }}</p>{% endif %}
+    <p class="vista-fonte">{% if va.levantado_em %}Levantamento em campo em {{ va.levantado_em | data_br }}.{% elif va.fonte %}{{ va.fonte }}.{% endif %}
+      <a href="https://www.openstreetmap.org/{{ e.osm }}" rel="noopener">OSM</a>{% if e.nome_osm and e.nome_osm != e.nome %} ("{{ e.nome_osm }}"){% endif %}</p>
+  </article>
+  {% endfor %}
+</div>
+{% if not todas and lista | length > 10 %}{{ m.mostrar_todas(lista | length, 'Mostrar todos') }}{% endif %}
+{% endblock %}

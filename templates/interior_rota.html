@@ -1,0 +1,19 @@
+{# Pacote B (Guia): incluído no resultado de "Como chegar" (publico/rota.html, variáveis de, para, sem_escadas).
+   Quando o destino tem planta publicada, liga a rota a pé à rota dentro do prédio (campus, entrada, sala) e ao guia. #}
+{% set _tipo, _chave = (para.split(':', 1) + [''])[:2] if para else ('', '') %}
+{% set _info = interior_da_sala(_chave) if _tipo == 'sala' else (interior_do_local(_chave) if _tipo == 'local' else none) %}
+{% if _info and _info.url %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">
+<section class="card guia-continuar" aria-labelledby="t-guia-continuar">
+  <h2 id="t-guia-continuar">{{ icone('layers') }} Dentro do prédio</h2>
+  <p class="small">Este prédio tem planta interna publicada. A rota continua da entrada até {{ 'a sala' if _tipo == 'sala' else 'o andar que você escolher' }}.</p>
+  <div class="row mt-8">
+    {% if _tipo == 'sala' %}
+    <a class="btn btn-primary" href="{{ _info.url.split('#')[0] }}&amp;de_fora={{ de | urlencode }}{% if sem_escadas %}&amp;sem_escadas=1{% endif %}#rota">{{ icone('route') }}Rota completa até a sala</a>
+    {% else %}
+    <a class="btn btn-primary" href="{{ _info.url }}">{{ icone('layers') }}Ver por dentro</a>
+    {% endif %}
+    <a class="btn btn-secondary" href="{{ _info.ar }}{% if sem_escadas %}&amp;sem_escadas=1{% endif %}">{{ icone('navigation') }}Guia com câmera</a>
+  </div>
+</section>
+{% endif %}

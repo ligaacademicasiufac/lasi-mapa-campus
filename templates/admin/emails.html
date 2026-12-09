@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block titulo %}E-mails{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-emails">
+  <p class="eyebrow">Administração</p>
+  <h1>Caixa de saída de e-mails</h1>
+  <p class="lead">Confirmações e respostas dos avisos de erro, lembretes de prazo, alertas do piloto e links de senha.
+    Modo atual: <strong>{{ modo }}</strong>{% if modo == 'arquivo' %} (as mensagens viram arquivos .eml em data/outbox){% elif modo == 'desligado' %} (nada sai do servidor){% endif %}.</p>
+</section>
+<nav class="chips" aria-label="Filtrar e-mails">
+  <a class="chip{% if not sit %} is-active{% endif %}" href="{{ url_for('admin.emails_lista') }}">Todos</a>
+  {% for k, nome in situacoes.items() %}<a class="chip{% if sit == k %} is-active{% endif %}" href="{{ url_for('admin.emails_lista', situacao=k) }}">{{ nome }} <span class="count">{{ contagem.get(k, 0) }}</span></a>{% endfor %}
+</nav>
+<section class="card mt-16">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de e-mails">
+    <table class="table" data-tabela data-filtro="Filtrar e-mails">
+      <thead><tr><th scope="col">#</th><th scope="col">Assunto</th><th scope="col">Para</th><th scope="col">Criado</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for m in linhas %}
+      <tr><td class="num">{{ m.id }}</td><th scope="row"><a href="{{ url_for('admin.email_ver', id_email=m.id) }}">{{ m.assunto }}</a></th><td class="small">{{ m.para }}</td>
+        <td class="small nowrap">{{ m.criado_em | data_br(true) }}</td>
+        <td><span class="badge {{ {'enviado': 'badge-ok', 'falhou': 'badge-danger', 'pendente': 'badge-info'}.get(m.situacao, '') }}">{{ situacoes[m.situacao] }}</span>
+          {% if m.ultimo_erro %}<span class="small d-block texto-aviso">{{ m.ultimo_erro }}</span>{% endif %}</td>
+        <td class="num">{{ m.tentativas }}</td>
+        <td>{% if m.situacao in ('falhou', 'cancelado', 'enviado') %}
+          <form method="post" action="{{ url_for('admin.email_acao', id_email=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="acao" value="reenviar"><button class="btn btn-ghost btn-sm" type="submit">Reenviar</button></form>
+          {% elif m.situacao == 'pendente' %}
+          <form method="post" action="{{ url_for('admin.email_acao', id_email=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="acao" value="cancelar"><button class="btn btn-ghost btn-sm" type="submit">Cancelar</button></form>{% endif %}</td></tr>
+      {% else %}
+      <tr><td colspan="7">Nenhum e-mail.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-8">Quem envia é a rotina <code>python tarefas.py emails</code> (a cada minuto no loop). O destinatário é apagado 30 dias depois do envio.</p>
+</section>
+{% endblock %}

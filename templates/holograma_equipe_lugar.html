@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block titulo %}Guia 3D · {{ lg.nome }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/holograma.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/holograma_equipe.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set podemos = pode('editar') %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Guia 3D · {{ lg.tipo_nome }}</p>
+  <h1 class="title-long">{{ lg.nome }}</h1>
+  <div class="row">
+    <span class="badge {{ CLASSE_SITUACAO[estado] }}">No ar: {{ SITUACOES[estado] }}</span>
+    {% if linha and linha.alterado_depois and estado == 'publicado' %}<span class="badge badge-warn">o rascunho mudou depois da publicação</span>{% endif %}
+  </div>
+  <div class="row mt-16">
+    {% if linha %}<a class="btn btn-primary" href="{{ url_for('holograma.equipe_previa', gid=linha.id) }}">{{ icone('eye') }}Prévia do rascunho</a>{% endif %}
+    <a class="btn btn-secondary" href="{{ url_for('holograma.ver', tipo=lg.tipo, chave=lg.chave) }}">{{ icone('sparkles') }}Ver como o público</a>
+  </div>
+  <details class="como-funciona holo-ajuda">
+    <summary>{{ icone('circle-help') }}<span>Como funciona</span></summary>
+    <div class="como-funciona-corpo">
+      <p class="small">1. Escolha a história publicada e os fatos que o guia mostra. Salve o rascunho.</p>
+      <p class="small">2. Vídeo de pessoa é opcional: fundo verde, termo assinado com voz e imagem, transcrição.</p>
+      <p class="small">3. Veja a prévia. A coordenação publica; retirar do ar pede um motivo.</p>
+    </div>
+  </details>
+</section>
+
+<ol class="holo-etapas card card-tight" aria-label="Etapas">
+  <li class="{{ 'is-feito' if pubs else 'is-falta' }}">{{ icone('circle-check' if pubs else 'circle-alert') }}História publicada</li>
+  <li class="{{ 'is-feito' if linha else 'is-falta' }}">{{ icone('circle-check' if linha else 'circle-help') }}Rascunho salvo</li>
+  <li class="{{ 'is-feito' if (linha and linha.video_id) else '' }}">{{ icone('video') }}Vídeo de pessoa (opcional)</li>
+  <li class="{{ 'is-feito' if estado == 'publicado' else 'is-falta' }}">{{ icone('circle-check' if estado == 'publicado' else 'circle-help') }}Publicado pela coordenação</li>
+</ol>
+
+{% if not pubs %}
+<div class="empty card mt-16">{{ icone('history') }}
+  <h2 class="empty-titulo">Este lugar ainda não tem história publicada</h2>
+  <p class="small">O guia só conta histórias publicadas. Escreva ou grave uma em Histórias.</p>
+  <a class="btn btn-secondary" href="{{ url_for('acervo.equipe_nova') }}">{{ icone('plus') }}Nova história</a>
+</div>
+{% else %}
+<form method="post" action="{{ url_for('holograma.equipe_salvar') }}" class="card mt-16 stack" aria-labelledby="t-rascunho">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="lugar" value="{{ lg.tipo }}:{{ lg.chave }}">
+  <h2 id="t-rascunho">{{ icone('history') }} O que o guia conta</h2>
+  <div class="field">
+    <label for="holo-historia">História</label>
+    <select id="holo-historia" name="historia" class="input"{% if not podemos %} disabled{% endif %}>
+      <option value="">A publicada mais recente{% if pubs %} ({{ pubs[0].titulo }}){% endif %}</option>
+      {% for h in pubs %}<option value="{{ h.id }}"{% if linha and linha.historia_id == h.id %} selected{% endif %}>{{ h.titulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <fieldset class="campo-pergunta">
+    <legend>Fatos automáticos (dados do cadastro e das plantas)</legend>
+    {% if auto %}
+    <div class="holo-fatos-escolha">
+      {% for f in auto %}
+      <label class="check"><input type="checkbox" name="fato" value="{{ f.chave }}"{% if f.chave in marcadas %} checked{% endif %}{% if not podemos %} disabled{% endif %}>
+        <span><strong>{{ f.rotulo }}:</strong> {{ f.texto }} <span class="tiny muted d-block">{{ f.fonte }}</span></span></label>
+      {% endfor %}
+    </div>
+    {% else %}<p class="small muted">Ainda sem dados para fatos automáticos (andar, salas, banheiros da planta, horário).</p>{% endif %}
+  </fieldset>
+  <div class="field">
+    <label for="holo-fatos-equipe">Fatos escritos pela equipe (opcional, um por linha: "rótulo: texto")</label>
+    <textarea id="holo-fatos-equipe" name="fatos_equipe" class="input" rows="3" maxlength="1300"
+              placeholder="Atendimento: seg a sex, 8h às 17h"{% if not podemos %} disabled{% endif %}>{{ equipe_txt }}</textarea>
+    <span class="hint">Até 6 fatos. Sem e-mail, telefone ou CPF. A coordenação revisa antes de publicar.</span>
+  </div>
+  {% if videos %}
+  <div class="field">
+    <label for="holo-video-escolha">Vídeo de pessoa</label>
+    <select id="holo-video-escolha" name="video" class="input"{% if not podemos %} disabled{% endif %}>
+      <option value="">Sem vídeo: o personagem conta</option>
+      {% for v in videos %}<option value="{{ v.id }}"{% if linha and linha.video_id == v.id %} selected{% endif %}>Vídeo #{{ v.id }} ({{ v.criado_em | data_br }}){% if not v.valido %}, ainda sem autorização ou transcrição{% endif %}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  {% if podemos %}<div><button type="submit" class="btn btn-primary">{{ icone('check') }}Salvar rascunho</button></div>{% endif %}
+</form>
+
+<section class="card mt-16 stack" id="video" aria-labelledby="t-video">
+  <h2 id="t-video">{{ icone('video') }} Pessoa real como holograma (opcional)</h2>
+  <p class="small">Grave a pessoa em pé, de frente, com fundo verde liso e boa luz, em MP4 (H.264), até 90 s. O verde sai no celular de quem vê.
+    Só vai ao público com a autorização assinada (voz e imagem) e a transcrição. Nada de rosto sintético.</p>
+  {% if not autorizacoes %}
+  <div class="notice notice-warn">{{ icone('file-signature') }}<p>A história escolhida não tem autorização com voz e imagem.
+    {% if hid %}<a href="{{ url_for('acervo.equipe_autorizacao_nova', hid=hid) }}">Gerar o termo para a pessoa assinar</a>.{% endif %}</p></div>
+  {% endif %}
+  {% for v in videos %}
+  <article class="card card-soft stack" aria-labelledby="t-v{{ v.id }}">
+    <h3 id="t-v{{ v.id }}">Vídeo #{{ v.id }} · {{ (v.codec or '?') | upper }}{% if v.duracao_s %} · {{ v.duracao_s | round | int }} s{% endif %} · {{ v.bytes | tamanho }}</h3>
+    <p class="small">{% if v.valido %}{{ icone('circle-check', 'i i-sm') }} Pronto para o público.{% else %}{{ icone('triangle-alert', 'i i-sm') }} Falta: {% if not v.autorizacao or v.autorizacao.situacao != 'assinada' %}autorização assinada{% endif %}{% if (v.transcricao or '') | length < 20 %} transcrição{% endif %}.{% endif %}
+      {% if v.autorizacao %}Termo: {{ v.autorizacao.pessoa_nome }} ({{ v.autorizacao.situacao }}).{% endif %}</p>
+    <div class="holo-video-previa" data-chroma data-cor="{{ v.cor_chave }}" data-tolerancia="{{ v.tolerancia }}">
+      <video src="{{ url_for('holograma.video_arquivo', vid=v.id) }}" controls playsinline preload="metadata" aria-label="Vídeo enviado"></video>
+      <canvas width="240" height="320" aria-label="Prévia sem o fundo verde"></canvas>
+    </div>
+    {% if podemos %}
+    <form method="post" action="{{ url_for('holograma.equipe_video_salvar', gid=linha.id, vid=v.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="v{{ v.id }}-aut">Autorização (voz e imagem)</label>
+        <select id="v{{ v.id }}-aut" name="autorizacao" class="input">
+          <option value="">Nenhuma ainda</option>
+          {% for a in autorizacoes %}<option value="{{ a.id }}"{% if v.autorizacao_id == a.id %} selected{% endif %}>{{ a.pessoa_nome }} ({{ a.situacao }})</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="v{{ v.id }}-tr">Transcrição (o que a pessoa fala; vira a legenda)</label>
+        <textarea id="v{{ v.id }}-tr" name="transcricao" class="input" rows="4" maxlength="6000">{{ v.transcricao }}</textarea></div>
+      <div class="row">
+        <div class="field"><label for="v{{ v.id }}-cor">Cor do fundo</label><input id="v{{ v.id }}-cor" name="cor" type="color" class="input" value="{{ v.cor_chave }}" data-chroma-cor></div>
+        <div class="field"><label for="v{{ v.id }}-tol">Tolerância</label><input id="v{{ v.id }}-tol" name="tolerancia" type="range" min="0.02" max="0.4" step="0.01" value="{{ v.tolerancia }}" data-chroma-tol></div>
+      </div>
+      <div class="row"><button type="submit" class="btn btn-secondary">{{ icone('check') }}Salvar o vídeo</button></div>
+    </form>
+    <form method="post" action="{{ url_for('holograma.equipe_video_apagar', gid=linha.id, vid=v.id) }}" data-confirmar="Apagar este vídeo do servidor?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ghost btn-sm">{{ icone('trash-2') }}Apagar o vídeo</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% if podemos and linha %}
+  <form method="post" action="{{ url_for('holograma.equipe_video_simples', gid=linha.id) }}" enctype="multipart/form-data" class="stack" id="holo-envio"
+        data-envio="{{ url_for('holograma.equipe_envio', gid=linha.id) }}" data-max="{{ VIDEO_MAX }}" data-parte="{{ PARTE_MAX }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>Enviar um vídeo</h3>
+    <div class="field"><label for="holo-arquivo">Arquivo (MP4 com H.264 ou WebM, até 30 MB)</label>
+      <input id="holo-arquivo" name="arquivo" type="file" accept="video/mp4,video/webm" class="input" required></div>
+    <div class="field"><label for="holo-aut">Autorização (voz e imagem)</label>
+      <select id="holo-aut" name="autorizacao" class="input">
+        <option value="">Ligar depois</option>
+        {% for a in autorizacoes %}<option value="{{ a.id }}">{{ a.pessoa_nome }} ({{ a.situacao }})</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="holo-tr">Transcrição</label><textarea id="holo-tr" name="transcricao" class="input" rows="3" maxlength="6000"></textarea></div>
+    <input type="hidden" name="cor" value="{{ COR_PADRAO }}"><input type="hidden" name="tolerancia" value="0.12">
+    <div class="holo-envio-barra" hidden><span></span></div>
+    <p class="small" data-envio-estado role="status" aria-live="polite"></p>
+    <div><button type="submit" class="btn btn-secondary">{{ icone('upload') }}Enviar o vídeo</button></div>
+    <p class="tiny muted">Sem JavaScript o envio vai até 2,5 MB. O arquivo fica fora do site público, com nome aleatório.</p>
+  </form>
+  {% elif podemos %}<p class="small">Salve o rascunho antes de enviar o vídeo.</p>{% endif %}
+</section>
+
+<section class="card mt-16 stack" aria-labelledby="t-publicar">
+  <h2 id="t-publicar">{{ icone('send') }} Publicar</h2>
+  {% if falta %}<ul class="small">{% for f in falta %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% elif linha %}<p class="small">{{ icone('circle-check', 'i i-sm') }} Nada pendente. A coordenação pode publicar.</p>{% endif %}
+  {% if linha and pode('publicar') %}
+  <form method="post" action="{{ url_for('holograma.equipe_publicar', gid=linha.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary"{% if falta %} disabled{% endif %}>{{ icone('send') }}Publicar o rascunho</button>
+  </form>
+  {% elif linha %}<p class="small muted">Publica quem tem o papel da coordenação (hoje, a administração).</p>{% endif %}
+  <p class="tiny muted">Antes de divulgar: testar o AR em celulares reais (Android com ARCore e iPhone). Até aqui só no navegador de teste.</p>
+  {% if linha and podemos and estado == 'publicado' %}
+  <form method="post" action="{{ url_for('holograma.equipe_retirar', gid=linha.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="holo-motivo">Retirar do ar: motivo</label><input id="holo-motivo" name="motivo" class="input" maxlength="300" required minlength="5"></div>
+    <div><button type="submit" class="btn btn-danger">{{ icone('eye-off') }}Retirar do ar</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card mt-16" aria-labelledby="t-log">
+  <h2 id="t-log">{{ icone('book-open') }} Registro</h2>
+  {% if log %}
+  <ul class="list-rows small">{% for r in log %}<li><strong>{{ r.acao }}</strong> · {{ r.quando | data_br(true) }} · {{ r.usuario }}</li>{% endfor %}</ul>
+  {% else %}<p class="small muted">Nada registrado ainda para este lugar.</p>{% endif %}
+</section>
+{% endblock %}

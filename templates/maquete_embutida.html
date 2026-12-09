@@ -1,0 +1,25 @@
+{# Rodada 6 (08/12/2026, agente Maquete, M3 e M4): a maquete com o trajeto nos passos de dentro do /ir. Escondida sem
+   JavaScript e em aparelho fraco (sem WebGL, economia de dados, pouca memória): ficam as plantas 2D. maquete-ir.js liga
+   e troca; o maquete.js (módulo) só é baixado quando a maquete aparece. Variáveis: mi (maquete.no_ir), nome. #}
+<div class="chips ir-modo" id="tour-ir-modo" role="group" aria-label="Como ver os passos dentro do prédio" hidden>
+  <button type="button" class="chip" data-ir-modo="maquete" aria-pressed="true">{{ icone('box', 'i i-sm') }}Maquete 3D</button>
+  <button type="button" class="chip" data-ir-modo="planta" aria-pressed="false">{{ icone('map', 'i i-sm') }}Planta 2D</button>
+</div>
+<figure class="ir-vista ir-vista-maquete" id="ir-maquete" data-js="{{ url_for('static', filename='js/maquete.js') }}" hidden>
+  <figcaption class="ir-vista-titulo">{{ icone('box') }}Maquete 3D · {{ nome }}</figcaption>
+  <svg class="mq-sprite" aria-hidden="true" focusable="false">{% for n, corpo in mi.sprite %}<symbol id="mq-i-{{ n }}" viewBox="0 0 24 24">{{ corpo | safe }}</symbol>{% endfor %}</svg>
+  <div class="mq mq-embutida mq-com-rota" id="maquete" data-api="{{ mi.api }}">
+    <div class="mq-palco" id="mq-palco">
+      <canvas id="mq-canvas" class="mq-canvas" tabindex="0" role="img"
+              aria-label="Maquete 3D com o trajeto. Setas giram, + e − aproximam, 0 centraliza."></canvas>
+      <div class="mq-rotulos" id="mq-rotulos" aria-hidden="true"></div>
+      <div class="mq-zoom" role="group" aria-label="Vista da maquete">
+        <button type="button" class="mq-redondo" id="mq-mais" aria-label="Aproximar" title="Aproximar">{{ icone('plus') }}</button>
+        <button type="button" class="mq-redondo" id="mq-menos" aria-label="Afastar" title="Afastar">{{ icone('minus') }}</button>
+        <button type="button" class="mq-redondo" id="mq-centro" aria-label="Centralizar" title="Centralizar">{{ icone('crosshair') }}</button>
+      </div>
+      <p class="mq-aviso" id="mq-aviso" role="status">{{ icone('box', 'i i-sm') }}<span>Carregando a maquete...</span></p>
+      <p class="mq-dica" id="mq-dica" hidden>Arraste para girar. Roda ou pinça aproximam.</p>
+    </div>
+  </div>
+</figure>

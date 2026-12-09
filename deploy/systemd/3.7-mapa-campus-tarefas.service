@@ -1,0 +1,16 @@
+# Rotinas do Mapa do Campus: a cada disparo do timer, roda uma volta do loop (cada rotina só roda quando vence o
+# intervalo dela; ver rotinas.INTERVALOS_MIN) e termina.
+[Unit]
+Description=Mapa do Campus (LASI/UFAC) - rotinas agendadas
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mapa
+Group=mapa
+WorkingDirectory=/opt/3.7-mapa-campus
+EnvironmentFile=/opt/3.7-mapa-campus/.env
+ExecStart=/opt/3.7-mapa-campus/venv/bin/python tarefas.py loop --ciclos 1
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true

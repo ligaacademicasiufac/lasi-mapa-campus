@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% import 'historia_macros.html' as hm with context %}
+{% block titulo %}{{ h.titulo }} · Histórias{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/historia_gravador.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set bloqueada = h.situacao == 'publicada' %}
+{% set f = form or {} %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.equipe_historias') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ h.titulo }}</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">{{ p.lugar.tipo_nome if p.lugar else 'Lugar' }} · {{ p.lugar.nome if p.lugar else 'removido do mapa' }}</p>
+  <h1 class="title-long">{{ h.titulo }}</h1>
+  <ol class="passos-historia" aria-label="Situação">
+    {% for k in ('rascunho', 'revisao', 'publicada') %}
+    {% set ordem = {'rascunho': 0, 'revisao': 1, 'publicada': 2, 'retirada': -1} %}
+    <li class="{% if h.situacao == k %}atual{% elif ordem[h.situacao] > loop.index0 %}feito{% endif %}"{% if h.situacao == k %} aria-current="step"{% endif %}>{{ SITUACOES_HISTORIA[k] }}</li>
+    {% endfor %}
+    {% if h.situacao == 'retirada' %}<li class="atual" aria-current="step">Retirada</li>{% endif %}
+  </ol>
+  <div class="row">
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('acervo.ver', hid=h.id) }}">{{ icone('eye') }}{{ 'Ver no site' if h.situacao == 'publicada' else 'Ver como fica' }}</a>
+    {% if h.origem == 'fonte_publica' %}<span class="badge badge-info">De fonte pública</span>{% endif %}
+  </div>
+</section>
+
+{% if erro %}<div class="notice notice-danger mb-16" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+{% if h.nota_revisao and h.situacao == 'rascunho' %}<div class="notice notice-warn mb-16" role="status">{{ icone('message-square-warning') }}<p><strong>A coordenação pediu ajuste:</strong> {{ h.nota_revisao }}</p></div>{% endif %}
+{% if h.situacao == 'retirada' and h.motivo_retirada %}<div class="notice notice-danger mb-16" role="status">{{ icone('eye-off') }}<p><strong>Fora do ar:</strong> {{ h.motivo_retirada }}</p></div>{% endif %}
+
+<section class="card mb-24" aria-labelledby="t-fluxo">
+  <h2 id="t-fluxo">{{ icone('list-checks') }} Próximo passo</h2>
+  {% if falta and h.situacao in ('rascunho', 'revisao') %}
+  <p class="small">Para {{ 'enviar para a revisão' if h.situacao == 'rascunho' else 'publicar' }}, falta:</p>
+  <ul class="falta-lista">{% for x in falta %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% elif h.situacao == 'rascunho' %}<p class="small">Tudo pronto para a revisão da coordenação.</p>
+  {% elif h.situacao == 'revisao' %}<p class="small">{% if pode('publicar') %}Confira o texto, as fontes, a gravação e as autorizações. Se estiver tudo certo, publique.{% else %}Aguardando a coordenação revisar e publicar.{% endif %}</p>
+  {% elif h.situacao == 'publicada' %}<p class="small">No ar desde {{ h.publicado_em | data_br }}. Para mudar o texto ou os arquivos, retire do ar; depois a coordenação publica de novo.</p>
+  {% else %}<p class="small">Reabra como rascunho para ajustar e mandar de novo para a revisão.</p>{% endif %}
+  <div class="row mt-16">
+    {% if h.situacao == 'rascunho' and pode('editar') %}
+    <form method="post" action="{{ url_for('acervo.equipe_situacao', hid=h.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" name="acao" value="enviar" type="submit"{% if falta %} disabled{% endif %}>{{ icone('send') }}Enviar para revisão</button></form>
+    {% endif %}
+    {% if h.situacao == 'revisao' and pode('publicar') %}
+    <form method="post" action="{{ url_for('acervo.equipe_situacao', hid=h.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" name="acao" value="publicar" type="submit"{% if falta %} disabled{% endif %}>{{ icone('check') }}Publicar</button></form>
+    <form method="post" action="{{ url_for('acervo.equipe_situacao', hid=h.id) }}" class="form-inline-mini"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="acao" value="devolver"><label class="sr-only" for="nota-devolver">O que ajustar</label>
+      <input id="nota-devolver" class="input" name="nota" maxlength="600" placeholder="O que precisa ajustar" required>
+      <button class="btn btn-secondary btn-sm" type="submit">{{ icone('rotate-ccw') }}Devolver</button></form>
+    {% endif %}
+    {% if h.situacao in ('publicada', 'revisao') and pode('editar') %}
+    <form method="post" action="{{ url_for('acervo.equipe_situacao', hid=h.id) }}" class="form-inline-mini" data-confirmar="Tirar esta história do ar?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="retirar">
+      <label class="sr-only" for="nota-retirar">Motivo</label><input id="nota-retirar" class="input" name="nota" maxlength="600" placeholder="Motivo para retirar" required>
+      <button class="btn btn-danger btn-sm" type="submit">{{ icone('eye-off') }}Retirar do ar</button></form>
+    {% endif %}
+    {% if h.situacao == 'retirada' and pode('editar') %}
+    <form method="post" action="{{ url_for('acervo.equipe_situacao', hid=h.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" name="acao" value="reabrir" type="submit">{{ icone('rotate-ccw') }}Reabrir como rascunho</button></form>
+    {% endif %}
+  </div>
+</section>
+
+<div class="duas-colunas">
+  <form method="post" class="card stack" aria-labelledby="t-texto" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 id="t-texto">{{ icone('file-text') }} Texto</h2>
+    <fieldset class="stack"{% if bloqueada or not pode('editar') %} disabled{% endif %}>
+      <div class="field">
+        <label for="lugar">Lugar</label>
+        <select id="lugar" name="lugar" class="select">
+          {% for grupo, itens in opcoes.items() %}<optgroup label="{{ grupo }}">{% for valor, nome in itens %}<option value="{{ valor }}"{% if valor == (f.lugar or (h.alvo_tipo ~ ':' ~ h.alvo_chave)) %} selected{% endif %}>{{ nome }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
+        <input id="titulo" name="titulo" class="input" maxlength="120" required value="{{ f.titulo or h.titulo }}"></div>
+      <div class="field"><label for="resumo">Resumo</label>
+        <textarea id="resumo" name="resumo" class="textarea" maxlength="240" rows="2" aria-describedby="resumo-dica">{{ f.resumo or h.resumo }}</textarea>
+        <span class="hint" id="resumo-dica">Uma ou duas frases. É o que aparece primeiro, junto do botão de ouvir.</span></div>
+      <fieldset class="campo-pergunta">
+        <legend>Quem conta</legend>
+        {% set narr = f.narracao or h.narracao %}
+        {% for k, nome in NARRACOES.items() %}<label class="check-linha"><input type="radio" name="narracao" value="{{ k }}"{% if narr == k %} checked{% endif %}> {{ nome }}</label>{% endfor %}
+      </fieldset>
+      <div class="field"><label for="texto">Texto da história</label>
+        <textarea id="texto" name="texto" class="textarea" rows="9" maxlength="12000" aria-describedby="texto-dica">{{ f.texto or h.texto }}</textarea>
+        <span class="hint" id="texto-dica">Sem gravação, é este texto que a voz do navegador lê. Frases curtas soam melhor.</span></div>
+      <div class="field"><label for="transcricao">Transcrição da gravação</label>
+        <textarea id="transcricao" name="transcricao" class="textarea" rows="6" maxlength="20000" aria-describedby="transcricao-dica">{{ f.transcricao or h.transcricao }}</textarea>
+        <span class="hint" id="transcricao-dica">Obrigatória quando há gravação: o que a pessoa diz, palavra por palavra.</span></div>
+      <div class="field"><label for="periodo">Época</label>
+        <input id="periodo" name="periodo" class="input" maxlength="60" value="{{ f.periodo or h.periodo }}" placeholder="Ex.: 1964 a 1974"></div>
+      <div class="field"><label for="fontes">Fontes</label>
+        <textarea id="fontes" name="fontes" class="textarea" rows="4" maxlength="4000" aria-describedby="fontes-dica">{{ f.fontes or fontes_texto }}</textarea>
+        <span class="hint" id="fontes-dica">Uma por linha: título | endereço | data de acesso. Ex.: Ufac, página da Reitoria | https://www.ufac.br/site/ufac/institucional | 06/12/2026</span></div>
+      <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Salvar texto</button></div>
+    </fieldset>
+  </form>
+
+  <div class="stack">
+    <section class="card" id="gravacao" aria-labelledby="t-gravacao">
+      <h2 id="t-gravacao">{{ icone('mic') }} Gravação</h2>
+      {% if p.audio %}
+      <audio controls preload="metadata" class="mt-8" src="{{ url_for('acervo.midia_publica', hid=h.id, mid=p.audio.id) }}"></audio>
+      <p class="small mt-8">{{ p.audio.mime }} · {{ p.audio.bytes | tamanho }}{% if p.audio.duracao_s %} · {{ hm.duracao(p.audio.duracao_s) }}{% endif %} · {{ 'gravada no navegador' if p.audio.gravado_no_navegador else 'arquivo enviado' }} em {{ p.audio.criado_em | data_br }}</p>
+      {% set voz = autorizacoes | selectattr('usa_voz') | rejectattr('situacao', 'equalto', 'revogada') | list %}
+      <form method="post" action="{{ url_for('acervo.equipe_midia_autorizacao', hid=h.id, mid=p.audio.id) }}" class="stack mt-16">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="campo-pergunta"{% if bloqueada %} disabled{% endif %}>
+          <legend>Autorização de quem narra</legend>
+          {% for a in voz %}<label class="check-linha"><input type="checkbox" name="autorizacoes" value="{{ a.id }}"{% if a.id in (p.audio.autorizacoes | map(attribute='id') | list) %} checked{% endif %}> {{ a.pessoa_nome }} · {{ 'assinada' if a.situacao == 'assinada' else 'falta assinar' }}</label>
+          {% else %}<p class="small">Nenhuma autorização com voz ainda. <a href="{{ url_for('acervo.equipe_autorizacao_nova', hid=h.id) }}">Gere o termo</a>.</p>{% endfor %}
+          {% if voz %}<div><button class="btn btn-secondary btn-sm" type="submit">{{ icone('check') }}Salvar autorização</button></div>{% endif %}
+        </fieldset>
+      </form>
+      {% else %}
+      <p class="small mt-8">Sem gravação: a página usa a voz sintética do navegador para ler o texto.</p>
+      {% endif %}
+      {% if not bloqueada and pode('editar') %}
+      <div class="row mt-16">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('acervo.equipe_gravar', hid=h.id) }}">{{ icone('mic') }}{{ 'Trocar a gravação' if p.audio else 'Gravar ou enviar' }}</a>
+        {% if p.audio %}
+        <form method="post" action="{{ url_for('acervo.equipe_midia_apagar', hid=h.id, mid=p.audio.id) }}" data-confirmar="Apagar a gravação do servidor?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-sm" type="submit">{{ icone('trash-2') }}Apagar</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card" id="fotos" aria-labelledby="t-fotos">
+      <h2 id="t-fotos">{{ icone('image') }} Fotos</h2>
+      {% for m in p.fotos %}
+      <div class="midia-linha">
+        <img src="{{ url_for('acervo.midia_publica', hid=h.id, mid=m.id) }}" alt="{{ m.legenda }}">
+        <div>
+          <strong class="d-block">{{ m.legenda }}</strong>
+          <span class="small muted">{{ m.credito }} · {{ m.licenca }}{% if m.largura_px %} · {{ m.largura_px }}×{{ m.altura_px }}{% endif %}</span>
+          {% if m.com_pessoas %}<span class="d-block small">{% if m.autorizacoes | selectattr('situacao', 'equalto', 'assinada') | list %}{{ icone('shield-check', 'i i-sm') }}Pessoas: {{ m.autorizacoes | map(attribute='pessoa_nome') | join(', ') }}{% else %}<span class="texto-aviso">{{ icone('triangle-alert', 'i i-sm') }}Aparece pessoa: falta autorização assinada</span>{% endif %}</span>{% endif %}
+          {% if not bloqueada and pode('editar') %}
+          <div class="acoes">
+            <form method="post" action="{{ url_for('acervo.equipe_midia_apagar', hid=h.id, mid=m.id) }}" data-confirmar="Apagar esta foto do servidor?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit">{{ icone('trash-2') }}Apagar</button></form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="small">Nenhuma foto. A primeira vira a capa da história.</p>
+      {% endfor %}
+      {% if not bloqueada and pode('editar') %}
+      <details class="mt-16"{% if not p.fotos %} open{% endif %}>
+        <summary>{{ icone('upload') }} Enviar foto</summary>
+        <form method="post" action="{{ url_for('acervo.equipe_foto', hid=h.id) }}" enctype="multipart/form-data" class="stack mt-16" data-foto-reduzir data-max="{{ ARQUIVO_MAX }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="foto-arquivo">Foto (JPEG, PNG ou WebP)</label>
+            <input id="foto-arquivo" name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="foto-dica">
+            <span class="hint" id="foto-dica">O navegador reduz a foto para 2.000 pixels e o servidor tira os metadados (como a localização do GPS).</span></div>
+          <div class="field"><label for="legenda">Legenda (o que a foto mostra) <span class="req" aria-hidden="true">*</span></label>
+            <input id="legenda" name="legenda" class="input" maxlength="200" required></div>
+          <div class="field"><label for="credito">Crédito (quem fez ou de que acervo é) <span class="req" aria-hidden="true">*</span></label>
+            <input id="credito" name="credito" class="input" maxlength="160" required></div>
+          <div class="field"><label for="licenca">Licença <span class="req" aria-hidden="true">*</span></label>
+            <select id="licenca" name="licenca" class="select">{% for l in LICENCAS %}<option>{{ l }}</option>{% endfor %}</select>
+            <input name="licenca_outra" class="input mt-8" maxlength="160" placeholder="Outra licença (descreva), se for o caso" aria-label="Outra licença"></div>
+          <label class="check-linha"><input type="checkbox" name="com_pessoas" value="1"> Aparece pessoa que dá para reconhecer</label>
+          {% set imagem = autorizacoes | selectattr('usa_imagem') | rejectattr('situacao', 'equalto', 'revogada') | list %}
+          {% if imagem %}<fieldset class="campo-pergunta"><legend class="small">Autorização de imagem de quem aparece</legend>
+            {% for a in imagem %}<label class="check-linha"><input type="checkbox" name="autorizacoes" value="{{ a.id }}"> {{ a.pessoa_nome }} · {{ 'assinada' if a.situacao == 'assinada' else 'falta assinar' }}</label>{% endfor %}</fieldset>{% endif %}
+          <p class="small muted" data-foto-estado aria-live="polite"></p>
+          <div><button class="btn btn-primary btn-sm" type="submit">{{ icone('upload') }}Enviar foto</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    <section class="card" id="autorizacoes" aria-labelledby="t-aut">
+      <h2 id="t-aut">{{ icone('file-signature') }} Autorizações</h2>
+      <p class="small">Voz e foto de pessoa só vão ao ar com o termo assinado (Código Civil, art. 20; LGPD, arts. 7 e 11). O termo sai pronto, com os dados desta história.</p>
+      {% if autorizacoes %}
+      <ul class="list-rows mt-16">
+        {% for a in autorizacoes %}
+        <li class="row between">
+          <span><a href="{{ url_for('acervo.equipe_autorizacao', aid=a.id) }}"><strong>{{ a.pessoa_nome }}</strong></a>
+            <span class="d-block small muted">{{ [('voz' if a.usa_voz else ''), ('imagem' if a.usa_imagem else ''), ('texto narrado' if a.usa_texto else ''), ('nome' if a.usa_nome else '')] | select | join(', ') }}</span></span>
+          <span class="badge {{ {'pendente': 'badge-warn', 'assinada': 'badge-ok', 'revogada': 'badge-danger'}[a.situacao] }}">{{ {'pendente': 'Falta assinar', 'assinada': 'Assinada', 'revogada': 'Revogada'}[a.situacao] }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if pode('editar') %}<div class="mt-16"><a class="btn btn-secondary btn-sm" href="{{ url_for('acervo.equipe_autorizacao_nova', hid=h.id) }}">{{ icone('plus') }}Nova autorização (gera o termo)</a></div>{% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="t-registro">
+      <h2 id="t-registro">{{ icone('history') }} Registro</h2>
+      {% if registro %}
+      <ul class="registro-mini">{% for r in registro %}<li><span class="muted nowrap">{{ r.quando | data_br(true) }}</span><span>{{ r.acao }}</span><span class="muted">{{ r.usuario }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="small">Nada registrado ainda.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

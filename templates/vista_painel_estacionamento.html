@@ -1,0 +1,27 @@
+{% import 'vista_macros.html' as v with context %}
+{% set va = e.vagas %}
+<div class="vista-painel-topo">
+  <div>
+    <span class="vista-eyebrow grp-mobilidade"><span class="vista-cor"></span>Estacionamento</span>
+    <h2 tabindex="-1" data-painel-titulo>{{ e.nome_exibido }}</h2>
+  </div>
+  <button type="button" class="vista-fechar" data-painel-fechar aria-label="Fechar o painel">{{ icone('x') }}</button>
+</div>
+{% include 'vista_estacionamento_numeros.html' %}
+{% if va.observacoes %}<p class="small">{{ va.observacoes }}</p>{% endif %}
+{% if e.perto %}
+<section aria-label="Blocos perto">
+  <h3>{{ icone('route') }}A pé até</h3>
+  <ul class="vista-blocos-perto">
+    {% for p in e.perto %}
+    <li><a href="{{ url_for('publico.local', chave=p.predio.chave) }}">{{ p.predio.nome }}</a><span>{% if p.a_pe_m is not none %}{{ v.metros([p.a_pe_m, p.reta_m] | max) }} a pé{% else %}{{ v.metros(p.reta_m) }} em linha reta{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+<div class="vista-acoes">
+  {% if e.chave %}<a class="btn btn-primary btn-sm" href="{{ url_for('publico.rota', para='local:' ~ e.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('vista.estacionamentos') }}#e-{{ e.osm | replace('/', '-') }}">{{ icone('square-parking') }}Todos</a>
+</div>
+<p class="vista-fonte">{% if va.fonte %}Vagas: {{ va.fonte }}{% if va.levantado_em %} em {{ va.levantado_em | data_br }}{% endif %}.{% else %}Vagas ainda não contadas: o OSM não tem capacity e não houve levantamento em campo.{% endif %}
+  <a href="https://www.openstreetmap.org/{{ e.osm }}" rel="noopener">OSM {{ e.osm }}</a>{% if e.nome_osm and e.nome_osm != e.nome %} (no OSM: "{{ e.nome_osm }}"){% endif %}.</p>

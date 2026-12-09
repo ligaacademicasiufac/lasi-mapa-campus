@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Trocar usuário{% endblock %}
+{% block conteudo %}
+{# rodada 4 (07/12/2026): escolha de persona com "Começar o tour" (trecho "personas" da LASI, os trechos de interface da LASI) #}
+<section class="lp-personas" aria-labelledby="lp-personas-titulo">
+  <h1 class="lp-personas-titulo" id="lp-personas-titulo">Entrar como...</h1>
+  <p class="lp-personas-nota">Usuários de teste. A troca é na hora, sem senha.</p>
+  <ul class="lp-personas-lista personas-demo" role="list">
+    {% for p in lista %}
+    <li class="lp-persona"{% if p.papel == atual %} aria-current="true"{% endif %} id="persona-{{ p.papel }}">
+      <form class="lp-persona-form" method="post" action="{{ url_for('demo.trocar') }}" data-persona="{{ p.papel }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="persona" value="{{ p.papel }}">
+        <div class="lp-persona-cab">
+          <span class="lp-persona-avatar" aria-hidden="true">{{ icone({'admin': 'shield-check', 'equipe': 'clipboard-check', 'ocupacao': 'radio',
+            'patrimonio': 'package', 'leitura': 'eye', 'visitante': 'map', 'estudante': 'graduation-cap'}.get(p.papel, 'user')) }}</span>
+          <h2 class="lp-persona-nome">{{ p.rotulo }}</h2>
+        </div>
+        {% if p.papel == atual %}<span class="lp-persona-selo">Você está aqui</span>{% endif %}
+        <p class="lp-persona-faz">{{ p.faz }}</p>
+        <div class="lp-persona-acoes">
+          <button class="btn btn-primary" type="submit" name="tour" value="{{ p.papel }}">{{ icone('play') }}Começar o tour<span class="sr-only"> como {{ p.rotulo }}</span></button>
+          <button class="btn btn-secondary" type="submit">Só entrar<span class="sr-only"> como {{ p.rotulo }}</span></button>
+        </div>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% if atual == 'admin' %}
+<form method="post" action="{{ url_for('demo.recomecar') }}" class="card card-soft demo-recomecar mt-24"
+      data-confirmar="Recomeçar a demonstração? O banco de teste volta ao início e tudo o que foi feito nele some.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grow"><strong>Recomeçar demonstração</strong><p class="small muted">Volta o banco de teste ao início, com os mesmos dados de demonstração.</p></div>
+  <button class="btn btn-danger" type="submit">{{ icone('rotate-ccw') }}Recomeçar</button>
+</form>
+{% endif %}
+{% call m.como_funciona('Sobre a demonstração') %}
+<ul class="small">
+  <li>O banco é <code>data/demonstracao.db</code>, uma cópia do banco do pacote. O banco do pacote nunca muda.</li>
+  <li>Os usuários de teste usam o domínio reservado <code>demonstracao.example.org</code> e não têm senha conhecida.</li>
+  <li>Os registros de teste têm "Demonstração LASI" no nome. Prédios, salas do NURCA, laboratórios da PROPPI e o mapa vêm
+    das fontes públicas reais.</li>
+  <li>A coleta de dados e o envio de e-mails ficam desligados: as mensagens vão para a caixa de saída da administração.</li>
+</ul>
+{% endcall %}
+{% endblock %}

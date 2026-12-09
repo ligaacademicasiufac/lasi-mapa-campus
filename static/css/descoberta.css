@@ -1,0 +1,205 @@
+/* Rodada 5 (08/12/2026, agente Descoberta, o briefing interno da equipe A e B e o briefing interno da equipe D1 a D6), por cima de
+   lasi.css, app.css, interface.css, lp-padroes.css e mapa3d_navegacao.css: faixa fina da demonstração, "Mais" no
+   cabeçalho, página inicial como central, telas da Câmera, selo "Guia 3D", troca Mapa | Satélite | Pergaminho no 3D.
+   CSP estrita: só classes, nada de estilo inline. */
+
+/* ---------- faixa da demonstração: uma linha (A.7) ---------- */
+.demo-faixa > .wrap { flex-wrap: nowrap; gap: 8px; min-height: 44px; padding-block: 2px; }
+.demo-faixa .demo-rotulo { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-faixa .demo-troca, .demo-faixa > .wrap > .btn { flex: none; }
+.demo-faixa .demo-so-celular { display: none; }
+.demo-menu { width: min(320px, calc(100vw - 24px)); }
+.demo-menu .demo-nota { margin: 2px 4px 8px; font-size: 14px; color: var(--ink-2); }
+.demo-menu-titulo { margin: 4px 4px 4px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.demo-menu .demo-opcao { min-height: 44px; }
+.demo-menu-acoes { gap: 6px; margin-top: 8px; }
+.demo-menu .demo-todos { margin-top: 6px; min-height: 44px; }
+.demo-faixa .demo-checklist [data-tour-contagem]:empty { display: none; }
+@media (max-width: 640px) {
+  .demo-faixa > .wrap { gap: 6px; padding-block: 2px; min-height: 44px; }
+  .demo-faixa .demo-so-largo, .demo-faixa .demo-voce { display: none; }
+  .demo-faixa span.demo-so-celular { display: inline; }
+  .demo-faixa div.demo-so-celular { display: grid; }
+  .demo-faixa .demo-rotulo { font-size: 14px; }
+  .demo-faixa .demo-troca > summary { min-height: 40px; padding-inline: 12px; }
+  /* "Opções" abre uma folha embaixo, por cima da barra de abas */
+  .demo-faixa:has(.demo-troca[open]) { z-index: 1001; }
+  .demo-menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 80vh; overflow: auto;
+    border-radius: 16px 16px 0 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 360px) { .demo-faixa > .wrap > .i { display: none; } .demo-faixa .demo-rotulo { font-size: 13px; } }
+
+/* ---------- cabeçalho: "Mais" (D2) ---------- */
+.app-nav { overflow: visible; }
+.topo-mais { position: relative; display: flex; }
+.topo-mais > summary {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 44px; list-style: none; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; font-family: var(--font-display); font-weight: 500; font-size: 15px;
+  color: var(--ink-2); white-space: nowrap;
+}
+.topo-mais > summary::-webkit-details-marker { display: none; }
+.topo-mais > summary:hover, .topo-mais[open] > summary { color: var(--purple-ink); }
+.topo-mais > summary.is-atual { color: var(--purple-ink); border-bottom-color: var(--purple-ink); }
+.topo-mais > summary:focus-visible { outline: 3px solid var(--purple-ink); outline-offset: -3px; }
+.topo-mais .topo-mais-seta { width: 14px; height: 14px; }
+.topo-mais[open] .topo-mais-seta { transform: rotate(180deg); }
+.topo-mais-lista {
+  position: absolute; right: 0; top: 100%; z-index: 70; min-width: 250px; list-style: none; margin: 0; padding: 6px;
+  display: grid; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--sombra-2);
+}
+.app-nav .topo-mais-lista a {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; margin: 0; border: 0;
+  border-radius: var(--radius-sm); color: var(--ink-2); font-family: var(--font-body); font-size: 15px; font-weight: 500;
+}
+.app-nav .topo-mais-lista a:hover { background: var(--purple-50); color: var(--purple-ink); }
+.app-nav .topo-mais-lista a[aria-current="page"] { background: var(--purple-50); color: var(--purple-ink); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--purple-ink); }
+.app-nav .topo-mais-lista .i { display: inline-block; }
+@media (min-width: 1024px) { .app-nav { flex-wrap: nowrap; } }
+/* tablet: sem JavaScript os itens quebram de linha em vez de rolar; com o menu aberto, o "Mais" abre por dentro */
+@media (max-width: 1023px) {
+  .app-nav { flex-wrap: wrap; }
+  .js .app-header.menu-aberto .topo-mais { flex-direction: column; }
+  .js .app-header.menu-aberto .topo-mais > summary { min-height: var(--alvo); border-bottom: 0; border-left: 3px solid transparent; padding: 0 var(--s-3); }
+  .js .app-header.menu-aberto .topo-mais > summary.is-atual { border-left-color: var(--purple-ink); background: var(--purple-50); }
+  .js .app-header.menu-aberto .topo-mais-lista { position: static; box-shadow: none; border: 0; padding: 0 0 0 16px; min-width: 0; }
+}
+
+/* ---------- página inicial: central (D1) ---------- */
+.hub { gap: 14px; }
+.hub .mapa-titulo { font-size: clamp(22px, 1.2vw + 14px, 28px); margin: 0; }
+.hub-linha { margin: -6px 0 0; color: var(--ink-2); }
+.hub-busca .btn { min-height: 48px; }
+.hub-busca .input { min-height: 48px; font-size: max(16px, 1rem); }
+.hub-blocos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hub-bloco {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; height: 100%; padding: 10px 12px;
+  border: 1px solid var(--purple-200, #d6d7fb); border-radius: var(--radius); background: #fff; color: var(--ink);
+  text-decoration: none; font-weight: 600; line-height: 1.25;
+}
+.hub-bloco:hover { border-color: var(--purple-ink); background: var(--purple-50); color: var(--purple-ink); }
+.hub-bloco:focus-visible { outline: 3px solid var(--purple-ink); outline-offset: 2px; }
+.hub-bloco-ic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--purple-50); color: var(--purple-ink); }
+.hub-bloco-ic .i { width: 24px; height: 24px; }
+.hub-bloco-rotulo { min-width: 0; overflow-wrap: anywhere; }
+.hub-camadas > summary { list-style: none; cursor: pointer; display: inline-flex; }
+.hub-camadas > summary::-webkit-details-marker { display: none; }
+.hub-camadas[open] > summary { border-color: var(--purple-ink); color: var(--purple-ink); }
+.hub-camadas[open] { display: grid; gap: 12px; }
+.hub-camadas > .camadas { margin-top: 4px; }
+@media (max-width: 900px) {
+  .hub { padding-bottom: 12px; }
+  .mapa-pagina .mapa-grande { height: 56vh; min-height: 320px; }
+}
+@media (max-width: 360px) { .hub-bloco { gap: 8px; padding: 8px; } .hub-bloco-ic { width: 34px; height: 34px; } }
+
+/* ---------- Câmera (D3) ---------- */
+.cam { display: grid; gap: 16px; max-width: 75rem; }
+.cam > h1 { margin: 0; }
+.cam-linha { margin: -8px 0 0; color: var(--ink-2); max-width: 40rem; }
+.cam-opcoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cam-opcao { display: grid; gap: 10px; align-content: start; }
+.cam-opcao-link {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px; border: 2px solid var(--purple-200, #d6d7fb);
+  border-radius: var(--radius); background: #fff; color: var(--ink); text-decoration: none;
+}
+.cam-opcao-link:hover { border-color: var(--purple-ink); background: var(--purple-50); }
+.cam-opcao-link:focus-visible { outline: 3px solid var(--purple-ink); outline-offset: 2px; }
+.cam-opcao-ic { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--purple-50); color: var(--purple-ink); }
+.cam-opcao-ic .i { width: 28px; height: 28px; }
+.cam-opcao-texto { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.cam-opcao-texto strong { font-size: 18px; }
+.cam-opcao-texto span { color: var(--ink-2); }
+.cam-opcao-seta { flex: none; color: var(--purple-ink); }
+.cam-previa { display: none; width: 150px; height: auto; border-radius: 18px; border: 1px solid var(--line); justify-self: center; }
+.cam-celular { display: none; }
+.cam-privacidade { display: flex; gap: 8px; align-items: flex-start; color: var(--ink-2); margin: 0; }
+.cam-privacidade .i { flex: none; margin-top: 2px; }
+/* no computador: as prévias e o QR desta página para abrir no celular */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .cam-opcoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cam-opcao-link { min-height: 96px; }
+  .cam-previa { display: block; }
+  .cam-celular { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 16px 20px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-soft, #f6f6fb); max-width: 44rem; }
+  .cam-celular h2 { grid-column: 2; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; }
+  .cam-celular > p { grid-column: 2; margin: 0; }
+  .cam-qr { grid-column: 1; grid-row: 1 / span 4; background: #fff; padding: 6px; border-radius: 8px; line-height: 0; }
+  .cam-qr svg { width: 148px; height: 148px; }
+  .cam-endereco { overflow-wrap: anywhere; }
+}
+.cam-ler { display: grid; gap: 12px; justify-items: start; }
+.cam-video-caixa { position: relative; width: min(100%, 420px); aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: #111; }
+.cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-mira { position: absolute; inset: 18%; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .25); }
+.cam-sem-leitor { display: flex; gap: 8px; align-items: flex-start; margin: 0; max-width: 40rem; }
+.cam-sem-leitor .i { flex: none; margin-top: 2px; }
+.cam-status:empty { display: none; }
+.cam-status { margin: 0; font-weight: 600; }
+.cam-codigo { display: grid; gap: 8px; max-width: 30rem; }
+.cam-codigo .input { font-size: max(18px, 1rem); letter-spacing: .02em; text-transform: uppercase; }
+.cam-guias { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 48rem; }
+.cam-guia { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.cam-guia-nome { margin: 0; font-size: 18px; }
+.cam-guia-texto p { margin: 2px 0 0; }
+.cam-guia-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.cam-passos { display: grid; gap: 10px; justify-items: start; max-width: 40rem; padding-top: 8px; border-top: 1px solid var(--line); }
+.cam-passos h2 { margin: 0; font-size: 19px; }
+.cam-passos-lista { margin: 0; padding-left: 1.4rem; display: grid; gap: 4px; }
+
+/* ---------- selo "Guia 3D" (D4): ícone + palavra, não só a cor ---------- */
+.selo-guia3d {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 8px; border: 1px solid #0b7285; border-radius: 999px;
+  background: #e3f8fb; color: #0b5566; font-size: 13px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; vertical-align: middle;
+}
+a.selo-guia3d:hover { background: #c9f0f6; }
+a.selo-guia3d:focus-visible { outline: 3px solid #0b5566; outline-offset: 2px; }
+
+/* ---------- mapa 3D: Mapa | Satélite | Pergaminho e "Mais camadas" (D5) ---------- */
+.m3-fundo { display: inline-flex; border: 1px solid var(--purple-ink); border-radius: 999px; overflow: hidden; background: #fff; }
+.m3-fundo button {
+  appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; margin: 0;
+  background: #fff; color: var(--purple-ink); font: 600 14px/1 var(--font-body); cursor: pointer;
+}
+.m3-fundo button + button { border-left: 1px solid var(--purple-ink); }
+.m3-fundo button[aria-pressed="true"] { background: var(--purple-ink); color: #fff; }
+.m3-fundo button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.m3-fundo .i { width: 18px; height: 18px; }
+.m3-mais-camadas > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+  color: var(--purple-ink); font-weight: 600; }
+.m3-mais-camadas > summary::-webkit-details-marker { display: none; }
+.m3-mais-camadas[open] > summary .i { transform: rotate(180deg); }
+.m3-mais-camadas .vista-chips { margin-top: 6px; }
+@media (max-width: 640px) { .m3-fundo button { padding: 0 9px; font-size: 13px; } }
+/* celular: a barra Mapa | Satélite | Pergaminho ocupa uma linha acima de "Banheiro perto" e "Reportar"; a pilha de
+   andares sobe para não ficar por cima dela (o axe apontava o "Separar andares" coberto a 320 px) */
+@media (max-width: 900px) { .m3-pilha { bottom: 136px; } }
+@media (max-width: 900px) and (max-height: 700px) { .m3-pilha { max-height: 30%; } }
+/* 320 px: "Plano | Maquete 3D" sem os ícones, para caber ao lado do título sem ser cortado */
+@media (max-width: 360px) { .m3-pagina .vista-modos .i { display: none; } .m3-pagina .vista-modos button { padding: 6px 8px; } }
+
+/* ---------- listas longas: os 10 primeiros e "Mostrar todas (N)" (A.3) ---------- */
+.mostrar-todas { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+
+/* ---------- cores forçadas do Windows (B.4): bordas e foco visíveis sem depender do fundo ---------- */
+@media (forced-colors: active) {
+  .hub-bloco, .cam-opcao-link, .selo-guia3d, .m3-fundo, .m3-fundo button, .topo-mais-lista { border: 1px solid CanvasText; }
+  .m3-fundo button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .topo-mais > summary.is-atual, .app-nav a[aria-current="page"] { border-bottom-color: Highlight; }
+  .hub-bloco-ic, .cam-opcao-ic { border: 1px solid CanvasText; }
+  .mostrar-todas { text-decoration: underline; }
+}
+/* campos: o foco era só a sombra da borda (some nas cores forçadas). Um contorno transparente não muda nada no modo normal
+   e fica visível nas cores forçadas, onde o Windows pinta o contorno com a cor do sistema. */
+.input:focus, .select:focus, .textarea:focus { outline: 2px solid transparent; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .topo-mais[open] .topo-mais-seta, .m3-mais-camadas[open] > summary .i { transform: none; } }
+
+/* títulos menores dentro do "Saiba mais" e detalhes das fontes */
+.h-pequeno { font-size: 17px; margin: 14px 0 6px; }
+.dados-detalhes > summary { cursor: pointer; font-weight: 600; color: var(--purple-ink); min-height: 44px; display: flex; align-items: center; }
+.dados-mais > summary { font-size: 17px; }
+.agora-bloco { font-size: 18px; margin: 0; }
+.agora-salas > summary { cursor: pointer; font-weight: 600; color: var(--purple-ink); min-height: 44px; display: flex; align-items: center; }
+.cam { margin-top: 16px; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .cam-opcao-link { min-height: 112px; } }

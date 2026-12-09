@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Reportar um problema{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/ocorrencia_nova.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('ocorrencias.inicio') }}">Ocorrências</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Reportar</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Reportar um problema</h1>
+  <p class="muted">3 toques: o que, onde e uma foto.</p>
+</section>
+
+<div class="oc-quem" id="tour-oc-quem">
+  {% if relator %}
+  <p>{{ icone('circle-check') }}<span>Você está reportando como <strong>{{ relator.email }}</strong>.</span></p>
+  <form method="post" action="{{ url_for('ocorrencias.sair') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-ghost btn-sm" type="submit">Sair</button></form>
+  {% else %}
+  <p>{{ icone('info') }}<span>Estrutura pede o e-mail da UFAC. Segurança pode ser anônima.</span></p>
+  <div class="row">
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('ocorrencias.entrar', proximo=request.full_path) }}">{{ icone('mail') }}Confirmar e-mail da UFAC</a>
+    {% if modo_demo %}<form method="post" action="{{ url_for('ocorrencias.demo_estudante') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="proximo" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm" type="submit">Entrar como Estudante (demonstração)</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if erros %}
+<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<div><p><strong>Falta pouco:</strong></p>
+  <ul>{% for k, msg in erros.items() %}<li>{{ msg }}</li>{% endfor %}</ul></div></div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="stack oc-form" data-oc-form novalidate id="tour-oc-form"
+      data-etapas="Etapas do reporte" aria-describedby="oc-privacidade">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="oc-isca" aria-hidden="true"><label for="site">Site</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+  <p class="oc-progresso so-js" data-oc-progresso aria-live="polite" hidden></p>
+
+  <fieldset class="oc-passo" data-oc-passo="1" id="tour-oc-categoria">
+    <legend>1. O que aconteceu?</legend>
+    {% for grupo, lista in grupos.items() %}
+    <p class="oc-grupo-nome">{{ GRUPOS[grupo] }}</p>
+    <div class="oc-categorias">
+      {% for c in lista %}
+      <label class="oc-categoria grp-{{ grupo }}">
+        <input type="radio" name="categoria" value="{{ c.chave }}" data-grupo="{{ grupo }}"{% if v.categoria == c.chave %} checked{% endif %} required>
+        <span class="oc-categoria-caixa">{{ icone(c.icone) }}<span>{{ c.nome }}</span></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {{ m.campo_erro(erros, 'categoria') }}
+  </fieldset>
+
+  <div class="oc-seguranca" data-oc-seguranca{% if not (v.categoria and cat(v.categoria).grupo == 'seguranca') %} hidden{% endif %}>
+    {{ oc.emergencia(assedio=true) }}
+  </div>
+
+  <fieldset class="oc-passo" data-oc-passo="2" id="tour-oc-lugar">
+    <legend>2. Onde?</legend>
+    <input type="hidden" name="lon" value="{{ v.lon }}" data-oc-lon>
+    <input type="hidden" name="lat" value="{{ v.lat }}" data-oc-lat>
+    <input type="hidden" name="precisao" value="{{ v.precisao }}" data-oc-precisao>
+    <input type="hidden" name="origem_lugar" value="{{ v.origem_lugar }}" data-oc-origem>
+    {% if sala %}
+    <div class="oc-lugar-escolhido"><p>{{ icone('qr-code') }}<span><strong>{{ sala.titulo }}</strong><br><span class="small muted">{{ andar_nome(sala.andar) }}{% if sala.local %} · {{ sala.local.nome }}{% endif %}</span></span></p>
+      <input type="hidden" name="sala" value="{{ sala.chave }}">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('ocorrencias.nova', categoria=v.categoria) }}">Trocar o lugar</a></div>
+    {% else %}
+    <div class="row oc-lugar-botoes">
+      <button type="button" class="btn btn-primary so-js" data-oc-gps hidden>{{ icone('locate-fixed') }}Usar minha localização</button>
+      <button type="button" class="btn btn-secondary so-js" data-oc-mapa-abrir hidden
+              data-vista="{{ url_for('vista.api_vista') }}" data-maplibre="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp.js') }}"
+              data-css="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}"
+              data-worker="{{ url_for('static', filename='vendor/maplibre/maplibre-gl-csp-worker.js') }}">{{ icone('map-pin') }}Marcar no mapa</button>
+    </div>
+    <p class="small" data-oc-lugar-estado aria-live="polite">{% if v.lon and v.lat %}Ponto marcado.{% endif %}</p>
+    <div class="oc-picker" data-oc-picker hidden>
+      <div class="oc-picker-mapa" data-oc-picker-mapa role="application" aria-label="Arraste o mapa até o lugar; o ponto é o centro"></div>
+      <span class="oc-picker-alvo" aria-hidden="true">{{ icone('map-pin') }}</span>
+      <button type="button" class="btn btn-primary btn-sm oc-picker-usar" data-oc-picker-usar>Usar este ponto</button>
+    </div>
+    <div class="vista-form-linha oc-predio">
+      <div class="field">
+        <label for="local">Ou escolha o prédio</label>
+        <select id="local" name="local" class="select">
+          <option value="">-</option>
+          {% for l in predios %}<option value="{{ l.chave }}"{% if v.local == l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="andar">Andar</label>
+        <select id="andar" name="andar" class="select"><option value="">-</option>{% for a in range(0, 4) %}<option value="{{ a }}"{% if v.andar == (a | string) %} selected{% endif %}>{{ andar_nome(a) }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    {% endif %}
+    {{ m.campo_erro(erros, 'lugar') }}
+  </fieldset>
+
+  <fieldset class="oc-passo" data-oc-passo="3" id="tour-oc-foto">
+    <legend>3. Foto e detalhes</legend>
+    <div class="field">
+      <label for="fotos">Fotos (até {{ MAX_FOTOS }}, opcional)</label>
+      <input id="fotos" name="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-oc-fotos>
+      <span class="hint">Não fotografe rostos nem placas de carro: o que aparece na foto é responsabilidade de quem envia. O app tira a localização
+        e os dados da câmera da foto.</span>
+      <div class="oc-previas" data-oc-previas></div>
+      {{ m.campo_erro(erros, 'fotos') }}
+    </div>
+    <div class="field">
+      <label for="descricao">Em poucas palavras (opcional)</label>
+      <textarea id="descricao" name="descricao" class="textarea" maxlength="{{ MAX_TEXTO }}" rows="3" placeholder="Ex.: goteira em cima da porta da sala">{{ v.descricao }}</textarea>
+      <span class="hint">Sem nomes, telefones ou e-mails no texto.</span>
+      {{ m.campo_erro(erros, 'descricao') }}
+    </div>
+    <label class="check oc-anonima" data-oc-anonima{% if not (v.categoria and cat(v.categoria).grupo == 'seguranca') %} hidden{% endif %}>
+      <input type="checkbox" name="anonima" value="1"{% if v.anonima %} checked{% endif %}> Enviar sem me identificar (só segurança)</label>
+    {{ m.campo_erro(erros, 'quem') }}
+    <div class="acao-fixa oc-enviar">
+      <button class="btn btn-primary btn-lg" type="submit" data-oc-enviar>{{ icone('send') }}Enviar</button>
+    </div>
+  </fieldset>
+  <p class="small muted" id="oc-privacidade">No mapa público não aparecem texto, foto nem quem reportou. A equipe usa os dados só para resolver o problema
+    e apaga as fotos 180 dias depois de fechar. <a href="{{ url_for('publico.sobre') }}#privacidade">Privacidade</a></p>
+</form>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}Minhas ocorrências{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('ocorrencias.inicio') }}">Ocorrências</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Minhas</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 id="tour-oc-minhas">Minhas ocorrências</h1>
+  <p class="muted">{{ relator.email }}</p>
+</section>
+{% set novas = avisos | selectattr('lida_em', 'none') | list %}
+{% if novas %}
+<div class="notice notice-ok" role="status">{{ icone('bell') }}<div><p><strong>{{ novas | length }} novidade(s):</strong></p>
+  <ul>{% for a in novas %}<li>{{ a.texto }}</li>{% endfor %}</ul></div></div>
+{% endif %}
+{% if lista %}
+<ul class="oc-cartoes" role="list">
+  {% for o in lista %}{% set c = cat(o.categoria) %}
+  <li class="oc-cartao grp-{{ c.grupo }}">
+    <span class="oc-cartao-icone">{{ icone(c.icone) }}</span>
+    <div class="oc-cartao-corpo">
+      <a class="oc-cartao-titulo" href="{{ url_for('ocorrencias.ver', protocolo=o.protocolo) }}">{{ c.nome }} · {{ o.protocolo }}</a>
+      <span class="small muted">{{ idade(o.criado_em) }}</span>
+    </div>
+    {{ oc.situacao(o) }}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="vazio"><p><strong>Você ainda não reportou nada.</strong></p><a class="btn btn-primary" href="{{ url_for('ocorrencias.nova') }}">{{ icone('flag') }}Reportar um problema</a></div>
+{% endif %}
+<form method="post" action="{{ url_for('ocorrencias.sair') }}" class="mt-16"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-ghost btn-sm" type="submit">Sair deste aparelho</button></form>
+{% endblock %}

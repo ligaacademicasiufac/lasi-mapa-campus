@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block titulo %}Dados{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Atualizar dados e qualidade da base</h1>
+  <p class="lead">A coleta baixa de novo o OpenStreetMap, as páginas e o PDF da UFAC e a cópia do mapa oficial. Se uma fonte falhar, os dados anteriores continuam.</p>
+</section>
+
+<div class="duas-colunas">
+  <section class="card" id="andamento" aria-labelledby="t-atualizar">
+    <h2 id="t-atualizar">{{ icone('refresh-cw') }} Atualizar dados</h2>
+    <form method="post" action="{{ url_for('equipe.dados_atualizar') }}" class="stack mt-16">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="stack">
+        <legend class="label">O que atualizar</legend>
+        <label class="check"><input type="checkbox" name="parte" value="osm" checked><span>OpenStreetMap (Overpass API, 2 consultas)</span></label>
+        <label class="check"><input type="checkbox" name="parte" value="ufac" checked><span>Páginas e PDF da UFAC (cerca de 8 pedidos, 1 por segundo)</span></label>
+        <label class="check"><input type="checkbox" name="parte" value="oficial" checked><span>Cópia do mapa oficial no Internet Archive</span></label>
+        {# pacote A (Mapa) #}
+        <label class="check"><input type="checkbox" name="parte" value="osm_extra" checked><span>OpenStreetMap para a vista 3D (1 consulta: verde, caminhos, estacionamentos, pontos)</span></label>
+        <label class="check"><input type="checkbox" name="parte" value="proppi" checked><span>Laboratórios multiusuário da PROPPI (7 pedidos, 1 por segundo)</span></label>
+      </fieldset>
+      <div><button class="btn btn-primary" type="submit"{% if coleta.rodando %} disabled{% endif %}>{{ icone('refresh-cw') }}Atualizar agora</button></div>
+    </form>
+    <div class="mt-16" data-andamento="{{ url_for('equipe.dados_andamento') }}" data-rodando="{{ '1' if coleta.rodando else '0' }}">
+      <p class="small" data-andamento-estado>{% if coleta.rodando %}<span class="spinner" aria-hidden="true"></span> Coleta em andamento desde {{ coleta.inicio | data_br(true) }}.{% elif coleta.fim %}Última coleta por este botão: {{ coleta.fim | data_br(true) }}.{% else %}Nenhuma coleta por este botão desde que o app abriu.{% endif %}</p>
+      <pre class="registro-coleta" data-andamento-linhas aria-live="polite"{% if not coleta.linhas %} hidden{% endif %}>{{ coleta.linhas | join('\n') }}</pre>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-status">
+    <h2 id="t-status">{{ icone('database') }} Situação de cada fonte</h2>
+    <ul class="list-rows mt-16">
+      {% for parte, nome in [('osm', 'OpenStreetMap'), ('ufac', 'Páginas e PDF da UFAC'), ('oficial', 'Mapa oficial'),
+                             ('osm_extra', 'OpenStreetMap (vista 3D)'), ('proppi', 'Laboratórios da PROPPI')] %}{# as duas últimas: pacote A (Mapa) #}
+      {% set st = status.get(parte) %}
+      <li><strong>{{ nome }}</strong>
+        {% if st %}<span class="badge {{ 'badge-ok' if st.ok else 'badge-danger' }}">{{ 'ok' if st.ok else 'falhou' }}</span>
+        <span class="small d-block">{{ st.quando | data_br(true) }}: {{ st.mensagem }}</span>
+        {% else %}<span class="small muted d-block">sem registro de coleta</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card mt-24" id="mapa-oficial" aria-labelledby="t-oficial">
+  <h2 id="t-oficial">{{ icone('upload') }} Importar a página do mapa oficial</h2>
+  <p class="small">O robots.txt de sistemas.ufac.br não permite robôs, então o coletor usa a cópia do Internet Archive. Para ter os pontos de hoje:
+    abra <a href="https://sistemas.ufac.br/mapa/" rel="noopener">sistemas.ufac.br/mapa</a> no navegador, salve a página (Ctrl+S, "Página da Web, somente HTML") e envie o arquivo aqui.</p>
+  <form method="post" action="{{ url_for('equipe.dados_mapa_oficial') }}" enctype="multipart/form-data" class="row mt-16">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="arquivo" class="sr-only">Arquivo HTML do mapa oficial</label>
+    <input id="arquivo" name="arquivo" type="file" accept=".html,.htm,text/html" class="input grow">
+    <button class="btn btn-secondary" type="submit">{{ icone('upload') }}Importar</button>
+  </form>
+</section>
+
+<section class="card mt-24" id="lista-oficial" aria-labelledby="t-lista">
+  <h2 id="t-lista">{{ icone('file-spreadsheet') }} Lista oficial de blocos da PREFCAM (K1)</h2>
+  <p class="small">O K1 do doc 09 é "prédios mapeados no OSM / prédios da lista oficial da PREFCAM". Quando a PREFCAM enviar a lista (ofício no SEI),
+    importe o CSV com as colunas <code>codigo;nome;centro;observacao</code>. A importação substitui a lista anterior.</p>
+  {% if lista_oficial %}
+  <p class="mt-8"><strong>{{ lista_oficial | length }} blocos</strong> na lista ({{ lista_oficial[0].fonte }}, importada em {{ lista_oficial[0].importado_em | data_br }}).
+    {% if k1 %}No mapa: {{ k1.num }} de {{ k1.den }} ({{ k1.valor | pct }}).{% if k1.faltam %} Faltam no mapa: {{ k1.faltam | join(', ') }} (para o próximo mapathon).{% endif %}{% endif %}</p>
+  {% else %}
+  <p class="small texto-aviso mt-8">Ainda não importada: o painel mostra o K1 aproximado pelos pontos do mapa oficial.</p>
+  {% endif %}
+  {% if pode('editar') %}
+  <form method="post" action="{{ url_for('equipe.dados_blocos_oficiais') }}" enctype="multipart/form-data" class="row mt-16">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="lista-arq" class="sr-only">Arquivo CSV da lista oficial de blocos</label>
+    <input id="lista-arq" name="arquivo" type="file" accept=".csv,text/csv" class="input grow">
+    <button class="btn btn-secondary" type="submit">{{ icone('upload') }}Importar a lista</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card mt-24" aria-labelledby="t-qualidade">
+  <h2 id="t-qualidade">{{ icone('list-checks') }} Qualidade da base</h2>
+  <div class="kpis mt-16">
+    <div class="kpi"><span class="kpi-num">{{ resumo.get('predios_sem_nome', 0) + resumo.get('predios_nome_generico', 0) }}</span><span class="kpi-label">prédios sem nome próprio no OSM (de {{ resumo.get('predios', 0) }})</span></div>
+    <div class="kpi"><span class="kpi-num">{{ resumo.get('predios_com_ref', 0) }}</span><span class="kpi-label">prédios com a etiqueta ref (código do bloco)</span></div>
+    <div class="kpi"><span class="kpi-num">{{ resumo.get('entradas', 0) }}</span><span class="kpi-label">entradas mapeadas</span></div>
+    <div class="kpi"><span class="kpi-num">{{ resumo.get('caminhos_a_pe_no_campus', 0) }}</span><span class="kpi-label">caminhos de pedestres no campus</span></div>
+    <div class="kpi"><span class="kpi-num">{{ resumo.get('predios_com_wheelchair', 0) }}</span><span class="kpi-label">prédios com informação de acessibilidade (wheelchair)</span></div>
+  </div>
+  {% if base.conflitos %}
+  <h3 class="mt-24">Códigos diferentes entre o OSM e o mapa oficial</h3>
+  <ul class="list-rows mt-8">{% for c in base.conflitos %}<li class="small">{{ c }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if oficiais_sem_predio %}
+  <h3 class="mt-24">Pontos do mapa oficial sem prédio no OSM</h3>
+  <ul class="list-rows mt-8">{% for l in oficiais_sem_predio %}<li class="small"><a href="{{ url_for('publico.local', chave=l.chave) }}">{{ l.nome }}</a>: {{ l.oficiais[0].como }}</li>{% endfor %}</ul>
+  {% endif %}
+  <h3 class="mt-24">Maiores prédios sem nome no OSM</h3>
+  <p class="small muted">Bons candidatos para o próximo mapathon. Ao ganhar nome (e o código do bloco na etiqueta ref) no OSM, aparecem na busca depois da próxima coleta.</p>
+  <ul class="list-rows mt-8">{% for l in sem_nome[:10] %}<li class="small"><a href="https://www.openstreetmap.org/{{ l.osm[0] }}" rel="noopener">{{ l.osm[0] }}</a> · {{ '{:,}'.format(l.area_m2).replace(',', '.') }} m² · <a href="{{ url_for('equipe.local_editar', chave=l.chave) }}">cadastro</a></li>{% endfor %}</ul>
+</section>
+{% endblock %}

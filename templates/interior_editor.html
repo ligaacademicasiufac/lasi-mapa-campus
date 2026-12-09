@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): editor da planta de um andar (SVG, mouse, toque e teclado). O desenho vai ao servidor em JSON. #}
+{% block titulo %}Editor · {{ nome_curto }}, {{ nome_andar(andar) | lower }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/planta-editor.js') }}" defer></script>{% endblock %}
+{% block main_classe %}wrap guia-editor-pagina{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('interior_equipe.lista') }}">Plantas</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('interior_equipe.predio', chave=loc.chave) }}">{{ nome_curto }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ nome_andar(andar) }}</span>
+</nav>
+<div class="guia-editor-topo">
+  <h1>{{ nome_curto }} · {{ nome_andar(andar) }}</h1>
+  <span class="guia-editor-situacao">
+    {% if aberta %}<span class="badge {{ 'badge-info' if aberta.situacao == 'em_revisao' else 'badge-outline' }}" id="ed-situacao">v{{ aberta.versao }} {{ SITUACOES[aberta.situacao] | lower }}</span>
+    {% elif publicada %}<span class="badge badge-ok" id="ed-situacao">v{{ publicada.versao }} publicada: salvar cria a versão {{ publicada.versao + 1 }}</span>
+    {% else %}<span class="badge" id="ed-situacao">Planta ainda não levantada</span>{% endif %}
+  </span>
+</div>
+{% if aberta and aberta.situacao == 'em_revisao' %}<div class="notice notice-warn" role="status">{{ icone('info') }}<p>Esta versão está em revisão. Se você salvar, ela volta a ser rascunho e precisa ser enviada de novo.</p></div>{% endif %}
+{% if aberta and aberta.nota_revisao %}<div class="notice notice-warn" role="status">{{ icone('message-square-warning') }}<p><strong>Devolvida para ajuste:</strong> {{ aberta.nota_revisao }}</p></div>{% endif %}
+{{ simbolos }}
+<noscript><div class="notice notice-warn">{{ icone('info') }}<p>O editor precisa de JavaScript. Sem ele, dá para importar um arquivo JSON na página do prédio.</p></div></noscript>
+
+<div class="guia-editor" id="planta-editor" data-csrf="{{ csrf_token() }}" hidden>
+  <div class="guia-ferramentas" role="toolbar" aria-label="Ferramentas de desenho" aria-orientation="vertical">
+    {% for k, rotulo, tecla, simbolo in [
+      ('selecionar', 'Selecionar e mover', 'V', ''),
+      ('sala', 'Sala (retângulo)', 'R', ''),
+      ('poligono', 'Sala (polígono)', 'G', ''),
+      ('corredor', 'Corredor', 'C', ''),
+      ('porta', 'Porta', 'P', ''),
+      ('entrada', 'Entrada do prédio', 'E', 'entrada'),
+      ('escada', 'Escada', 'S', 'escada'),
+      ('rampa', 'Rampa', 'A', 'rampa'),
+      ('elevador', 'Elevador', 'L', 'elevador'),
+      ('banheiro', 'Banheiro', 'B', 'banheiro'),
+      ('qr', 'QR code (âncora)', 'Q', 'qr')] %}
+    <button type="button" data-ferramenta="{{ k }}" aria-pressed="{{ 'true' if k == 'selecionar' else 'false' }}" aria-keyshortcuts="{{ tecla }}"
+            {% if not dados.pode_editar and k != 'selecionar' %}disabled{% endif %}>
+      <span class="guia-ferr-icone guia-ferr-{{ k }}" aria-hidden="true">{% if simbolo %}<svg viewBox="0 0 24 24"><use href="#guia-sym-{{ simbolo }}"/></svg>{% endif %}</span>
+      <span>{{ rotulo }}</span><kbd>{{ tecla }}</kbd></button>
+    {% endfor %}
+    <div class="guia-ferr-acoes">
+      <button type="button" data-acao="desfazer" aria-keyshortcuts="Control+Z" disabled>{{ icone('undo-2') }}<span>Desfazer</span></button>
+      <button type="button" data-acao="refazer" aria-keyshortcuts="Control+Y" disabled>{{ icone('redo-2') }}<span>Refazer</span></button>
+    </div>
+    <label class="check guia-ferr-check"><input type="checkbox" id="ed-encaixar" checked> <span>Encaixar</span></label>
+    <label class="guia-ferr-grade" for="ed-grade-passo"><span>Grade</span>
+      <select id="ed-grade-passo" class="select select-sm">
+        <option value="0.1">10 cm</option><option value="0.25" selected>25 cm</option><option value="0.5">50 cm</option><option value="1">1 m</option>
+      </select></label>
+  </div>
+
+  <div class="guia-tela-coluna">
+    <div class="guia-tela" id="ed-tela">
+      <svg id="ed-svg" tabindex="0" role="application" aria-roledescription="área de desenho" aria-label="Planta do {{ nome_andar(andar) | lower }} de {{ nome_curto }}. Setas movem o cursor ou o item escolhido; Enter desenha no cursor; Delete apaga; Ctrl+Z desfaz." aria-describedby="ed-ajuda"></svg>
+      <div class="guia-zoom" role="group" aria-label="Zoom">
+        <button type="button" data-zoom="mais" aria-label="Aproximar">+</button>
+        <button type="button" data-zoom="menos" aria-label="Afastar">&minus;</button>
+        <button type="button" data-zoom="tudo" aria-label="Ver o prédio inteiro">{{ icone('rotate-ccw') }}</button>
+      </div>
+      <p class="guia-dica-tela" id="ed-dica" aria-hidden="true"></p>
+      <p class="guia-status" id="ed-coordenadas" aria-hidden="true">x - · y -</p>
+    </div>
+    <div class="guia-barra-desenho" id="ed-barra-desenho" hidden>
+      <span class="small" id="ed-barra-texto"></span>
+      <button type="button" class="btn btn-primary btn-sm" data-acao="concluir">{{ icone('check') }}Concluir</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-acao="cancelar">Cancelar</button>
+    </div>
+    <p class="sr-only" id="ed-anuncio" role="status" aria-live="polite"></p>
+    <details class="small mt-8" id="ed-ajuda-caixa">
+      <summary>Como desenhar (mouse, toque e teclado)</summary>
+      <div id="ed-ajuda">
+        <ul>
+          <li><strong>Corredor</strong>: toque em cada curva do caminho e em "Concluir" (ou toque duas vezes no último ponto). É por ele que a rota passa.</li>
+          <li><strong>Sala</strong>: arraste de um canto ao outro (ou toque nos dois cantos). Em "Sala (polígono)", toque em cada canto e feche no primeiro.</li>
+          <li><strong>Porta</strong>: toque na parede da sala, perto do corredor. A porta liga a sala ao corredor.</li>
+          <li><strong>Escada, rampa e elevador</strong>: use o mesmo nome nos dois andares (ex.: "Escada 1") para ligar os andares.</li>
+          <li><strong>QR code</strong>: toque no ponto onde a placa está colada e escolha o código.</li>
+          <li><strong>Medidas</strong>: escolha a sala e arraste os quadradinhos dos cantos e das bordas, ou digite largura, comprimento e posição em metros no painel.</li>
+          <li>Os pontos encaixam nos cantos, nas paredes e na grade. Segure Alt para soltar sem encaixar.</li>
+          <li><strong>Teclado</strong>: com a área de desenho em foco, as setas movem o cursor (Shift: 10 cm) e Enter desenha nele; com "Selecionar", as setas movem o item escolhido 10 cm (Shift: 1 m). Shift+Enter conclui, Esc cancela, Delete apaga, Ctrl+Z desfaz, + e - dão zoom. A lista de itens ao lado também escolhe qualquer item.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+
+  <div class="guia-painel">
+    <section class="card" aria-labelledby="ed-t-item" id="ed-item">
+      <div class="guia-folha-topo"><h2 id="ed-t-item">{{ icone('pencil') }} Item escolhido</h2>
+        <button type="button" class="btn btn-ghost btn-sm guia-folha-fechar" data-acao="fechar-item" aria-label="Fechar o item escolhido">{{ icone('chevron-down') }}<span>Fechar</span></button></div>
+      <p class="small muted" id="ed-item-vazio">Nenhum. Escolha um item na planta ou na lista abaixo.</p>
+      <div id="ed-item-campos" hidden>
+        <p class="small" id="ed-item-resumo"></p>
+        <div class="field" data-campo="rotulo"><label for="ed-rotulo">Nome no desenho</label><input id="ed-rotulo" class="input" maxlength="60"></div>
+        {# rodada 6 (Editor, D3): classificar a sala: uso com cor e ícone, número, capacidade, acessível #}
+        {% macro escolha_usos(nome, com_manter=false) %}<div class="guia-usos-opcoes">
+          {% if com_manter %}<label class="guia-uso-opcao"><input type="radio" name="{{ nome }}" value="" checked> <span>Manter o uso</span></label>{% endif %}
+          {% for u in dados.usos %}<label class="guia-uso-opcao"><input type="radio" name="{{ nome }}" value="{{ u.chave }}"><span class="guia-uso-marca" aria-hidden="true"><svg class="guia-uso-cor" viewBox="0 0 22 22" focusable="false"><rect x="0.5" y="0.5" width="21" height="21" rx="6" fill="{{ u.cor }}" stroke="#8a8aa0"/></svg>{{ icone(u.icone, 'i i-sm') }}</span><span>{{ u.rotulo }}</span></label>{% endfor %}
+        </div>{% endmacro %}
+        <details class="guia-usos-escolha" data-campo="uso" id="ed-uso-caixa">
+          <summary>Uso: <strong id="ed-uso-atual">-</strong></summary>
+          <fieldset class="guia-usos-fs" id="ed-uso"><legend class="sr-only">Uso da sala</legend>{{ escolha_usos('ed-uso') }}</fieldset>
+        </details>
+        <div class="guia-xy" data-campo="classe">
+          <div class="field"><label for="ed-numero">Número</label><input id="ed-numero" class="input" maxlength="12" placeholder="Ex.: 105"></div>
+          <div class="field"><label for="ed-capacidade">Capacidade (pessoas)</label><input id="ed-capacidade" class="input" type="number" min="0" max="5000" step="1" inputmode="numeric"></div>
+        </div>
+        <div class="field" data-campo="sala"><label for="ed-sala">Sala do NURCA ou da coordenação</label>
+          <select id="ed-sala" class="select"><option value="">Nenhuma (só o nome no desenho)</option>
+            {% for grupo, titulo in [('nurca', 'Salas do NURCA'), ('coordenacao', 'Coordenações de curso'), ('outra', 'Outras salas do cadastro')] %}
+            {% set itens = dados.salas | selectattr('grupo', 'equalto', grupo) | list %}
+            {% if itens %}<optgroup label="{{ titulo }}">
+            {% for s in itens %}<option value="{{ s.chave }}">{{ s.nome }}{% if s.andar is not none and s.andar != andar %} ({{ nome_andar(s.andar) | lower }}){% endif %}{% if s.restrita %} (restrita){% endif %}</option>{% endfor %}
+            </optgroup>{% endif %}
+            {% endfor %}
+          </select>
+          <span class="hint">{% if dados.salas %}Ligada, a sala da planta abre a página da sala e vira destino do guia.{% else %}Nenhuma sala do cadastro ligada a este prédio ainda.{% endif %}</span></div>
+        <div class="field" data-campo="grupo"><label for="ed-grupo">Nome (o mesmo em todos os andares)</label><input id="ed-grupo" class="input" maxlength="30" list="ed-grupos">
+          <datalist id="ed-grupos">{% for v in dados.verticais %}<option value="{{ v.grupo }}">{{ v.tipo }} no {{ nome_andar(v.andar) | lower }}</option>{% endfor %}</datalist></div>
+        <div class="field" data-campo="acessivel"><label for="ed-acessivel">Acessível (sem degrau, espaço para cadeira de rodas)</label>
+          <select id="ed-acessivel" class="select"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+        <label class="check" data-campo="principal"><input type="checkbox" id="ed-principal"> <span>Entrada principal</span></label>
+        <label class="check" data-campo="degrau"><input type="checkbox" id="ed-degrau"> <span>Tem degrau (a rota "sem escadas" não passa aqui)</span></label>
+        <div class="field" data-campo="codigo"><label for="ed-codigo">QR code</label>
+          <select id="ed-codigo" class="select"><option value="">Escolha</option>
+            {% for q in dados.qrs %}<option value="{{ q.codigo }}">{{ q.codigo }} · {{ q.nome }}</option>{% endfor %}
+          </select>
+          {% if not dados.qrs %}<span class="hint">Nenhum QR code aponta para este prédio ou para uma sala dele. Gere em Equipe, QR codes.</span>{% endif %}</div>
+        <div class="guia-xy" data-campo="xy">
+          <div class="field"><label for="ed-x">x (m)</label><input id="ed-x" class="input" type="number" step="0.05" inputmode="decimal"></div>
+          <div class="field"><label for="ed-y">y (m)</label><input id="ed-y" class="input" type="number" step="0.05" inputmode="decimal"></div>
+        </div>
+        <fieldset class="guia-medidas" data-campo="medidas">{# rodada 6: medidas da sala em metros #}
+          <legend>Medidas (m)</legend>
+          <div class="guia-xy">
+            <div class="field"><label for="ed-largura">Largura</label><input id="ed-largura" class="input" type="number" step="0.05" min="0.3" inputmode="decimal"></div>
+            <div class="field"><label for="ed-comprimento">Comprimento</label><input id="ed-comprimento" class="input" type="number" step="0.05" min="0.3" inputmode="decimal"></div>
+          </div>
+          <p class="small mt-8" id="ed-area">Área: -</p>
+        </fieldset>
+        <div class="row mt-8">
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="girar" data-campo="medidas">{{ icone('rotate-ccw') }}Girar 90°</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="duplicar" data-campo="medidas">{{ icone('plus') }}Duplicar</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="dividir" data-campo="medidas">{{ icone('split') }}Dividir ao meio</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="juntar" data-campo="medidas">{{ icone('merge') }}Juntar com a vizinha</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="apagar">{{ icone('trash-2') }}Apagar</button>
+        </div>
+      </div>
+    </section>
+
+    {% if dados.pode_editar %}
+    <section class="card" aria-labelledby="ed-t-varias" id="ed-varias">
+      <h2 id="ed-t-varias">{{ icone('list-checks') }} Classificar várias</h2>
+      <details id="ed-varias-caixa">
+        <summary>Escolher as salas e o uso</summary>
+        <fieldset class="guia-usos-escolha"><legend>Salas</legend>
+          <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-acao="varias-todas">Todas</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-acao="varias-nenhuma">Nenhuma</button></div>
+          <ul class="guia-varias-lista" id="ed-varias-lista"></ul>
+        </fieldset>
+        <fieldset class="guia-usos-escolha"><legend>Uso</legend>{{ escolha_usos('ed-varias-uso', true) }}</fieldset>
+        <div class="field mt-8"><label for="ed-varias-acessivel">Acessível</label>
+          <select id="ed-varias-acessivel" class="select"><option value="manter">Manter como está</option><option value="sim">Sim</option><option value="nao">Não</option><option value="">Não sei</option></select></div>
+        <button type="button" class="btn btn-secondary btn-sm mt-8" data-acao="varias-aplicar" id="ed-varias-aplicar" disabled>{{ icone('check') }}<span id="ed-varias-texto">Aplicar a 0 salas</span></button>
+      </details>
+    </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="ed-t-salvar">
+      <h2 id="ed-t-salvar">{{ icone('shield-check') }} Salvar e conferir</h2>
+      <div class="field"><label for="ed-fonte">Como foi levantada</label>
+        <input id="ed-fonte" class="input" maxlength="300" value="{{ (aberta or publicada).fonte if (aberta or publicada) else '' }}" placeholder="Ex.: levantamento em campo, {{ agora().strftime('%d/%m/%Y') }}"></div>
+      <div class="field"><label for="ed-nota">O que mudou nesta versão</label><input id="ed-nota" class="input" maxlength="300" value="{{ aberta.nota if aberta else '' }}"></div>
+      <div class="guia-barra-salvar mt-8">
+        <button type="button" class="btn btn-primary" data-acao="salvar" {% if not dados.pode_editar %}disabled{% endif %}>{{ icone('save') }}Salvar rascunho</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('interior_equipe.predio', chave=loc.chave) }}#andar-{{ andar }}">Enviar para revisão</a>
+      </div>
+      <p class="small mt-8" id="ed-salvo" role="status" aria-live="polite"></p>
+      <div class="notice notice-warn mt-8" id="ed-recuperar" hidden>{{ icone('info') }}<p>Há um desenho deste andar guardado neste aparelho e não salvo no servidor.
+        <button type="button" class="btn btn-secondary btn-sm" data-acao="recuperar">Recuperar</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-acao="esquecer">Descartar</button></p></div>
+      <h3 class="guia-sub mt-16" id="ed-t-avisos">{{ icone('triangle-alert', 'i i-sm') }} Conferência</h3>
+      <ul class="guia-avisos" id="ed-avisos" aria-labelledby="ed-t-avisos"></ul>
+      <p class="tiny muted mt-8">Salvar e enviar seguem livres. Sala fora do contorno ou sobreposta impede publicar.</p>
+    </section>
+
+    <section class="card" aria-labelledby="ed-t-lista">
+      <h2 id="ed-t-lista">{{ icone('map-pin') }} Itens <span class="count small muted" id="ed-total"></span></h2>
+      <ul class="guia-lista-el" id="ed-lista"></ul>
+    </section>
+
+    {# rodada 6 (Editor, D4): prévia do andar; o three.js só carrega quando ela abre; sem WebGL, prévia 2D #}
+    <section class="card" aria-labelledby="ed-t-previa" id="ed-previa">
+      <h2 id="ed-t-previa">{{ icone('eye') }} Prévia e camadas</h2>
+      <details id="ed-previa-caixa" data-modulo="{{ url_for('static', filename='js/planta-previa.js') }}" data-atualizacoes="0">
+        <summary>Ver o andar em 3D</summary>
+        <canvas id="ed-previa-canvas" class="guia-previa-canvas" role="img" aria-label="Prévia 3D do andar. Arraste para girar." hidden></canvas>
+        <svg id="ed-previa-2d" class="guia-previa-2d" role="img" aria-label="Prévia 2D do andar" hidden></svg>
+        <p class="small muted mt-8" id="ed-previa-estado" role="status"></p>
+      </details>
+      <h3 class="guia-sub mt-16" id="ed-t-camadas">Camadas</h3>
+      {% if dados.fantasma %}<label class="check"><input type="checkbox" id="ed-fantasma" checked> <span>Mostrar o {{ dados.fantasma.nome }} por baixo</span></label>{% endif %}
+      {% if dados.fundo %}
+      <fieldset class="guia-fundo-campos mt-8">
+        <legend>Imagem de fundo (só a equipe vê)</legend>
+        <label class="check"><input type="checkbox" id="ed-fundo-visivel"> <span>Mostrar</span></label>
+        <div class="field"><label for="ed-fundo-opacidade">Transparência</label><input id="ed-fundo-opacidade" type="range" min="0.1" max="1" step="0.05"></div>
+        <div class="guia-xy">
+          <div class="field"><label for="ed-fundo-x">x (m)</label><input id="ed-fundo-x" class="input" type="number" step="0.1"></div>
+          <div class="field"><label for="ed-fundo-y">y (m)</label><input id="ed-fundo-y" class="input" type="number" step="0.1"></div>
+          <div class="field"><label for="ed-fundo-largura">Largura (m)</label><input id="ed-fundo-largura" class="input" type="number" step="0.1" min="1"></div>
+          <div class="field"><label for="ed-fundo-rotacao">Giro (graus)</label><input id="ed-fundo-rotacao" class="input" type="number" step="0.5"></div>
+        </div>
+      </fieldset>
+      {% elif dados.pode_editar %}<p class="small">Sem imagem de fundo. Uma planta da PREFCAM pode ser enviada na <a href="{{ url_for('interior_equipe.predio', chave=loc.chave) }}#andar-{{ andar }}">página do prédio</a> (só a equipe vê).</p>{% endif %}
+      <p class="tiny muted mt-8">Contorno do prédio: OpenStreetMap (ODbL). Norte da planta: {{ '%.0f' % dados.georef.angulo }} graus em relação ao eixo x.</p>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="planta-dados">{{ dados | tojson }}</script>
+{% endblock %}

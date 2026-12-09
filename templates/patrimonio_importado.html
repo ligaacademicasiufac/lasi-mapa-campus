@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Importação concluída{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Patrimônio · importação nº {{ r.id }}</p>
+  <h1>Importação concluída</h1>
+</section>
+<div class="kpis mb-24">
+  <div class="kpi"><span class="kpi-num">{{ r.linhas }}</span><span class="kpi-label">linhas no arquivo</span></div>
+  <div class="kpi"><span class="kpi-num">{{ r.criados }}</span><span class="kpi-label">bens novos</span></div>
+  <div class="kpi"><span class="kpi-num">{{ r.atualizados }}</span><span class="kpi-label">bens atualizados</span></div>
+  <div class="kpi"><span class="kpi-num">{{ r.ignorados | length }}</span><span class="kpi-label">linhas ignoradas</span></div>
+</div>
+{% if r.ignorados %}
+<section class="card mb-24" aria-labelledby="t-ign"><h2 id="t-ign">{{ icone('triangle-alert') }} Linhas ignoradas</h2>
+  <ul class="small mt-8">{% for x in r.ignorados[:200] %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% if r.ignorados | length > 200 %}<p class="small muted">E mais {{ r.ignorados | length - 200 }}.</p>{% endif %}</section>
+{% endif %}
+<div class="row"><a class="btn btn-primary" href="{{ url_for('acervo.patrimonio_inicio') }}">{{ icone('chevron-right') }}Ver as salas</a></div>
+{{ pm.aviso_interno() }}
+{% endblock %}

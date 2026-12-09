@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Importância da sala · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('mapa3d_equipe.painel') }}">Mapa 3D</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ s.titulo }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ s.titulo }}</h1>
+  <p class="muted">A etiqueta dá a cor da sala no mapa 3D; o peso, o tamanho do nome.</p>
+</section>
+{% if erros %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset class="campo-pergunta"{{ m.invalido(erros, 'etiquetas') }}><legend>Para que serve <span class="req" aria-hidden="true">*</span></legend>
+    <div class="row">
+      {% for k, e in ETIQUETAS.items() %}<label class="check m3-etq m3-etq-{{ k }}"><input type="checkbox" name="etiquetas" value="{{ k }}"{% if k in atual.etiquetas %} checked{% endif %}> <span class="vista-cor"></span>{{ e.nome }}</label>{% endfor %}
+    </div>{{ m.campo_erro(erros, 'etiquetas') }}
+    <span class="hint">A primeira marcada é a cor da sala.</span>
+  </fieldset>
+  <fieldset class="campo-pergunta"><legend>Peso no mapa</legend>
+    <div class="segmented">
+      {% for k, nome in PESOS.items() %}<label><input type="radio" name="peso" value="{{ k }}"{% if atual.peso == k %} checked{% endif %}><span>{{ nome }}</span></label>{% endfor %}
+    </div>{{ m.campo_erro(erros, 'peso') }}
+  </fieldset>
+  <div class="field">
+    <label for="observacao">Observação</label>
+    <textarea id="observacao" name="observacao" class="textarea" maxlength="300">{{ atual.observacao or '' }}</textarea>
+  </div>
+  <div class="row acao-fixa">
+    <button class="btn btn-primary" type="submit" name="acao" value="salvar">{{ icone('save') }}Salvar</button>
+    <button class="btn btn-ghost" type="submit" name="acao" value="limpar">Tirar a importância</button>
+  </div>
+</form>
+{% endblock %}

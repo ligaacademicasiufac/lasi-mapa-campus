@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% import 'historia_macros.html' as hm with context %}
+{% block titulo %}{% if lugar_unico %}Histórias de {{ lugar_unico.nome }}{% else %}Histórias do campus{% endif %}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+{% if lugar_unico %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.lista_publica') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ lugar_unico.url }}">{{ lugar_unico.nome }}</a></nav>
+{% endif %}
+<section class="page-head page-head-compacta" id="tour-historias">
+  <p class="eyebrow">Histórias</p>
+  <h1 class="title-long">{% if lugar_unico %}{{ lugar_unico.nome }}{% else %}Histórias do campus{% endif %}</h1>
+  <p class="lead">Ouça a história dos lugares do campus.</p>
+</section>
+{% if grupos %}
+{% for (nome, tipo, chave), itens in grupos %}
+<section class="mb-24" aria-labelledby="g-{{ loop.index }}">
+  {% if not lugar_unico %}<h2 id="g-{{ loop.index }}" class="mb-16">{{ nome }}</h2>{% else %}<h2 id="g-{{ loop.index }}" class="sr-only">Histórias</h2>{% endif %}
+  <div class="cartoes-historia">{% for p in itens %}{{ hm.cartao(p) }}{% endfor %}</div>
+</section>
+{% endfor %}
+{% else %}
+<div class="empty card">{{ icone('history') }}
+  <h2 class="empty-titulo">Ainda não há histórias publicadas{% if lugar_unico %} deste lugar{% endif %}</h2>
+  <p class="small">A equipe grava relatos de quem viveu o campus, com autorização por escrito, e escreve histórias a partir de fontes públicas.
+    Cada uma passa pela revisão da coordenação antes de aparecer aqui.</p>
+  {% if lugar_unico %}<a class="btn btn-secondary btn-sm" href="{{ lugar_unico.url }}">{{ icone('arrow-left') }}Voltar para {{ lugar_unico.nome }}</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

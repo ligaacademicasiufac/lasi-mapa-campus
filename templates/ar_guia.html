@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% import 'interior_macros.html' as gm %}
+{% block titulo %}Guia com câmera{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/ar-calc.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ar.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Guia</p>
+  <h1>{% if destino %}Vamos até lá{% else %}Para onde você vai?{% endif %}</h1>
+</section>
+
+<div class="guia-ar-inicio stack" id="guia-ar-inicio" data-arvore="{{ url_for('ar.arvore_json') }}" data-busca="{{ url_for('publico.api_busca') }}"
+     data-base="{{ url_for('ar.guia') }}" data-para="{{ para }}" data-aqui="{{ ancora.codigo if ancora else '' }}">
+  {% if para_invalido %}
+  <div class="notice notice-warn" role="status">{{ icone('triangle-alert') }}<p>Esse destino não existe ou não aparece no mapa público. Escolha outro.</p></div>
+  {% endif %}
+
+  {% if destino %}
+  <div class="guia-ar-destino">{{ icone('map-pin') }}
+    <div class="grow"><strong class="ink">{{ destino.nome }}</strong>
+      <span class="small muted d-block">{% if destino.com_planta %}Com planta interna: o guia leva até a porta.{% elif destino.tipo == 'sala' %}Sem planta interna ainda: o guia leva até o prédio.{% else %}Rota a pé pelo campus.{% endif %}</span></div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('ar.guia') }}">Trocar</a>
+  </div>
+
+  <fieldset class="campo-pergunta">
+    <legend>De onde você sai?</legend>
+    <div class="stack" id="guia-ar-origens">
+      <label class="check"><input type="radio" name="origem" value="gps"{% if not ancora %} checked{% endif %}> <span>Daqui, pelo GPS (ao ar livre)</span></label>
+      {% if ancora %}<label class="check"><input type="radio" name="origem" value="qr:{{ ancora.codigo }}" checked> <span>Do QR {{ ancora.codigo }} que você leu ({{ ancora.predio_curto }}, {{ ancora.andar_nome | lower }})</span></label>{% endif %}
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="guia-ar-sem-escadas"{% if sem_escadas %} checked{% endif %}> <span>Sem escadas</span></label>
+  <label class="check"><input type="checkbox" id="guia-ar-com-camera" checked> <span>Usar a câmera (desmarque para ver só a seta)</span></label>
+  <button type="button" class="btn btn-primary guia-ar-comecar so-js" id="guia-ar-comecar" hidden>{{ icone('navigation') }}Começar</button>
+  <p class="small" id="guia-ar-estado" role="status" aria-live="polite"></p>
+  <p class="guia-ar-privacidade">{{ icone('shield-check') }}<span>A câmera, o GPS e o QR lido ficam no seu celular. Nada é enviado nem gravado: o site só recebe o destino.</span></p>
+  <noscript><div class="notice notice-warn">{{ icone('info') }}<p>O guia com câmera precisa de JavaScript. Os passos em texto estão em
+    <a href="{{ url_for('publico.rota', para=para) }}">Como chegar</a>.</p></div></noscript>
+  <details>
+    <summary>Passos em texto</summary>
+    <div id="guia-ar-previa" class="mt-8"><p class="small muted">Carregando...</p></div>
+    <p class="small mt-8">Saindo de outro lugar? <a href="{{ url_for('publico.rota', para=para if not para.startswith('planta:') and para not in ('banheiro', 'banheiro_acessivel') else '') }}">Como chegar</a> calcula a rota a partir de um prédio ou parada.</p>
+  </details>
+  <p class="tiny muted">Ao ar livre a posição vem do GPS do celular; dentro do prédio, do último QR code lido (cada QR é um ponto da planta). Dentro do prédio a seta é aproximada e se corrige no próximo QR. Em produção o guia precisa de HTTPS (o navegador só libera câmera e GPS em conexão segura).</p>
+  {% else %}
+  <form method="get" action="{{ url_for('ar.guia') }}" class="stack" role="search">
+    <div class="field">
+      <label for="guia-ar-busca">Sala, bloco ou serviço</label>
+      <input id="guia-ar-busca" name="q" class="input input-lg" value="{{ q }}" autocomplete="off" placeholder="Ex.: A06, jersey sala 2, biblioteca">
+    </div>
+    <div><button class="btn btn-secondary" type="submit">{{ icone('search') }}Buscar</button></div>
+  </form>
+  <ul class="guia-ar-resultados" id="guia-ar-resultados" aria-live="polite">
+    {% for r in resultados %}<li><a class="btn btn-secondary btn-block" href="{{ url_for('ar.guia', para=r.tipo ~ ':' ~ r.chave) }}"><strong>{{ r.titulo }}</strong></a></li>{% endfor %}
+  </ul>
+  {% if q and not resultados %}<p class="small">Nada encontrado para "{{ q }}".</p>{% endif %}
+  {% if opcoes.banheiro or opcoes.predios %}
+  <div class="guia-ar-escolha">
+    {% if opcoes.banheiro %}<a class="btn btn-secondary" href="{{ url_for('ar.guia', para='banheiro') }}">{{ icone('map-pin') }}Banheiro mais perto</a>{% endif %}
+    {% if opcoes.banheiro_acessivel %}<a class="btn btn-secondary" href="{{ url_for('ar.guia', para='banheiro_acessivel') }}">{{ icone('map-pin') }}Banheiro acessível mais perto</a>{% endif %}
+    {% for p in opcoes.predios[:8] %}<a class="btn btn-secondary" href="{{ url_for('ar.guia', para='local:' ~ p.loc.chave) }}">{{ icone('building-2') }}{{ nome_curto(p.loc) }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  <p class="small"><a href="{{ url_for('interior.lista') }}">Plantas por dentro dos prédios</a></p>
+  {% endif %}
+</div>
+
+<div class="guia-ar sem-camera" id="guia-ar" hidden role="dialog" aria-modal="true" aria-labelledby="guia-ar-nome" data-camera="0">
+  <video id="guia-ar-video" playsinline muted autoplay aria-hidden="true"></video>
+  <div class="guia-ar-topo">
+    <span class="guia-ar-nome" id="guia-ar-nome">{{ destino.nome if destino else '' }}</span>
+    <span class="guia-ar-selos"><span class="guia-ar-selo" id="guia-ar-gps">GPS</span><span class="guia-ar-selo" id="guia-ar-bussola">Bússola</span></span>
+    <button type="button" class="guia-ar-fechar" id="guia-ar-fechar" aria-label="Fechar o guia">&times;</button>
+  </div>
+  <div class="guia-ar-centro">
+    {{ gm.seta('frente', 'guia-ar-seta', id='guia-ar-seta') }}
+    <div class="guia-ar-metros" id="guia-ar-metros" aria-hidden="true"></div>
+  </div>
+  <div class="guia-ar-base">
+    <div class="guia-ar-progresso" aria-hidden="true"><span id="guia-ar-progresso"></span></div>
+    <p class="guia-ar-instrucao" id="guia-ar-instrucao" tabindex="-1" aria-live="polite"></p>
+    <p class="guia-ar-detalhe" id="guia-ar-detalhe"></p>
+    <p class="guia-ar-alerta" id="guia-ar-alerta" role="status" hidden></p>
+    <div class="guia-ar-botoes">
+      <button type="button" class="is-principal" id="guia-ar-cheguei" hidden>Cheguei aqui</button>
+      <button type="button" id="guia-ar-passos" aria-expanded="false" aria-controls="guia-ar-lista">Passos</button>
+      <button type="button" id="guia-ar-camera">Com câmera</button>
+    </div>
+    <div class="guia-ar-lista" id="guia-ar-lista" hidden><ol class="guia-passos" id="guia-ar-ol"></ol></div>
+  </div>
+</div>
+{{ gm.modelos_setas() }}
+{# holograma (07/12/2026): seta 3D, trilha no chão, o guia que anda junto, voz e WebXR por cima do guia #}{% include 'ar_nav_camada.html' %}
+{% endblock %}

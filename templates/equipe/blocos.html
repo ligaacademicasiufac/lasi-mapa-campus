@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block titulo %}Blocos{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta">
+  <h1>Blocos e prédios</h1>
+  <p class="lead">Ligue cada bloco do NURCA ao prédio do mapa, depois de conferir no local.</p>
+</section>
+<details class="como-funciona mb-16">
+  <summary>{{ icone('circle-help') }}<span>Ligações automáticas</span></summary>
+  <div class="como-funciona-corpo"><p class="small">O NURCA usa nomes antigos dos blocos. O app só liga sozinho quando o nome bate com o
+    OpenStreetMap, o mapa oficial da UFAC ou o comunicado da Reitoria{% if reitoria.get('publicado_em') %} de {{ reitoria.publicado_em | data_br }}{% endif %},
+    e mesmo assim a ligação fica "a conferir" até alguém confirmar. Ligado, o bloco leva as salas para a página do prédio.</p></div>
+</details>
+<div class="stack">
+{% for x in (lista if todas else lista[:10]) %}
+  <section class="card bloco-item" id="bloco-{{ x.chave }}" aria-labelledby="t-{{ x.chave }}">
+    <div class="row between">
+      <h2 id="t-{{ x.chave }}">{{ x.bloco.nome }}</h2>
+      <div class="row">
+        {% if x.ccet %}<span class="badge badge-info">CCET</span>{% endif %}
+        {% if x.confirmado and x.local %}<span class="badge badge-ok">{{ icone('circle-check') }}Conferido</span>
+        {% elif x.confirmado %}<span class="badge">Sem prédio no mapa</span>
+        {% elif x.local %}<span class="badge badge-warn">A conferir</span>
+        {% else %}<span class="badge badge-danger">Sem prédio</span>{% endif %}
+      </div>
+    </div>
+    {% if x.bloco.nomes | length > 1 %}<p class="small muted">Também aparece como: {{ x.bloco.nomes[1:] | join('; ') }}</p>{% endif %}
+    <p class="small mt-8"><strong>{{ x.salas | length }} sala(s)</strong>: {% for s in x.salas %}<a href="{{ url_for('equipe.sala_editar', chave=s.chave) }}">{{ s.nome }}{% if s.andar is not none %} ({{ andar_nome(s.andar) | lower }}){% endif %}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+      Cursos: {{ x.salas | map(attribute='cursos') | sum(start=[]) | unique | join(', ') or 'nenhum neste semestre' }}.</p>
+    {% for obs in x.bloco.observacoes %}<p class="small muted">Observação do NURCA: {{ obs }}</p>{% endfor %}
+    <p class="small mt-8">Agora: {% if x.local %}<a href="{{ url_for('publico.local', chave=x.local.chave) }}">{{ x.local.nome }}</a>{% else %}sem prédio{% endif %} <span class="muted">({{ x.como }})</span></p>
+    <form method="post" action="{{ url_for('equipe.bloco_vincular', chave=x.chave) }}" class="row mt-8 form-vinculo">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="l-{{ x.chave }}" class="sr-only">Prédio do mapa para {{ x.bloco.nome }}</label>
+      <select id="l-{{ x.chave }}" name="local_chave" class="select grow">
+        {% if x.bloco.auto_local %}<option value="_auto"{% if not x.decidido %} selected{% endif %}>Usar a ligação automática ({{ x.bloco.auto_motivo }})</option>{% else %}<option value="_auto"{% if not x.decidido %} selected{% endif %}>Ainda não sei</option>{% endif %}
+        <option value="_nenhum"{% if x.decidido and not x.local %} selected{% endif %}>Conferido: o prédio ainda não está no mapa</option>
+        {% for l in locais %}<option value="{{ l.chave }}"{% if x.decidido and x.local and x.local.chave == l.chave %} selected{% endif %}>{{ rotulo_local(l) }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">{{ icone('check') }}Salvar</button>
+    </form>
+  </section>
+{% else %}
+  <div class="empty">{{ icone('building-2') }}<h2 class="empty-titulo">Sem distribuição do NURCA</h2><p class="small">Rode a coleta em <a href="{{ url_for('equipe.dados') }}">Dados</a>.</p></div>
+{% endfor %}
+</div>
+{% if not todas and lista | length > 10 %}{{ m.mostrar_todas(lista | length, 'Mostrar todos') }}{% endif %}
+
+{% if reitoria.get('itens') %}
+<section class="card mt-24" aria-labelledby="t-reitoria">
+  <h2 id="t-reitoria">Comunicado da Reitoria: nome antigo e código atual</h2>
+  <div class="table-wrap mt-16" tabindex="0" role="region" aria-label="Tabela do comunicado da Reitoria"><table class="table">
+    <thead><tr><th scope="col">Nome antigo</th><th scope="col">Estacionamento</th><th scope="col">Bloco</th><th scope="col">Uso</th></tr></thead>
+    <tbody>{% for i in reitoria.itens %}<tr><th scope="row">{{ i.nome_antigo }}</th><td>{{ i.estacionamento }}</td><td>{{ i.bloco }}</td><td>{{ i.uso }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small muted mt-8"><a href="{{ reitoria.fonte_url }}" rel="noopener">Fonte</a></p>
+</section>
+{% endif %}
+{% endblock %}

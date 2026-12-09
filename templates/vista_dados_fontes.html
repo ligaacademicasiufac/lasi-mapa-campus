@@ -1,0 +1,19 @@
+{# Pacote A (Mapa): fontes da vista 3D, dos estacionamentos, da pesquisa e do "No campus", para a página /dados. #}
+{% set vf = vista_fontes() %}
+<section class="card" aria-labelledby="t-vista-fontes">
+  <h2 id="t-vista-fontes">{{ icone('box') }} Vista 3D, estacionamentos, pesquisa e "No campus"</h2>
+  <dl class="kv mt-16">
+    <dt>OpenStreetMap (vista)</dt>
+    <dd>{% if vf.osm %}1 consulta à {{ vf.osm.servico }} em {{ vf.osm.coletado_em | data_br(true) }} (base de {{ vf.osm.base_osm_em | data_br(true) }}):
+      {{ vf.resumo.predios }} prédios ({{ vf.resumo.predios_com_altura }} com altura, {{ vf.resumo.predios_com_andares }} com andares),
+      {{ vf.resumo.areas }} áreas, {{ vf.resumo.vias }} vias e caminhos, {{ vf.resumo.pontos }} pontos ({{ vf.resumo.arvores }} árvores),
+      {{ vf.resumo.estacionamentos }} estacionamentos ({{ vf.resumo.estacionamentos_com_capacidade }} com capacidade). ODbL 1.0.
+      {% else %}ainda sem o extrato ampliado: rode <code>python coletar.py osm_extra</code>.{% endif %}</dd>
+    <dt>Laboratórios</dt>
+    <dd>{% if vf.proppi %}<a href="{{ vf.proppi.url }}" rel="noopener">Lista de laboratórios multiusuário da PROPPI</a>, coleta de {{ vf.proppi.coletado_em | data_br(true) }}:
+      {{ vf.labs }} laboratórios, {{ vf.labs_rb }} no campus Rio Branco. Sem nomes nem telefones de pessoas.
+      {% else %}ainda sem coleta: rode <code>python coletar.py proppi</code>.{% endif %}</dd>
+    <dt>Altura dos prédios</dt><dd>OSM (height), senão andares (building:levels) x 3 m, senão andares do levantamento em campo, senão 1 andar: "altura estimada".</dd>
+    <dt>Foto aérea</dt><dd>{% if vf.ortofoto %}{{ vf.ortofoto.atribuicao }}{% else %}desligada (nenhuma imagem aberta do campus no OpenAerialMap em 06/12/2026){% endif %}</dd>
+  </dl>
+</section>

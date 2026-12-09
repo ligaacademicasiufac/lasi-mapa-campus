@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block titulo %}Guia 3D{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/holograma.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-holo-equipe">
+  <p class="eyebrow">Equipe · Histórias</p>
+  <h1>Guia 3D</h1>
+  <p class="lead">O personagem conta a história publicada de cada lugar quando alguém lê o QR code.</p>
+  <details class="como-funciona holo-ajuda">
+    <summary>{{ icone('circle-help') }}<span>Como funciona</span></summary>
+    <div class="como-funciona-corpo">
+      <p class="small">1. Todo lugar com história publicada já tem o guia automático.</p>
+      <p class="small">2. Aqui a equipe escolhe a história, os fatos e, se quiser, o vídeo de uma pessoa com o termo assinado.</p>
+      <p class="small">3. A coordenação vê a prévia e publica. Tudo fica na auditoria.</p>
+    </div>
+  </details>
+</section>
+
+<ul class="chips" aria-label="Situação dos guias">
+  {% for k, nome in SITUACOES.items() %}<li><span class="badge {{ CLASSE_SITUACAO[k] }}">{{ nome }}: {{ contagem.get(k, 0) }}</span></li>{% endfor %}
+</ul>
+
+{% if itens %}
+<ul class="holo-equipe-lista mt-16">
+  {% for it in itens %}
+  <li class="card holo-equipe-item">
+    <div>
+      <h2><a href="{{ url_for('holograma.equipe_lugar', lugar=it.lugar.tipo ~ ':' ~ it.lugar.chave) }}">{{ it.lugar.nome }}</a></h2>
+      <p class="small muted">{{ it.lugar.tipo_nome }} · {{ it.historias | length }} história(s) publicada(s){% if it.video %} · com vídeo de pessoa{% endif %}</p>
+    </div>
+    <span class="marcas">
+      <span class="badge {{ CLASSE_SITUACAO[it.situacao] }}">{{ SITUACOES[it.situacao] }}</span>
+      {% if it.alterado %}<span class="badge badge-warn">rascunho mudou</span>{% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty card">{{ icone('sparkles') }}
+  <h2 class="empty-titulo">Nenhum lugar com história publicada</h2>
+  <p class="small">O guia 3D conta histórias publicadas. Comece por uma história em Histórias.</p>
+  <a class="btn btn-secondary" href="{{ url_for('acervo.equipe_historias') }}">{{ icone('history') }}Ir para Histórias</a>
+</div>
+{% endif %}
+{% endblock %}

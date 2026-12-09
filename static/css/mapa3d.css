@@ -1,0 +1,149 @@
+/* Mapa 3D em camadas (pedido da equipe LASI, 07/12/2026): controles sobre a vista, rótulos das salas, marcadores,
+   mini mapa, paleta pergaminho e folha embaixo no celular. Usa as variáveis de lasi.css. */
+
+.m3-controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.m3-controles[hidden] { display: none; }
+.vista-mapa-secao:has([data-vista-sem-webgl]:not([hidden])) .m3-controles { display: none; }
+.m3-controles > * { pointer-events: auto; }
+
+.m3-botao { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .97); color: var(--ink); font: 600 13.5px/1 var(--font-body);
+  cursor: pointer; text-decoration: none; box-shadow: 0 1px 4px rgba(20, 20, 40, .12); }
+.m3-botao:hover { border-color: var(--purple-ink); color: var(--purple-ink); }
+.m3-botao:focus-visible, .m3-andar:focus-visible, .m3-marca:focus-visible, .m3-sala:focus-visible, .m3-link:focus-visible {
+  outline: 3px solid var(--purple-ink); outline-offset: 2px; }
+.m3-botao .i, .m3-botao .m3-ic { width: 16px; height: 16px; }
+.m3-botao[aria-pressed="true"] { background: var(--purple-ink); border-color: var(--purple-ink); color: #fff; }
+.m3-botao[aria-busy="true"] { opacity: .7; cursor: progress; }
+.m3-botao-reportar { background: #fff4ec; border-color: #f0b48d; color: #9a3412; }
+
+.m3-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* pilha de andares */
+.m3-pilha { position: absolute; top: 118px; right: 10px; width: 148px; display: grid; gap: 6px; padding: 8px; border-radius: 14px;
+  background: rgba(255, 255, 255, .96); border: 1px solid var(--line-2); box-shadow: 0 2px 10px rgba(20, 20, 40, .14); max-height: calc(100% - 210px); overflow: auto; }
+.m3-pilha-titulo { display: flex; align-items: center; gap: 6px; margin: 0; font: 700 12px/1.2 var(--font-display); letter-spacing: 0;
+  text-transform: none; color: var(--ink-2); }
+.m3-pilha-titulo .i { width: 15px; height: 15px; color: var(--purple-ink); }
+.m3-pilha-botoes { display: grid; gap: 4px; }
+.m3-pilha-dica { margin: 0; font-size: 12.5px; color: var(--muted); }
+.m3-andar { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border-radius: 10px;
+  border: 1px solid var(--line-2); background: #fff; color: var(--ink); font: 600 13px/1.1 var(--font-body); cursor: pointer; text-align: left; }
+.m3-andar-estado { font: 500 11px/1 var(--font-body); color: var(--muted); }
+.m3-andar.com-planta .m3-andar-estado { color: #0f766e; }
+.m3-andar[aria-pressed="true"] { background: var(--purple-ink); border-color: var(--purple-ink); color: #fff; }
+.m3-andar[aria-pressed="true"] .m3-andar-estado { color: #e5e6ff; }
+.m3-separar { width: 100%; justify-content: center; min-height: 34px; font-size: 12.5px; }
+
+/* ações embaixo, à direita */
+.m3-acoes { position: absolute; right: 10px; bottom: 34px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: calc(100% - 180px); }
+
+/* mini mapa */
+.m3-mini { position: absolute; left: 10px; bottom: 34px; padding: 6px; border-radius: 12px; background: rgba(255, 255, 255, .94);
+  border: 1px solid var(--line-2); box-shadow: 0 2px 8px rgba(20, 20, 40, .14); cursor: crosshair; line-height: 0; }
+.m3-mini-svg { width: 128px; height: auto; display: block; }
+.m3-mini-campus { fill: #eef0e6; stroke: #a9abd0; stroke-width: 1; }
+.m3-mini-predios { fill: #8f91e6; stroke: none; }
+.m3-mini-vista { fill: rgba(79, 81, 196, .16); stroke: #4f51c4; stroke-width: 1.4; }
+.m3-mini-norte path { fill: #c2410c; }
+.m3-mini-norte text { font: 700 8px/1 var(--font-body); fill: #3f3f46; }
+
+/* aviso do modo leve */
+.m3-leve { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 6px 12px; border-radius: 999px; background: #fffbeb; border: 1px solid #f2d27a; font-size: 12.5px; max-width: calc(100% - 140px); }
+.m3-leve[hidden] { display: none; }
+.m3-leve .i { width: 15px; height: 15px; color: #a16207; flex: none; }
+.m3-link { border: 0; background: none; padding: 0 2px; min-height: 24px; color: var(--purple-ink); font: 600 13px/1.3 var(--font-body);
+  text-decoration: underline; cursor: pointer; text-align: left; }
+
+/* rótulos das salas (botões HTML: olham sempre para a câmera) */
+.m3-sala { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 3px 9px 3px 7px; border-radius: 8px;
+  border: 1px solid rgba(40, 40, 60, .22); background: rgba(255, 255, 255, .96); color: var(--ink); font: 600 12px/1.2 var(--font-body);
+  white-space: nowrap; cursor: pointer; box-shadow: 0 1px 3px rgba(20, 20, 40, .18); }
+.m3-sala .m3-ic { width: 14px; height: 14px; }
+.m3-sala:disabled { cursor: default; opacity: .92; }
+.m3-sala.m3-peso-1 { font-size: 11px; font-weight: 500; background: rgba(255, 255, 255, .88); }
+.m3-sala.m3-peso-3 { font-size: 13px; border-width: 2px; box-shadow: 0 2px 6px rgba(20, 20, 40, .25); }
+.m3-sala-restrita { cursor: default; font-weight: 500; color: var(--muted); background: rgba(240, 240, 245, .92); }
+.m3-sala.m3-etq-aula { border-color: #6366f1; } .m3-sala.m3-etq-aula .m3-ic { color: #4f46e5; }
+.m3-sala.m3-etq-laboratorio, .m3-sala.m3-etq-pesquisa { border-color: #0f9488; } .m3-sala.m3-etq-laboratorio .m3-ic, .m3-sala.m3-etq-pesquisa .m3-ic { color: #0f766e; }
+.m3-sala.m3-etq-atendimento { border-color: #c2410c; } .m3-sala.m3-etq-atendimento .m3-ic { color: #c2410c; }
+.m3-sala.m3-etq-administrativo { border-color: #5d6b8a; }
+.m3-sala.m3-etq-apoio { border-color: #8a7a52; }
+
+/* marcadores: banheiros, acessibilidade, pesquisa, ocorrências */
+.m3-marca { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 28px; height: 28px; padding: 0 5px;
+  border-radius: 999px; border: 2px solid #fff; background: #3d6fd1; color: #fff; font: 700 11.5px/1 var(--font-body); cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.m3-marca .m3-ic { width: 15px; height: 15px; }
+/* 08/12/2026: ícone que cai em cima de outro ou embaixo do nome de um prédio fica escondido até aproximar (mapa3d.js) */
+.m3-marca.m3-sobreposta { display: none !important; }
+.m3-banheiro { background: #0e7490; }
+.m3-banheiro.is-acessivel { background: #6d28d9; }
+.m3-acess { background: #6d28d9; }
+.m3-pesquisa { background: #0f766e; }
+.m3-ocorrencia { background: #c2410c; }
+.m3-ocorrencia.grp-outro { background: #57534e; }
+.m3-ocorrencia.grp-seguranca { background: #9f1239; }
+.m3-longe .m3-sala, .m3-longe .m3-acess, .vista-sem-rotulos .m3-sala { display: none; }
+/* ordem dos marcadores: nomes dos prédios por cima dos ícones; o prédio escolhido e as salas por cima de tudo */
+.maplibregl-marker.m3-marca { z-index: 2; }
+.maplibregl-marker.vista-rotulo { z-index: 3; }
+.maplibregl-marker.m3-sala { z-index: 5; }
+.maplibregl-marker.vista-rotulo.is-sel { z-index: 6; }
+/* andar aberto ou separado: o nome do prédio sai da frente das salas (fica na pilha de andares) */
+.m3-andar-aberto .vista-rotulo.is-sel { opacity: 0; pointer-events: none; }
+
+/* legenda das etiquetas das salas */
+.m3-etq .vista-cor { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.m3-etq-aula .vista-cor { background: #6366f1; }
+.m3-etq-laboratorio .vista-cor { background: #0f9488; }
+.m3-etq-pesquisa .vista-cor { background: #0e7490; }
+.m3-etq-atendimento .vista-cor { background: #c2410c; }
+.m3-etq-administrativo .vista-cor { background: #5d6b8a; }
+.m3-etq-apoio .vista-cor { background: #8a7a52; }
+.m3-camadas .vista-chip { min-height: 34px; }
+
+/* painel: andares do prédio e cartão da sala */
+.m3-andares-lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.m3-andares-lista li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg-soft); flex-wrap: wrap; }
+.m3-andares-lista .m3-andar-nome { font-weight: 600; }
+.m3-cartao-selos { display: flex; flex-wrap: wrap; gap: 6px; }
+.m3-perto { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.m3-perto li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.m3-perto .i { width: 16px; height: 16px; flex: none; margin-top: 2px; color: #0e7490; }
+
+/* paleta pergaminho ("mapa do maroto", original): papel, tinta marrom, letra serifada */
+.m3-pergaminho .vista-mapa-caixa, .vista-mapa-caixa.m3-pergaminho { background: #e9dcbc; box-shadow: inset 0 0 60px rgba(120, 80, 30, .35); }
+.m3-pergaminho .vista-rotulo { font-family: Georgia, "Times New Roman", serif; background: rgba(250, 242, 222, .96); border-color: #8a6a3c;
+  color: #4a2f12; font-weight: 700; letter-spacing: .01em; }
+.m3-pergaminho .vista-rotulo.is-sel { background: #6b4422; color: #fff8e8; border-color: #6b4422; }
+.m3-pergaminho .m3-sala { font-family: Georgia, "Times New Roman", serif; background: rgba(250, 242, 222, .97); border-color: #8a6a3c; color: #3f2810; }
+.m3-pergaminho .m3-pilha, .m3-pergaminho .m3-mini { background: rgba(248, 239, 216, .96); border-color: #b89c6c; }
+.m3-pergaminho .m3-mini-campus { fill: #f4e8cc; stroke: #8a6a3c; }
+.m3-pergaminho .m3-mini-predios { fill: #a9875a; }
+.m3-pergaminho .m3-mini-vista { fill: rgba(107, 68, 34, .14); stroke: #6b4422; }
+.m3-pergaminho .m3-andar[aria-pressed="true"], .m3-pergaminho .m3-botao[aria-pressed="true"] { background: #6b4422; border-color: #6b4422; }
+
+/* com a faixa da demonstração em cima, o mapa ocupa só o resto da tela (senão os controles de baixo ficam fora da tela) */
+@media (min-width: 901px) {
+  body:has(.demo-faixa) .m3-pagina .vista-layout { height: calc(100vh - var(--header-h) - 45px); }
+}
+
+/* atribuição do mapa e controles com alvo de 24 px (WCAG 2.5.8) */
+.m3-pagina .maplibregl-ctrl-attrib a { display: inline-block; min-height: 24px; line-height: 24px; }
+.m3-pagina .maplibregl-ctrl-attrib-button { min-width: 24px; min-height: 24px; }
+
+@media (max-width: 900px) {
+  .m3-pagina .vista-mapa-caixa { height: calc(100svh - var(--header-h, 56px) - 112px); min-height: 440px; }
+  .m3-pilha { top: auto; bottom: 84px; right: 8px; width: 132px; max-height: 46%; }
+  .m3-acoes { left: 8px; right: 8px; bottom: 30px; max-width: none; justify-content: flex-start; }
+  .m3-mini { left: auto; right: 8px; top: 56px; bottom: auto; padding: 4px; }
+  .m3-mini-svg { width: 84px; }
+  .m3-botao { min-height: 40px; }
+  .m3-botao-reportar { min-height: 44px; }
+}
+@media (max-width: 400px) { .m3-mini { display: none; } .m3-acoes .m3-botao span { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .m3-botao, .m3-andar { transition: none; } }
+@media print { .m3-controles { display: none !important; } }

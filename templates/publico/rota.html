@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block titulo %}Como chegar{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}" defer></script>{% endblock %}
+{% macro opcoes(selecionado, com_paradas) %}
+  <option value="">Escolha</option>
+  {% if com_paradas and paradas %}
+  <optgroup label="Paradas de ônibus (OSM)">
+    {% for p in paradas %}<option value="{{ p.valor }}"{% if selecionado == p.valor %} selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+  </optgroup>
+  {% endif %}
+  <optgroup label="Prédios e lugares">
+    {% for l in locais %}<option value="local:{{ l.chave }}"{% if selecionado == 'local:' ~ l.chave %} selected{% endif %}>{{ l.nome }}{% if l.codigo and l.codigo not in l.nome %} (Bloco {{ l.codigo }}){% endif %}</option>{% endfor %}
+  </optgroup>
+  {% if selecionado.startswith('sala:') %}<option value="{{ selecionado }}" selected>{{ nome_para if selecionado == para else nome_de }}</option>{% endif %}
+  {% if selecionado.startswith('gps:') %}<option value="{{ selecionado }}" selected>Sua localização</option>{% endif %}
+{% endmacro %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}
+{{ m.cabeca('Rotas a pé', 'Como chegar', 'O caminho mais curto, com opção sem escadas.') }}
+
+<div class="duas-colunas rota-colunas">
+  <div class="stack">
+    {# passada de interface: com a rota calculada, o resultado vem primeiro e a escolha de partida e destino fica recolhida #}
+    {% if resultado %}<details class="card card-tight dobra rota-mudar"><summary><span class="dobra-titulo">{{ icone('route') }}Mudar a rota</span>
+      <span class="small muted">{{ nome_de }} até {{ nome_para }}</span></summary>{% endif %}
+    <form class="{{ 'stack mt-16' if resultado else 'card stack' }}" method="get" action="{{ url_for('publico.rota') }}" id="form-rota" data-progresso="Calculando...">
+
+      <div class="field">
+        <label for="de">Saindo de</label>
+        <select id="de" name="de" class="select" required>{{ opcoes(de, true) }}</select>
+        <button type="button" class="btn btn-ghost btn-sm so-js" data-gps="#de" hidden>{{ icone('locate-fixed') }}Usar minha localização</button>
+        <span class="hint" id="gps-dica">A localização do celular é usada só para calcular esta rota. Não fica salva.</span>
+        <span class="error-text" data-gps-erro hidden></span>
+      </div>
+      <div class="field">
+        <label for="para">Indo para</label>
+        <select id="para" name="para" class="select" required>{{ opcoes(para, false) }}</select>
+      </div>
+      <label class="check" id="tour-rota-sem-escadas"><input type="checkbox" name="sem_escadas" value="1"{% if sem_escadas %} checked{% endif %}>
+        <span>Sem escadas (evita escadas e trechos sem pavimento)</span></label>
+      <div><button class="btn btn-primary" type="submit">{{ icone('route') }}Calcular rota</button></div>
+    </form>
+    {% if resultado %}</details>{% endif %}
+
+    {% if erro %}
+    <div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>
+    {% endif %}
+
+    {% if resultado %}
+    <section class="card" aria-labelledby="t-rota">
+      <h2 id="t-rota" class="sr-only">{{ resultado.distancia_m | metros }} · cerca de {{ resultado.minutos }} min a pé</h2>
+      <div class="kpis kpis-rota" aria-hidden="true">
+        <div class="kpi"><span class="kpi-num">{{ resultado.distancia_m | metros }}</span><span class="kpi-label">a pé</span></div>
+        <div class="kpi"><span class="kpi-num">{{ resultado.minutos }} min</span><span class="kpi-label">a 4 km/h</span></div>
+      </div>
+      <p class="small muted mt-8">De {{ nome_de }} até {{ nome_para }}{% if resultado.acessivel %}, sem escadas{% endif %}.</p>
+      {% for a in resultado.avisos %}
+      <div class="notice notice-warn mt-8">{{ icone('triangle-alert') }}<p>{{ a }}</p></div>
+      {% endfor %}
+      {% for c in conferidas %}
+      <div class="notice {{ 'notice-ok' if c.resultado == 'ok' else 'notice-warn' }} mt-8">{{ icone('shield-check') }}<p>Rota conferida em campo em {{ c.data | data_br }} por {{ c.quem_conferiu }}{% if c.resultado != 'ok' %}, com obstáculos{% endif %}.{% if c.observacao %} {{ c.observacao }}{% endif %}</p></div>
+      {% endfor %}
+      <h3 class="mt-16">Passo a passo</h3>
+      <ol class="passos-rota">
+        {% for p in resultado.passos %}
+        <li><span>{{ p.texto }}</span>{% if p.distancia_m %}<span class="small muted nowrap">{{ p.distancia_m | metros }}</span>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </section>
+    {# pacote B (Guia): com planta publicada, a rota continua dentro do prédio até a sala #}{% include 'interior_rota.html' %}
+    {% if usuario and pode('editar') and not de.startswith('gps:') %}
+    <details class="card card-soft dobra">
+    <summary><span class="dobra-titulo">{{ icone('shield-check') }}Equipe: registrar a conferência desta rota</span></summary>
+    <form method="post" action="{{ url_for('registros.rota_conferida') }}" class="stack mt-16" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="de" value="{{ de }}"><input type="hidden" name="para" value="{{ para }}"><input type="hidden" name="sem_escadas" value="{{ '1' if sem_escadas else '0' }}">
+      <div class="form-grid">
+        <div class="field"><label for="rc-data">Data</label><input id="rc-data" name="data" type="date" class="input" max="{{ hoje }}" value="{{ hoje }}"></div>
+        <div class="field"><label for="rc-quem">Quem conferiu (projeto ou setor)</label><input id="rc-quem" name="quem_conferiu" class="input" maxlength="160" placeholder="Projeto 3.2 e NAI"></div>
+        <div class="field"><label for="rc-res">Resultado</label><select id="rc-res" name="resultado" class="select"><option value="ok">Rota percorrida sem problemas</option><option value="com_obstaculos">Com obstáculos (descreva)</option></select></div>
+        <div class="field"><label for="rc-obs">Observação</label><input id="rc-obs" name="observacao" class="input" maxlength="600"></div>
+      </div>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('check') }}Registrar conferência</button></div>
+    </form>
+    </details>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="mapbox">
+      <div class="mapa mapa-rota" data-mapa="rota" data-api="{{ url_for('publico.api_mapa') }}" data-tiles="{{ tiles }}"
+           data-destaque="{{ local_para.chave if local_para else '' }}" role="region"
+           aria-label="{% if resultado %}Mapa com a rota desenhada (o passo a passo está em texto){% else %}Mapa do campus{% endif %}"></div>
+      <p class="notice notice-warn mapa-offline" role="status" hidden>{{ icone('wifi-off') }}<span>Sem conexão com o fundo do mapa. Os prédios e as vias vêm do extrato salvo.</span></p>
+    </div>
+    <script type="application/json" id="dados-rota">{{ (resultado or {}) | tojson }}</script>
+    <div class="legenda legenda-chips">
+      <span><i class="leg leg-rota"></i>Caminho do OSM</span>
+      <span><i class="leg leg-rota-tracejada"></i>Sem caminho mapeado</span>
+    </div>
+    {% call m.como_funciona('Como a rota é calculada') %}
+    <p class="small">Hoje o OpenStreetMap tem, dentro do campus, {{ resumo_osm.get('caminhos_a_pe_no_campus', 0) }} caminho(s) de pedestres,
+      {{ resumo_osm.get('escadas_no_campus', 0) }} escada(s), {{ resumo_osm.get('entradas', 0) }} entrada(s) de prédio e
+      {{ resumo_osm.get('corredores_cobertos', 0) }} corredores cobertos mapeados. Onde não há caminho mapeado, a rota atravessa as áreas abertas
+      em linha reta de um canto de prédio a outro, sem passar por dentro de prédios nem de lagos (tracejado). Quanto mais calçadas,
+      escadas e entradas forem mapeadas (mapathon #MapaUFAC), melhores as rotas.</p>
+    <p class="small">A rota usa as vias e os corredores cobertos do OpenStreetMap e as áreas abertas entre os prédios. "Sem escadas" evita
+      escadas e trechos sem pavimento e prefere os caminhos mapeados. A localização do celular é usada só para calcular a rota.</p>
+    {% endcall %}
+
+    {% if externo %}
+    <section class="card card-soft" aria-labelledby="t-externo">
+      <h2 id="t-externo">Fora do campus</h2>
+      <p class="small">Vindo de outro bairro, use o app de mapas do celular até {{ local_para.nome }}:</p>
+      <div class="row mt-8">
+        <a class="btn btn-secondary btn-sm" href="{{ externo.geo }}">{{ icone('navigation') }}App de mapas</a>
+        <a class="btn btn-secondary btn-sm" href="{{ externo.osm }}" rel="noopener">{{ icone('map') }}OpenStreetMap</a>
+        <a class="btn btn-secondary btn-sm" href="{{ externo.google }}" rel="noopener">{{ icone('external-link') }}Google Maps</a>
+      </div>
+      <p class="tiny muted mt-8">O botão App de mapas funciona no Android. No iPhone, use OpenStreetMap ou Google Maps.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

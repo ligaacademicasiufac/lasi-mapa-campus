@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ g.nome }} · campo{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('levantamento.inicio') }}">Campo</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">{{ g.nome }}</span></nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ g.nome }}</h1>
+  <p class="lead">{{ g.completas }} de {{ g.salas | length }} salas com cadastro completo.</p>
+</section>
+
+{% if g.nurca %}
+<section class="card stack" aria-labelledby="t-predio">
+  <h2 id="t-predio">1. Em qual prédio do mapa fica este bloco?</h2>
+  {% if g.local %}<p>Hoje: <strong>{{ g.local.nome }}</strong>{% if g.local.codigo %} (Bloco {{ g.local.codigo }}){% endif %}. <span class="small muted">{{ g.como }}</span></p>
+  {% else %}<p class="texto-aviso"><strong>Sem prédio no mapa.</strong> <span class="small">{{ g.como }}</span></p>{% endif %}
+  {% if pode('editar') %}
+  {% if g.local and not g.confirmado %}
+  <form method="post" action="{{ url_for('levantamento.confirmar_predio', chave=g.chave) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="local_chave" value="_confirmar">
+    <button class="btn btn-primary btn-block" type="submit">{{ icone('circle-check') }}Sim, conferi: é este prédio</button>
+  </form>
+  {% elif g.confirmado %}<p class="small">{{ icone('circle-check', 'i i-sm') }} Conferido em campo. Pode trocar abaixo se estiver errado.</p>{% endif %}
+  <form method="post" action="{{ url_for('levantamento.confirmar_predio', chave=g.chave) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="outro">{% if g.local %}Não, é outro prédio:{% else %}Escolha o prédio:{% endif %}</label>
+    <select id="outro" name="local_chave" class="select">
+      <option value="">Escolha</option>
+      <option value="_nenhum">Conferi: o prédio ainda não está no mapa (avisar o mapathon)</option>
+      {% for l in candidatos %}<option value="{{ l.chave }}">{% if l.sem_nome %}Prédio sem nome (OSM {{ l.osm | join(', ') }}){% else %}{{ l.nome }}{% if l.codigo and l.codigo not in l.nome %} [{{ l.codigo }}]{% endif %}{% endif %}</option>{% endfor %}
+    </select>
+    <button class="btn btn-secondary btn-block" type="submit">{{ icone('check') }}Salvar o prédio</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if g.local and cad is not none %}
+<section class="card stack mt-16" aria-labelledby="t-acess">
+  <h2 id="t-acess">{{ '2' if g.nurca else '1' }}. Acessibilidade do prédio</h2>
+  <p class="small muted">{% if cad.ultima_verificacao %}Última conferência: {{ cad.ultima_verificacao | data_br }}.{% else %}Ainda não conferido.{% endif %}</p>
+  {% if pode('editar') %}
+  <form method="post" action="{{ url_for('levantamento.acessibilidade_predio', chave=g.chave) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for k, nome in ACESSIBILIDADE_BLOCO.items() %}
+    {% set v = cad.acessibilidade.get(k) %}
+    <fieldset class="campo-pergunta"><legend>{{ nome }}</legend>
+      <div class="segmented">
+        <label><input type="radio" name="acess_{{ k }}" value="sim"{% if v is sameas true %} checked{% endif %}><span>Sim</span></label>
+        <label><input type="radio" name="acess_{{ k }}" value="nao"{% if v is sameas false %} checked{% endif %}><span>Não</span></label>
+        <label><input type="radio" name="acess_{{ k }}" value="nl"{% if v is none %} checked{% endif %}><span>Não sei</span></label>
+      </div></fieldset>
+    {% endfor %}
+    <div class="field"><label for="andares">Andares</label><input id="andares" name="andares" class="input input-lg" inputmode="numeric" value="{{ cad.andares or '' }}"></div>
+    <button class="btn btn-primary btn-block" type="submit">{{ icone('check') }}Salvar o prédio (conferido hoje)</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card mt-16" id="salas" aria-labelledby="t-salas">
+  <h2 id="t-salas">{{ '3' if g.nurca else '2' }}. Salas</h2>
+  <ul class="lista-campo mt-8">
+    {% for s in g.salas %}
+    <li><a class="campo-item" href="{{ url_for('levantamento.sala', chave=s.chave) }}">
+      <span class="campo-nome"><strong>{{ s.nome }}</strong><span class="small muted d-block">{{ andar_nome(s.andar) }}{% if s.ultima_verificacao %} · conferida em {{ s.ultima_verificacao | data_br }}{% endif %}</span></span>
+      <span class="campo-marcas">{% if s.faltando %}<span class="badge badge-warn">falta {{ s.faltando | length }}</span>{% else %}<span class="badge badge-ok">completa</span>{% endif %}</span>
+    </a></li>
+    {% else %}<li class="small">Nenhuma sala ligada a este bloco.</li>{% endfor %}
+  </ul>
+  {% if g.local and pode('editar') %}<p class="mt-16"><a class="btn btn-secondary" href="{{ url_for('equipe.sala_nova', local=g.local.chave) }}">{{ icone('plus') }}Cadastrar laboratório ou setor neste prédio</a></p>{% endif %}
+</section>
+{% endblock %}

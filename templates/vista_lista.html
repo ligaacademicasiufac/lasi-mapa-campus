@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}Vista do campus em lista{% endblock %}
+{% block css %}{{ v.css() }}{% endblock %}
+{% block conteudo %}
+{# rodada 5 (BRIEF_SIMPLES A.3): os 10 primeiros prédios de cada categoria e "Mostrar todos (N)" (?todas=1, sem JavaScript) #}
+{% import '_macros.html' as m with context %}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="vista-topo-pagina">
+  <nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('vista.vista') }}">Mapa 3D</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Em lista</span></nav>
+  <h1>O campus em lista</h1>
+  <div class="vista-resumo">
+    <span class="vista-fato">{{ icone('building-2') }}<strong>{{ dados.n_predios }}</strong> prédios</span>
+    <span class="vista-fato">{{ icone('trees') }}<strong>{{ camadas.verde + camadas.mata }}</strong> áreas verdes</span>
+    <span class="vista-fato">{{ icone('tree-deciduous') }}<strong>{{ camadas.arvores }}</strong> árvores mapeadas</span>
+    <span class="vista-fato">{{ icone('square-parking') }}<strong>{{ estacionamentos | length }}</strong> estacionamentos</span>
+  </div>
+  <details class="vista-dobra vista-nota"><summary>{{ icone('info') }}<span>Fontes</span></summary>
+    <p>{{ v.fonte_osm(dados.fonte) }}. Altura: OSM (height), senão andares x 3 m, senão levantamento em campo, senão 1 andar estimado.
+    {% for p in presets if p.id == 'entrada' %}Entrada principal: {{ p.fonte }}.{% endfor %}</p></details>
+</section>
+
+<nav class="vista-filtros" aria-label="Categorias">
+  {% for k, c in CATEGORIAS_VISTA.items() if grupos[k] %}
+  <a class="chip cat-{{ k }}" href="#cat-{{ k }}"><span class="vista-cor"></span>{{ c.nome }} <span class="count">{{ grupos[k] | length }}</span></a>
+  {% endfor %}
+  <a class="chip" href="#estacionamentos">{{ icone('square-parking', 'i i-sm') }}Estacionamentos</a>
+</nav>
+
+{% for k, c in CATEGORIAS_VISTA.items() if grupos[k] %}
+<section class="vista-grupo" id="cat-{{ k }}" aria-labelledby="t-cat-{{ k }}">
+  <h2 id="t-cat-{{ k }}" class="cat-{{ k }}"><span class="vista-cor"></span>{{ c.nome }} <span class="count small muted">{{ grupos[k] | length }}</span></h2>
+  <div class="table-wrap">
+    <table class="table vista-tabela">
+      <thead><tr><th scope="col">Prédio</th><th scope="col">Altura</th><th scope="col">Salas</th><th scope="col">Pesquisa</th><th scope="col">Categoria vem de</th></tr></thead>
+      <tbody>
+        {% for d in (grupos[k] if todas else grupos[k][:10]) %}
+        <tr>
+          <th scope="row">{% if d.sem_nome %}Prédio sem nome no OSM <span class="small muted">({{ d.local.osm | join(', ') }})</span>{% else %}<a href="{{ url_for('publico.local', chave=d.chave) }}">{{ d.nome }}</a>{% if d.codigo and d.codigo not in d.nome %} <span class="small muted">Bloco {{ d.codigo }}</span>{% endif %}{% endif %}</th>
+          <td class="nowrap">{{ '%g' | format(d.altura) | replace('.', ',') }} m{% if d.estimada %} <span class="badge badge-warn">estimada</span>{% endif %}</td>
+          <td>{{ salas_por.get(d.chave, 0) or '-' }}</td>
+          <td>{{ pesq.get(d.chave, 0) or '-' }}</td>
+          <td class="small muted">{{ d.categoria_fonte }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not todas and grupos[k] | length > 10 %}{{ m.mostrar_todas(grupos[k] | length, 'Mostrar todos', 'cat-' ~ k) }}{% endif %}
+</section>
+{% endfor %}
+
+<section class="vista-grupo" id="estacionamentos" aria-labelledby="t-estac">
+  <h2 id="t-estac">{{ icone('square-parking') }}Estacionamentos <span class="count small muted">{{ estacionamentos | length }}</span></h2>
+  <ul class="vista-itens">
+    {% for e in estacionamentos %}
+    <li class="vista-item"><div class="vista-item-topo"><strong>{{ e.nome_exibido }}</strong>
+      <span class="small">{% if e.vagas.total is not none %}{{ e.vagas.total }} vagas{% else %}vagas não contadas{% endif %}</span>
+      {% if e.perto %}<span class="small muted">perto de {{ e.perto[0].predio.nome }}</span>{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  <p class="mt-8"><a href="{{ url_for('vista.estacionamentos') }}">Vagas, acesso e distâncias a pé</a></p>
+</section>
+{% endblock %}

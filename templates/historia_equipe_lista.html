@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block titulo %}Histórias{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-historias-equipe">
+  <p class="eyebrow">Equipe · Histórias dos lugares</p>
+  <h1>Histórias</h1>
+  <p class="lead">Rascunho, revisão e publicação pela coordenação. Voz e foto de pessoa só com autorização assinada.</p>
+  <div class="row">
+    {% if pode('editar') %}<a class="btn btn-primary" href="{{ url_for('acervo.equipe_nova') }}">{{ icone('plus') }}Nova história</a>{% endif %}
+    <a class="btn btn-secondary" href="{{ url_for('acervo.lista_publica') }}">{{ icone('eye') }}Ver no site</a>
+  </div>
+</section>
+
+{% if pedidos %}
+<section class="card mb-24" aria-labelledby="t-pedidos">
+  <h2 id="t-pedidos">{{ icone('message-square-warning') }} Pedidos do público ({{ pedidos | length }})</h2>
+  <ul class="list-rows mt-16">
+    {% for r in pedidos %}
+    <li class="stack">
+      <div class="row"><strong>{{ r.protocolo }}</strong><span class="badge {{ 'badge-danger' if r.tipo == 'retirada' else 'badge-warn' }}">{{ TIPOS_PEDIDO[r.tipo] }}</span>
+        <span class="small muted">{{ r.criado_em | data_br(true) }} · <a href="{{ url_for('acervo.equipe_editar', hid=r.historia_id) }}">{{ r.titulo }}</a></span></div>
+      <p class="aviso-texto">{{ r.descricao }}</p>
+      {% if r.contato %}<p class="small">Resposta para: {{ r.contato }}</p>{% endif %}
+      {% if r.tipo == 'retirada' %}<p class="small">Confirme com a pessoa e registre a revogação na autorização dela: a história sai do ar e os arquivos dela são apagados.</p>{% endif %}
+      {% if pode('editar') %}
+      <form method="post" action="{{ url_for('acervo.equipe_pedido', pid=r.id) }}" class="form-inline-mini">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="nota-{{ r.id }}">Nota para quem pediu</label>
+        <input id="nota-{{ r.id }}" name="nota" class="input" maxlength="600" placeholder="Nota (vai por e-mail, se houver)">
+        <button class="btn btn-secondary btn-sm" type="submit">{{ icone('check') }}Encerrar pedido</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if sementes.pendentes %}
+<section class="card card-soft mb-24" aria-labelledby="t-sementes">
+  <h2 id="t-sementes">{{ icone('book-open') }} Histórias de fontes públicas para revisar</h2>
+  <p class="small">A equipe do pacote pesquisou {{ sementes.historias | length }} história(s) com fontes públicas citadas{% if sementes.pesquisa_em %} (pesquisa de {{ sementes.pesquisa_em | data_br }}){% endif %}.
+    Elas entram como "em revisão": a coordenação confere as fontes antes de publicar.</p>
+  <ul class="small mt-8">{% for s in sementes.pendentes %}<li>{{ s.titulo }}</li>{% endfor %}</ul>
+  {% if pode('editar') %}
+  <form method="post" action="{{ url_for('acervo.equipe_sementes') }}" class="mt-16">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-secondary" type="submit">{{ icone('download') }}Trazer para a revisão</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<nav class="chips-filtro" aria-label="Filtrar por situação">
+  <a class="chip{% if not filtro %} is-active{% endif %}" href="{{ url_for('acervo.equipe_historias') }}"{% if not filtro %} aria-current="page"{% endif %}>Todas <span class="count">{{ contagem.values() | sum }}</span></a>
+  {% for k, nome in SITUACOES_HISTORIA.items() %}
+  <a class="chip{% if filtro == k %} is-active{% endif %}" href="{{ url_for('acervo.equipe_historias', situacao=k) }}"{% if filtro == k %} aria-current="page"{% endif %}>{{ nome }} <span class="count">{{ contagem.get(k, 0) }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if itens %}
+<ul class="lista-historias">
+  {% for it in itens %}
+  <li>
+    <span class="nome"><a href="{{ url_for('acervo.equipe_editar', hid=it.h.id) }}">{{ it.h.titulo }}</a>
+      <span class="small muted">{{ it.lugar.nome if it.lugar else 'lugar removido do mapa' }} · atualizada em {{ it.h.atualizado_em | data_br }}</span></span>
+    <span class="marcas">
+      <span class="badge {{ CLASSE_SITUACAO[it.h.situacao] }}">{{ SITUACOES_HISTORIA[it.h.situacao] }}</span>
+      <span class="badge badge-outline">{% if it.audio %}{{ icone('mic') }}Gravação{% else %}{{ icone('volume-2') }}Voz sintética{% endif %}</span>
+      {% if it.fotos %}<span class="badge badge-outline">{{ icone('image') }}{{ it.fotos }}</span>{% endif %}
+      {% if it.falta %}<span class="badge badge-warn">falta {{ it.falta }} item(ns)</span>{% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty card">{{ icone('history') }}
+  <h2 class="empty-titulo">{% if filtro %}Nenhuma história "{{ SITUACOES_HISTORIA[filtro] | lower }}"{% else %}Nenhuma história ainda{% endif %}</h2>
+  <p class="small">Comece pela história de um bloco: escolha o lugar, escreva o texto e grave a voz de quem viveu (com o termo assinado) ou use a voz do navegador.</p>
+</div>
+{% endif %}
+{% endblock %}

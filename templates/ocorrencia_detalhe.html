@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}{{ o.protocolo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="vista-eyebrow">{{ icone(c.icone) }}{{ GRUPOS[c.grupo] }} · {{ o.protocolo }} · {{ idade(o.criado_em) }}</p>
+  <h1 id="tour-oc-detalhe">{{ c.nome }}</h1>
+  <div class="row">{{ oc.situacao(o) }}
+    {% if prazo %}<span class="badge {{ 'badge-danger' if prazo.atrasada else ('badge-warn' if prazo.perto else 'badge-outline') }}">Prazo: {{ prazo.texto }}</span>{% endif %}
+    {% if o.confirmacoes %}<span class="badge badge-outline">+{{ o.confirmacoes }} também viram</span>{% endif %}
+    {% if o.votos_resolvido %}<span class="badge badge-outline">{{ o.votos_resolvido }} disseram "já foi resolvido"</span>{% endif %}</div>
+</section>
+
+{% if restrita %}
+<div class="notice notice-warn" role="status">{{ icone('lock') }}<p>Ocorrência de segurança: texto, fotos e ponto exato só para a coordenação (permissão de segurança).
+  Área aproximada: {{ '%.4f' | format(aproximado[1]) }}, {{ '%.4f' | format(aproximado[0]) }}.</p></div>
+{% else %}
+<div class="oc-detalhe-grade">
+  <section class="card stack" aria-labelledby="t-o-que">
+    <h2 id="t-o-que">{{ icone('message-square-warning') }}O que foi reportado</h2>
+    {% if o.descricao %}<p>{{ o.descricao }}</p>{% else %}<p class="muted">Sem texto.</p>{% endif %}
+    <p class="small"><strong>Lugar:</strong> {{ lugar }}{% if o.precisao_m %} (GPS, ± {{ o.precisao_m | round | int }} m){% endif %} ·
+      <a href="{{ url_for('vista.vista') }}{% if o.local_chave %}#predio={{ o.local_chave }}{% endif %}">ver no mapa 3D</a>
+      · {{ '%.6f' | format(o.lat) }}, {{ '%.6f' | format(o.lon) }}</p>
+    <p class="small"><strong>Quem reportou:</strong>
+      {% if o.anonima %}sem identificação{% elif o.anonimizada_em %}anonimizado em {{ o.anonimizada_em | data_br }}{% elif email %}{{ email }}{% else %}e-mail da UFAC confirmado{% endif %}</p>
+    {% if fotos %}
+    <div class="oc-galeria" id="tour-oc-galeria">{% for f in fotos %}<a href="{{ url_for('ocorrencias_equipe.foto_equipe', arquivo=f.arquivo) }}"><img src="{{ url_for('ocorrencias_equipe.foto_equipe', arquivo=f.arquivo) }}" alt="Foto {{ loop.index }} da ocorrência" loading="lazy" width="{{ f.largura or 320 }}" height="{{ f.altura or 200 }}"></a>{% endfor %}</div>
+    {% elif o.fotos_apagadas_em %}<p class="small muted">Fotos apagadas em {{ o.fotos_apagadas_em | data_br }} (retenção).</p>{% endif %}
+  </section>
+
+  {% if pode_tratar %}
+  <section class="card stack" aria-labelledby="t-tratar" id="tour-oc-tratar">
+    <h2 id="t-tratar">{{ icone('clipboard-check') }}Tratar</h2>
+    <form method="post" action="{{ url_for('ocorrencias_equipe.situacao', oid=o.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="situacao">Situação</label>
+        <select id="situacao" name="situacao" class="select">{% for k, nome in SITUACOES.items() %}<option value="{{ k }}"{% if o.situacao == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="nota">Nota para quem reportou (opcional)</label><textarea id="nota" name="nota" class="textarea" rows="2" maxlength="500"></textarea></div>
+      <label class="check"><input type="checkbox" name="avisar" value="1"{% if email %} checked{% else %} disabled{% endif %}> Avisar quem reportou por e-mail</label>
+      <label class="check"><input type="checkbox" name="interna" value="1"> A nota é só para a equipe</label>
+      <button class="btn btn-primary" type="submit">{{ icone('save') }}Mudar a situação</button>
+    </form>
+    <form method="post" action="{{ url_for('ocorrencias_equipe.setor', oid=o.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="vista-form-linha">
+        <div class="field"><label for="setor">Encaminhar ao setor</label>
+          <select id="setor" name="setor" class="select"><option value="">Nenhum</option>{% for k, nome in SETORES.items() %}<option value="{{ k }}"{% if o.setor == k or (not o.setor and c.setor == k) %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="responsavel">Responsável (opcional)</label><input id="responsavel" name="responsavel" class="input" maxlength="80" value="{{ o.responsavel }}"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="avisar" value="1"{% if email %} checked{% else %} disabled{% endif %}> Avisar quem reportou</label>
+      <button class="btn btn-secondary" type="submit">{{ icone('send') }}Encaminhar</button>
+    </form>
+    <form method="post" action="{{ url_for('ocorrencias_equipe.nota', oid=o.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="texto">Nota interna</label><textarea id="texto" name="texto" class="textarea" rows="2" maxlength="500"></textarea></div>
+      <button class="btn btn-ghost" type="submit">{{ icone('pencil') }}Guardar nota</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="stack mt-16" aria-labelledby="linha-do-tempo">
+  <h2 id="linha-do-tempo">{{ icone('history') }}Linha do tempo</h2>
+  {{ oc.linha_do_tempo(eventos, internos=true) }}
+</section>
+<p class="mt-16"><a class="btn btn-secondary" href="{{ url_for('ocorrencias_equipe.fila') }}">{{ icone('arrow-left') }}Voltar à fila</a></p>
+{% endblock %}

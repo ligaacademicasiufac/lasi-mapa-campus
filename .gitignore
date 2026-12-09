@@ -1,0 +1,45 @@
+# ambiente Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# segredos e configuração local
+.env
+data/.secret_key
+# banco com os dados do uso real (cadastro, contas, QR codes, avisos, ocupação)
+# data/mapa.db vai no Git: é o banco do pacote, vazio e migrado. O uso real fica em DB_PATH.
+data/mapa.db-journal
+data/mapa.db-wal
+data/mapa.db-shm
+data/*.db
+# backups, logs, e-mails gravados em arquivo e tiles próprios
+data/backups/
+data/logs/
+data/outbox/
+data/tiles/
+# respostas baixadas pelos coletores e arquivos temporários
+data/cache/
+data/*.tmp
+# arquivos enviados pela equipe (fotos dos pontos, fundos das plantas, gravações, fotos e termos assinados das histórias,
+# fotos dos bens, vídeos de pessoa do guia 3D em uploads/holograma): têm dados pessoais e de patrimônio e nunca vão para o Git
+data/uploads/
+data/plantas_fundo/
+data/acervo/
+# fotos das ocorrências enviadas por estudantes e servidores (podem mostrar pessoas, placas e lugares)
+data/ocorrencias/
+# modo demonstração (demonstrar.bat / demonstrar.sh): banco e pasta de teste, recriados quando precisa
+data/demonstracao.db*
+data/demonstracao/
+
+# Rodada 7 (publicação): o banco do pacote vai no Git mesmo com o padrão acima
+!data/mapa.db
+# arquivos temporários do LaTeX do plano
+plano/*.aux
+plano/*.log
+plano/*.out
+plano/*.toc
+plano/*.fls
+plano/*.fdb_latexmk
+plano/*.synctex.gz
+plano/*.xdv

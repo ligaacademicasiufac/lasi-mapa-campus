@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): andares e versões da planta de um prédio (equipe). #}
+{% block titulo %}Planta · {{ nome_curto }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('interior_equipe.lista') }}">Plantas</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ nome_curto }}</span>
+</nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Planta interna{% if codigo %} · Bloco {{ codigo }}{% endif %}</p>
+  <h1 class="title-long">{{ loc.nome }}</h1>
+  <div class="row">
+    <a class="btn btn-secondary" href="{{ url_for('interior.ver', chave=loc.chave) }}">{{ icone('eye') }}Ver no site</a>
+    <a class="btn btn-secondary" href="{{ url_for('publico.local', chave=loc.chave) }}">{{ icone('building-2') }}Página do prédio</a>
+  </div>
+</section>
+{% if oculto %}<div class="notice notice-warn" role="status">{{ icone('triangle-alert') }}<p>Este prédio está na lista de exclusões: a planta não aparece para o público enquanto ele estiver lá, mesmo publicada.</p></div>{% endif %}
+
+{% if pode_sugestao and pode('editar') %}
+{# rodada 5: ponte para o levantamento — o app desenha uma sugestão como rascunho; a equipe confere em campo #}
+<section class="card mt-16" aria-labelledby="t-sugestao">
+  <h2 id="t-sugestao" class="guia-grupo-titulo">{{ icone('sparkles') }} Começar pela sugestão</h2>
+  <p>O app desenha corredor, salas, escada e banheiros no contorno. Fica como rascunho para você conferir.</p>
+  <form method="post" action="{{ url_for('interior_equipe.comecar_sugestao') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="chave" value="{{ loc.chave }}">
+    <button class="btn btn-primary" type="submit" id="tour-plantas-sugestao">{{ icone('sparkles') }}Começar pela sugestão</button>
+  </form>
+</section>
+{% endif %}
+
+{# rodada 6 (Editor, D5): os andares num grupo só, com ícone; cada andar é um cartão com a situação em selos #}
+<h2 class="guia-grupo-titulo guia-andares-titulo" id="t-andares">{{ icone('layers') }} Andares ({{ andares | length }})</h2>
+<div class="stack mt-8">
+{% for a in andares %}
+{% set versoes_a = por_andar.get(a, []) %}
+{% set aberta = (versoes_a | selectattr('situacao', 'in', ['rascunho', 'em_revisao']) | list | first) if versoes_a else none %}
+{% set publicada = (versoes_a | selectattr('situacao', 'equalto', 'publicada') | list | first) if versoes_a else none %}
+<section class="card guia-andar-card" id="andar-{{ a }}" aria-labelledby="t-andar-{{ a }}">
+  <div class="guia-andar-topo">
+    <h3 id="t-andar-{{ a }}">{{ nome_andar(a) }}</h3>
+    <span class="guia-andar-marcas">
+      {% if publicada %}<span class="badge badge-ok">{{ icone('circle-check', 'i i-sm') }}v{{ publicada.versao }} publicada em {{ publicada.publicado_em | data_br }}</span>{% endif %}
+      {% if aberta %}<span class="badge {{ 'badge-info' if aberta.situacao == 'em_revisao' else 'badge-outline' }}">{{ icone('clock' if aberta.situacao == 'em_revisao' else 'pencil', 'i i-sm') }}v{{ aberta.versao }} {{ SITUACOES[aberta.situacao] | lower }}</span>{% endif %}
+      {% if not versoes_a %}<span class="badge">Planta ainda não levantada</span>{% endif %}
+      {% if fundos.get(a) %}<span class="badge badge-outline">{{ icone('image', 'i i-sm') }}fundo interno</span>{% endif %}
+    </span>
+  </div>
+
+  {% if aberta and aberta.nota_revisao %}
+  <div class="notice notice-warn mt-8" role="status">{{ icone('message-square-warning') }}<p><strong>Devolvida para ajuste:</strong> {{ aberta.nota_revisao }}</p></div>
+  {% endif %}
+
+  <div class="row mt-16">
+    {% if pode('editar') %}
+    <a class="btn btn-primary" href="{{ url_for('interior_equipe.editor', chave=loc.chave, andar=a) }}">{{ icone('pencil') }}{% if aberta %}Continuar o desenho{% elif publicada %}Editar (nova versão){% else %}Desenhar este andar{% endif %}</a>
+    {% else %}
+    <a class="btn btn-secondary" href="{{ url_for('interior_equipe.editor', chave=loc.chave, andar=a) }}">{{ icone('eye') }}Abrir o desenho</a>
+    {% endif %}
+    {% if aberta and aberta.situacao == 'rascunho' and pode('editar') %}
+    <form method="post" action="{{ url_for('interior_equipe.enviar', chave=loc.chave, andar=a) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" type="submit">{{ icone('send') }}Enviar para revisão</button>
+    </form>
+    {% endif %}
+    {% set conf = conferencias.get(a) if aberta else none %}
+    {% if aberta and aberta.situacao == 'em_revisao' and pode_publicar and conf and conf.impedem %}
+    <span class="badge badge-danger guia-bloqueio" id="publicar-bloqueado-{{ a }}">{{ icone('lock', 'i i-sm') }}Publicar bloqueado: corrija as salas</span>
+    {% elif aberta and aberta.situacao == 'em_revisao' and pode_publicar %}
+    <form method="post" action="{{ url_for('interior_equipe.publicar', chave=loc.chave, andar=a) }}" data-confirmar="Publicar a versão {{ aberta.versao }}? Ela passa a aparecer no site e no guia.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">{{ icone('circle-check') }}Aprovar e publicar</button>
+    </form>
+    {% elif aberta and aberta.situacao == 'em_revisao' %}
+    <span class="small muted">Esperando a coordenação aprovar.</span>
+    {% endif %}
+    {% if aberta and pode('editar') %}
+    <form method="post" action="{{ url_for('interior_equipe.descartar', chave=loc.chave, andar=a) }}" data-confirmar="Descartar o rascunho da versão {{ aberta.versao }}? Ele fica no histórico.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">{{ icone('trash-2') }}Descartar rascunho</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if conf and (conf.impedem or conf.avisos) %}
+  {# rodada 6 (Editor): conferência das medidas na revisão; fora do contorno e sobreposição impedem publicar #}
+  <div class="guia-conferencia mt-16" id="conferencia-{{ a }}">
+    {% for grupo, itens, classe, ic, titulo in [('impedem', conf.impedem, 'notice-danger', 'circle-x', 'Impede publicar'),
+                                                 ('avisos', conf.avisos, 'notice-warn', 'triangle-alert', 'Avisos')] if itens %}
+    <div class="notice {{ classe }}" role="status" id="conferencia-{{ a }}-{{ grupo }}">{{ icone(ic) }}<div>
+      <p><strong>{{ titulo }} ({{ itens | length }})</strong></p>
+      <ul class="guia-conf-lista">{% for x in itens[:10] %}<li>{{ x.texto }}</li>{% endfor %}</ul>
+      {% if itens | length > 10 %}<details><summary>Mostrar todas ({{ itens | length }})</summary>
+      <ul class="guia-conf-lista">{% for x in itens[10:] %}<li>{{ x.texto }}</li>{% endfor %}</ul></details>{% endif %}
+    </div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if aberta and aberta.situacao == 'em_revisao' and pode_publicar %}
+  <details class="mt-16">
+    <summary>Devolver para ajuste</summary>
+    <form method="post" action="{{ url_for('interior_equipe.devolver', chave=loc.chave, andar=a) }}" class="stack mt-8">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="nota-{{ a }}">O que precisa mudar</label>
+        <textarea id="nota-{{ a }}" name="nota" class="textarea" maxlength="300" required minlength="5" placeholder="Ex.: a porta da sala 3 fica do outro lado do corredor."></textarea>
+      </div>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('send') }}Devolver com a nota</button></div>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if versoes_a %}
+  <details class="mt-16"{% if versoes_a | length <= 3 %} open{% endif %}>
+    <summary>Versões ({{ versoes_a | length }})</summary>
+    <div class="table-wrap mt-8" tabindex="0" role="region" aria-label="Versões do {{ nome_andar(a) | lower }}">
+      <table class="table">
+        <caption class="sr-only">Versões da planta do {{ nome_andar(a) | lower }}</caption>
+        <thead><tr><th scope="col">Versão</th><th scope="col">Situação</th><th scope="col">Atualizada</th><th scope="col">Nota e fonte</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+        <tbody>
+        {% for v in versoes_a %}
+          <tr>
+            <th scope="row">v{{ v.versao }}</th>
+            <td>{{ SITUACOES[v.situacao] }}{% if v.publicado_em and v.situacao in ('publicada', 'substituida') %}<span class="small muted d-block">publicada em {{ v.publicado_em | data_br }}{% if v.publicado_por %} por {{ v.publicado_por }}{% endif %}</span>{% endif %}</td>
+            <td><span class="small">{{ v.atualizado_em | data_br(true) }}{% if v.atualizado_por %}<span class="muted d-block">{{ v.atualizado_por }}</span>{% endif %}</span></td>
+            <td><span class="small">{{ v.nota or '-' }}{% if v.fonte %}<span class="muted d-block">Fonte: {{ v.fonte }}</span>{% endif %}</span></td>
+            <td class="nowrap">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('interior_equipe.versao', pid=v.id) }}">{{ icone('eye') }}Ver</a>
+              {% if pode('editar') and not aberta and v.situacao in ('substituida', 'descartada', 'publicada') %}
+              <form method="post" action="{{ url_for('interior_equipe.restaurar', pid=v.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ icone('rotate-ccw') }}Usar como rascunho</button>
+              </form>
+              {% endif %}
+              {% if v.situacao == 'publicada' and pode_publicar %}
+              <form method="post" action="{{ url_for('interior_equipe.despublicar', pid=v.id) }}" class="d-inline" data-confirmar="Tirar a versão {{ v.versao }} do ar? O andar volta a aparecer como planta não levantada.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ icone('eye-off') }}Tirar do ar</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+
+  {% if pode('editar') %}
+  <details class="mt-16">
+    <summary>Arquivo e imagem de fundo</summary>
+    <div class="guia-duas mt-8">
+      <div class="stack">
+        <h3>Arquivo da planta (JSON)</h3>
+        {% if aberta or publicada %}<p><a class="btn btn-secondary btn-sm" href="{{ url_for('interior_equipe.exportar', chave=loc.chave, andar=a) }}">{{ icone('download') }}Exportar</a></p>{% endif %}
+        <form method="post" action="{{ url_for('interior_equipe.importar', chave=loc.chave, andar=a) }}" enctype="multipart/form-data" class="stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="importar-{{ a }}">Importar um arquivo exportado pelo editor</label>
+            <input id="importar-{{ a }}" name="arquivo" type="file" accept="application/json,.json" class="input" required>
+            <span class="hint">Vira o rascunho deste andar. O arquivo passa pela mesma conferência do editor.</span>
+          </div>
+          <div><button class="btn btn-secondary btn-sm" type="submit">{{ icone('upload') }}Importar</button></div>
+        </form>
+      </div>
+      <div class="stack">
+        <h3>Imagem de fundo (só a equipe vê)</h3>
+        {% set f = fundos.get(a) %}
+        {% if f %}
+        <p class="small">{{ f.origem or 'Origem não informada' }} · {{ f.tipo.split('/')[1] | upper }}, {{ f.bytes | tamanho }}{% if f.largura_px %}, {{ f.largura_px }} x {{ f.altura_px }} px{% endif %}<br>
+          Termo de uso interno: {{ f.termo }}<br><span class="muted">Enviada em {{ f.enviado_em | data_br(true) }}{% if f.enviado_por %} por {{ f.enviado_por }}{% endif %}</span></p>
+        <form method="post" action="{{ url_for('interior_equipe.remover_fundo', fid=f.id) }}" data-confirmar="Remover e apagar a imagem de fundo deste andar?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ icone('trash-2') }}Remover a imagem</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('interior_equipe.enviar_fundo', chave=loc.chave, andar=a) }}" enctype="multipart/form-data" class="stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="fundo-{{ a }}">Planta da PREFCAM ou foto da planta afixada</label>
+            <input id="fundo-{{ a }}" name="arquivo" type="file" accept="image/png,image/jpeg,image/webp" class="input" required aria-describedby="fundo-dica-{{ a }}">
+            <span class="hint" id="fundo-dica-{{ a }}">PNG, JPEG ou WebP, até {{ limite_fundo | tamanho }}. Fica fora do site público e dos dados abertos.</span>
+          </div>
+          <div class="field">
+            <label for="termo-{{ a }}">Termo de uso interno</label>
+            <input id="termo-{{ a }}" name="termo" class="input" maxlength="200" required placeholder="Ex.: processo SEI 23107.000000/2026-00 ou e-mail da PREFCAM de 01/12/2026">
+          </div>
+          <div class="field">
+            <label for="origem-{{ a }}">De onde veio a imagem</label>
+            <input id="origem-{{ a }}" name="origem" class="input" maxlength="200" placeholder="Ex.: PREFCAM, planta de 2019">
+          </div>
+          <label class="check"><input type="checkbox" name="confirmo" value="1" required> <span>Confirmo que a imagem é só para a equipe e que o termo está registrado.</span></label>
+          <div><button class="btn btn-secondary btn-sm" type="submit">{{ icone('upload') }}Enviar a imagem</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+
+{% if pode('editar') %}
+<form method="get" action="{{ url_for('interior_equipe.predio', chave=loc.chave) }}" class="card card-soft mt-24 guia-outro-andar">
+  <div class="field">
+    <label for="outro-andar">Desenhar outro andar</label>
+    <select id="outro-andar" name="andar" class="select">
+      {% for n in range(-3, 31) %}{% if n not in andares %}<option value="{{ n }}"{% if n == (andares | max) + 1 %} selected{% endif %}>{{ nome_andar(n) }}</option>{% endif %}{% endfor %}
+    </select>
+  </div>
+  <div><button class="btn btn-secondary" type="submit">{{ icone('plus') }}Abrir o editor</button></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{# Rodada 5 (agente Salas): a busca "Para onde você vai?" (ir.inicio). Pode ser incluída em outra página (a inicial):
+   {% include 'ir_busca_form.html' %}. Variáveis opcionais: q, de, sem_escadas, ir_rotulo_oculto (esconde o rótulo). #}
+<form class="ir-busca" id="tour-ir-busca" role="search" method="get" action="{{ url_for('ir.inicio') }}">
+  <label class="ir-busca-rotulo{% if ir_rotulo_oculto is defined and ir_rotulo_oculto %} sr-only{% endif %}" for="ir-q">Para onde você vai?</label>
+  <div class="ir-busca-linha">
+    <input class="input ir-busca-campo" id="ir-q" name="q" type="search" value="{{ q if q is defined else '' }}" autocomplete="off"
+           placeholder="Sala, bloco ou curso" aria-describedby="ir-q-dica" enterkeyhint="search">
+    <button class="btn btn-primary ir-busca-botao" type="submit">{{ icone('search') }}<span>Buscar</span></button>
+  </div>
+  <p class="ir-busca-dica" id="ir-q-dica">Ex.: sala 5 A07, matemática, banheiro</p>
+  {% if de is defined and de %}<input type="hidden" name="de" value="{{ de }}">{% endif %}
+  {% if sem_escadas is defined and sem_escadas %}<input type="hidden" name="sem_escadas" value="1">{% endif %}
+</form>

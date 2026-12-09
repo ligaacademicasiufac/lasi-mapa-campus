@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block titulo %}Gravar · {{ h.titulo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/historia_gravador.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.equipe_historias') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('acervo.equipe_editar', hid=h.id) }}">{{ h.titulo }}</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Gravação</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Gravar a história</h1>
+  <p class="lead">Grave aqui pelo celular ou computador, ou envie um arquivo MP3, M4A, Ogg ou WebM de até 15 MB.</p>
+</section>
+{% if h.situacao == 'publicada' %}
+<div class="notice notice-warn" role="status">{{ icone('info') }}<p>A história está publicada. Retire do ar na tela da história antes de trocar a gravação.</p></div>
+{% else %}
+<div class="notice mb-16" role="note">{{ icone('shield-check') }}<p>O microfone só funciona nesta página. O áudio fica no seu aparelho até você tocar em
+  <strong>Enviar</strong>. A gravação só vai ao ar com a autorização assinada de quem narra.</p></div>
+
+<div class="duas-colunas" data-gravador data-envio="{{ url_for('acervo.equipe_envio', hid=h.id) }}" data-csrf="{{ csrf_token() }}"
+     data-max="{{ AUDIO_MAX }}" data-parte="{{ PARTE_MAX }}" data-max-min="{{ MAX_MIN }}">
+  <section class="card" aria-labelledby="t-gravar">
+    <h2 id="t-gravar">{{ icone('mic') }} Gravar agora</h2>
+    <div class="gravador so-js" hidden data-gravador-area>
+      <button type="button" class="gravador-botao" data-gravar aria-label="Começar a gravar">{{ icone('mic') }}</button>
+      <span class="gravador-tempo" data-tempo aria-live="off">0:00</span>
+      <div class="medidor" aria-hidden="true"><span data-medidor></span></div>
+      <p class="small" data-estado aria-live="polite">Toque no botão vermelho para começar. Grave em lugar silencioso, a um palmo do microfone.</p>
+      <audio controls data-previa hidden></audio>
+      <div class="row" data-acoes hidden>
+        <button type="button" class="btn btn-primary" data-enviar-gravacao>{{ icone('upload') }}Enviar esta gravação</button>
+        <button type="button" class="btn btn-secondary" data-de-novo>{{ icone('rotate-ccw') }}Gravar de novo</button>
+      </div>
+    </div>
+    <noscript><p class="small">Para gravar pelo navegador é preciso ligar o JavaScript. Você ainda pode enviar um arquivo ao lado.</p></noscript>
+    <p class="small muted" data-sem-gravador hidden>Este navegador não grava áudio (MediaRecorder). Envie um arquivo gravado no celular.</p>
+  </section>
+
+  <section class="card stack" aria-labelledby="t-arquivo">
+    <h2 id="t-arquivo">{{ icone('upload') }} Ou envie um arquivo</h2>
+    <form method="post" action="{{ url_for('acervo.equipe_audio', hid=h.id) }}" enctype="multipart/form-data" class="stack" data-enviar-arquivo>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="arquivo">Arquivo de áudio</label>
+        <input id="arquivo" name="arquivo" type="file" accept=".mp3,.m4a,.ogg,.oga,.webm,audio/mpeg,audio/mp4,audio/ogg,audio/webm" required aria-describedby="arquivo-dica">
+        <span class="hint" id="arquivo-dica">Até 15 MB. Conferimos o tipo pelo conteúdo do arquivo.</span></div>
+      <div class="field"><label for="autorizacao">Autorização de quem narra</label>
+        <select id="autorizacao" name="autorizacao" class="select" data-autorizacao aria-describedby="aut-dica">
+          <option value="">Ligar depois</option>
+          {% for a in autorizacoes %}<option value="{{ a.id }}">{{ a.pessoa_nome }} ({{ 'assinada' if a.situacao == 'assinada' else 'falta assinar' }})</option>{% endfor %}
+        </select>
+        <span class="hint" id="aut-dica">Vale para a gravação feita ao lado e para o arquivo.{% if not autorizacoes %} Nenhuma autorização com voz ainda: <a href="{{ url_for('acervo.equipe_autorizacao_nova', hid=h.id) }}">gere o termo</a>.{% endif %}</span></div>
+      <div><button class="btn btn-primary" type="submit">{{ icone('upload') }}Enviar arquivo</button></div>
+    </form>
+    <div class="envio-progresso" data-envio-area hidden>
+      <div class="progress"><span data-envio-barra></span></div>
+      <p class="small mt-8" data-envio-estado aria-live="polite"></p>
+    </div>
+    {% if atual %}<p class="small muted">Já existe uma gravação ({{ atual.bytes | tamanho }}). A nova substitui a anterior.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

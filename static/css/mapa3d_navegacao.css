@@ -1,0 +1,109 @@
+/* Navegação e telas da rodada 4 (07/12/2026, o briefing interno da equipe, seções A e B), por cima de lasi.css, app.css e
+   interface.css: busca no cabeçalho, barra de abas no celular, persona com tour, alvos de 24 px e reflow a 320 px. */
+
+[hidden] { display: none !important; }
+
+/* Cabeçalho (08/12/2026): marca, as 5 seções, "Equipe" (a conta) e a busca, sem nada escondido. Antes o menu rolava por
+   dentro (barra de rolagem invisível) de 901 a 1366 px e "Equipe" ficava fora da tela; a 1024 px a página rolava de lado.
+   - 1280 px ou mais: ícone e rótulo em cada item e o campo de busca;
+   - 1024 a 1279 px: só os rótulos e a lupa (leva a /buscar, que tem o campo);
+   - 641 a 1023 px: botão "Menu" e a lupa, como no tablet (sem JavaScript, o menu desce para a segunda linha);
+   - até 640 px: só a marca; a barra de abas de baixo leva aos destinos. */
+.topo-busca { display: flex; flex: none; align-items: center; gap: 2px; min-width: 0; }
+.topo-busca .input { width: 8rem; min-height: 36px; padding: 4px 10px; font-size: max(16px, 1rem); border-radius: 999px; }
+.topo-busca .btn { min-width: 36px; min-height: 36px; padding: 0 8px; }
+@media (max-width: 1279px) { .topo-busca .input { display: none; } }
+@media (min-width: 1024px) {
+  .app-header > .wrap { column-gap: 18px; }
+  .app-nav a { padding: 0 10px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .app-nav .i { display: none; } }
+/* 901 a 1023 px: as mesmas regras que lasi.css e interface.css aplicam até 900 px */
+@media (min-width: 901px) and (max-width: 1023px) {
+  :root { --header-h: 64px; }
+  .app-header > .wrap { flex-wrap: wrap; gap: 0 16px; }
+  .brand { min-height: 64px; }
+  .app-nav { order: 3; width: 100%; margin-left: 0; border-top: 1px solid var(--line); min-height: 48px; }
+  .app-nav a { padding: 0 12px; }
+  .js .menu-botao:not([hidden]) { display: inline-flex; align-self: center; margin-left: auto; }
+  .js .app-header > .wrap { align-items: center; }
+  .js .app-nav { display: none; }
+  .js .app-header.menu-aberto .app-nav {
+    display: flex; flex-direction: column; overflow: visible; order: 3; width: 100%; border-top: 1px solid var(--line); padding-block: var(--s-2);
+  }
+  .js .app-header.menu-aberto .app-nav a { min-height: var(--alvo); border-bottom: 0; border-left: 3px solid transparent; margin: 0; padding: 0 var(--s-3); }
+  .js .app-header.menu-aberto .app-nav a[aria-current="page"] { border-left-color: var(--purple-ink); background: var(--purple-50); }
+}
+/* a lupa fica junto do botão "Menu" (antes do menu aberto, que ocupa a linha de baixo) */
+@media (min-width: 641px) and (max-width: 1023px) { .topo-busca { align-self: center; } }
+
+/* celular: a barra de abas de baixo substitui o menu do topo */
+@media (max-width: 640px) {
+  .app-header .menu-botao, .app-header .app-nav, .app-header .topo-busca { display: none !important; }
+  .lp-mais-busca { margin: 0 0 12px; }
+  .lp-mais-busca .input { width: 100%; font-size: max(16px, 1rem); }
+  /* a folha do prédio escolhido no mapa fica acima da barra de abas (antes a barra cobria os botões da folha) */
+  .mapa-pagina .selecionado:not([hidden]) { bottom: calc(var(--lp-abas-altura, 64px) + env(safe-area-inset-bottom, 0px) + 8px); }
+}
+/* o aviso de mapa sem fundo (z-index 500 dentro da caixa do mapa) pintava por cima da folha do prédio e do cabeçalho:
+   a caixa isola as camadas dela, como o contêiner do Leaflet (interface.css) */
+.mapbox { isolation: isolate; }
+/* marca de estacionamento que bate em outra marca fica escondida até aproximar (vista.js, arrumarRotulos) */
+.vista-estac-marca.is-oculto { display: none !important; }
+@media (min-width: 641px) { .lp-mais-busca { display: none; } }
+
+/* rodapé e atribuição dos mapas: alvos de pelo menos 24 px (WCAG 2.5.8) */
+.app-footer a, .rodape-nav a { display: inline-flex; align-items: center; min-height: 24px; }
+.leaflet-control-attribution a, .maplibregl-ctrl-attrib a { display: inline-block; min-height: 24px; line-height: 24px; }
+.maplibregl-ctrl-attrib-button { min-width: 24px; min-height: 24px; }
+.migalhas a { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* demonstração: cartões de persona sem rolagem lateral (e-mails longos quebram) */
+.personas-demo .lp-persona { overflow-wrap: anywhere; }
+.lp-persona-email { margin: 0; word-break: break-all; }
+.lp-persona-acoes .btn { justify-content: center; min-height: 44px; }
+.demo-checklist { white-space: nowrap; }
+.demo-faixa .wrap { flex-wrap: wrap; }
+
+/* área da equipe: os grupos quebram em duas linhas antes de passar da tela (antes rolava de lado a 768 e 1024 px) */
+@media (max-width: 1240px) { .team-nav .tabs { flex-wrap: wrap; row-gap: 4px; } }
+/* celular (08/12/2026): os 9 grupos numa linha só, que rola de lado dentro da faixa, e a ajuda e o "Sair" embaixo. Com a
+   quebra de linha, a faixa ficava espremida ao lado da ajuda (um grupo por linha) e ocupava a primeira tela inteira */
+@media (max-width: 640px) {
+  .team-nav > .wrap { flex-wrap: wrap; row-gap: 0; }
+  .team-nav > .wrap > .tabs:not(.sub-abas) { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .team-nav > .wrap > .tabs:not(.sub-abas) > a { flex: none; }
+  .team-nav .tabs.sub-abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .team-nav .tabs.sub-abas > a { flex: none; }
+  .team-conta { width: 100%; justify-content: flex-end; padding: 4px 0; }
+}
+.team-conta { display: flex; align-items: center; gap: 8px; }
+.team-conta .lp-ajuda-bt { min-height: 32px; }
+
+/* "Quem é você?" na página inicial */
+.quem-e-voce { margin: var(--s-3, 12px) 0; }
+.quem-e-voce .lp-personas-titulo { font-size: 1rem; margin-bottom: 6px; }
+.quem-e-voce .lp-personas-lista { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quem-e-voce .lp-persona { padding: 10px 12px; gap: 4px; }
+.quem-e-voce .lp-persona-avatar { width: 32px; height: 32px; }
+.quem-e-voce .lp-persona-avatar .i { width: 18px; height: 18px; }
+.quem-e-voce .lp-persona-nome { font-size: .95rem; }
+.quem-e-voce .lp-persona-ir { font-size: .88rem; }
+
+/* celular: faixa da demonstração em duas linhas curtas (antes ocupava 155 px no topo de cada tela) */
+@media (max-width: 640px) {
+  .demo-faixa .wrap { gap: 4px 8px; padding-top: 6px; padding-bottom: 6px; align-items: center; }
+  .demo-faixa p[role="note"] { font-size: 13px; flex: 1 1 100%; margin: 0; }
+  .demo-faixa .demo-quem { display: none; }
+  .demo-faixa .demo-troca > summary, .demo-faixa .demo-checklist { min-height: 36px; }
+  .demo-checklist > span:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* mapa 3D no celular: a tela inteira entre o cabeçalho e a barra de abas, com os controles à vista */
+@media (max-width: 640px) {
+  .m3-pagina .vista-cabeca { flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+  .m3-pagina .vista-cabeca h1 { font-size: 16px; line-height: 1.2; }
+  .m3-pagina .vista-modos button { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+  .m3-pagina .vista-mapa-caixa { height: calc(100dvh - var(--header-h, 78px) - 58px - 64px); min-height: 360px; }
+  body:has(.demo-faixa) .m3-pagina .vista-mapa-caixa { height: calc(100dvh - var(--header-h, 78px) - 58px - 64px - 92px); }
+}

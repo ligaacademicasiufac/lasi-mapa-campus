@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block titulo %}Busca{% endblock %}
+{% block conteudo %}
+{% from 'camera_selo.html' import selo_guia with context %}
+{% import '_macros.html' as m with context %}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head">
+  <h1>{% if q %}Resultados para "{{ q }}"{% else %}Buscar no campus{% endif %}</h1>
+  <form class="busca busca-pagina" action="{{ url_for('publico.buscar') }}" method="get" role="search">
+    <label for="q" class="label">Prédio, serviço ou sala</label>
+    <div class="busca-linha">
+      <div class="input-icon grow">{{ icone('search') }}<input id="q" name="q" class="input" type="search" value="{{ q }}" placeholder="Ex.: sala 2 A07, restaurante, Nely Catunda sala 3" data-atalho-busca></div>
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </div>
+  </form>
+  {% if q %}
+  <div class="chips" aria-label="Filtrar por tipo">
+    <a class="chip{% if not tipo %} is-active{% endif %}" href="{{ url_for('publico.buscar', q=q) }}"{% if not tipo %} aria-current="true"{% endif %}>Tudo</a>
+    <a class="chip{% if tipo == 'local' %} is-active{% endif %}" href="{{ url_for('publico.buscar', q=q, tipo='local') }}"{% if tipo == 'local' %} aria-current="true"{% endif %}>Prédios e serviços</a>
+    <a class="chip{% if tipo == 'sala' %} is-active{% endif %}" href="{{ url_for('publico.buscar', q=q, tipo='sala') }}"{% if tipo == 'sala' %} aria-current="true"{% endif %}>Salas</a>
+    <a class="chip{% if tipo == 'ponto' %} is-active{% endif %}" href="{{ url_for('publico.buscar', q=q, tipo='ponto') }}"{% if tipo == 'ponto' %} aria-current="true"{% endif %}>Paradas e pontos</a>
+  </div>
+  {% endif %}
+</section>
+{% if q %}
+  {% if resultados %}
+  {# rodada 5 (A.3): os 10 primeiros à vista e "Mostrar todos (N)", também sem JavaScript (?todas=1) #}
+  {% macro item(r) %}<li><a href="{{ r.url }}">{{ icone(r.icone) }}<span><strong>{{ r.titulo }}</strong> {{ selo_guia(r.tipo, r.chave) }}<span class="small muted">{{ r.subtitulo }}</span></span>{{ icone('chevron-right', 'i i-sm vai') }}</a></li>{% endmacro %}
+  <p class="small muted" role="status">{{ resultados | length }} {{ 'resultado' if resultados | length == 1 else 'resultados' }}{% if resultados | length >= 60 %}, os mais próximos{% endif %}</p>
+  <ul class="lista-resultados lista-grande">
+    {% for r in (resultados if todas else resultados[:10]) %}{{ item(r) }}{% endfor %}
+  </ul>
+  {% if not todas and resultados | length > 10 %}{{ m.mostrar_todas(resultados | length, 'Mostrar todos') }}{% endif %}
+  {% else %}
+  <div class="empty">{{ icone('search-x') }}<h2 class="empty-titulo">Nada encontrado</h2>
+    <p class="small">Tente o código do bloco (A07), o nome antigo (Jersey Nazareno) ou o serviço (biblioteca, restaurante).
+      Se o lugar existe e não está aqui, avise a equipe pela página de um prédio próximo.</p></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

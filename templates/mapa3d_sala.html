@@ -1,0 +1,55 @@
+{# Cartão da sala na vista 3D (fragmento; mapa3d.cartao_sala). #}
+<div class="vista-painel-topo" data-sala-chave="{{ s.chave }}">
+  <div>
+    <span class="vista-eyebrow">{{ icone('door-open') }}{{ tipo or 'Espaço' }} · {{ andar_nome(andar) }}{% if s.local %} · {{ s.local.nome }}{% endif %}</span>
+    <h2 tabindex="-1" data-painel-titulo>{{ s.titulo }}</h2>
+  </div>
+  <button type="button" class="vista-fechar" data-painel-fechar aria-label="Fechar o painel">{{ icone('x') }}</button>
+</div>
+
+<div class="m3-cartao-selos">
+  {% if agora and agora.situacao == 'em_uso' %}
+  <span class="badge badge-warn">{{ icone('clock', 'i i-sm') }}Turma até {{ agora.ate }}{% if agora.cursos %}: {{ agora.cursos | join(', ') }}{% endif %}</span>
+  {% elif agora and agora.situacao == 'livre' %}
+  <span class="badge badge-ok">{{ icone('circle-check', 'i i-sm') }}Livre agora</span>
+  {% elif agora %}
+  <span class="badge badge-outline">Fora do horário de aula</span>
+  {% endif %}
+  {% if proxima %}<span class="badge badge-outline">Próxima: {{ proxima.inicio }}{% if proxima.cursos %} · {{ proxima.cursos | join(', ') }}{% endif %}</span>{% endif %}
+  {% if s.capacidade %}<span class="badge badge-outline">{{ icone('users', 'i i-sm') }}{{ s.capacidade }} lugares</span>{% endif %}
+  {% for e in (imp.etiquetas if imp else []) %}<span class="badge m3-etq m3-etq-{{ e }}"><span class="vista-cor"></span>{{ ETIQUETAS[e].nome }}</span>{% endfor %}
+</div>
+
+<div class="vista-acoes">
+  {# rodada 5 (agente Salas): o caminho até a sala, passo a passo (/ir) #}
+  <a class="btn btn-primary btn-sm" href="{{ url_ir('sala', s.chave) }}" id="tour-3d-ir">{{ icone('route') }}Ir até aqui</a>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('publico.sala', chave=s.chave) }}">{{ icone('door-open') }}Página da sala</a>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('ocorrencias.nova', sala=s.chave) }}">{{ icone('flag') }}Reportar problema</a>
+</div>
+
+<section aria-label="Banheiro mais próximo">
+  <h3>{{ icone('bath') }}Banheiro mais próximo</h3>
+  {% if perto %}
+  <ul class="m3-perto">
+    {% for x in perto %}
+    <li>{{ icone('accessibility' if x.acessivel else 'bath') }}<span><strong>{{ x.nome }}</strong>{% if x.tipos %} · {{ x.tipos | map('extract', TIPOS_BANHEIRO) | join(', ') }}{% endif %}<br>
+      <span class="small muted">{{ descrever_perto(x) }}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vista-vazio">{{ icone('bath') }}Nenhum banheiro cadastrado perto. <a href="{{ url_for('mapa3d.banheiros') }}">Ver a lista</a></p>
+  {% endif %}
+</section>
+
+{% set acess = [] %}{% for k, rotulo in ACESSIBILIDADE_SALA.items() %}{% if s.acessibilidade.get(k) %}{% set _ = acess.append(rotulo) %}{% endif %}{% endfor %}
+{% if acess or s.recursos %}
+<details class="vista-andar">
+  <summary>Acessibilidade e recursos</summary>
+  <ul>
+    {% for a in acess %}<li><span>{{ icone('accessibility', 'i i-sm') }} {{ a }}</span></li>{% endfor %}
+    {% for r in (s.recursos or []) %}{% if RECURSOS.get(r) %}<li><span>{{ RECURSOS[r] }}</span></li>{% endif %}{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<p class="vista-fonte">Lugar no mapa: {{ ponto_fonte }}.{% if s.fonte %} Dados da sala: {{ s.fonte }}.{% endif %}</p>

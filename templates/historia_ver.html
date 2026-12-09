@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% import 'historia_macros.html' as hm with context %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}{{ h.titulo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/historia.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('acervo.lista_publica') }}">Histórias</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ lugar.url }}">{{ lugar.nome }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ h.titulo }}</span>
+</nav>
+{% if previa %}
+<div class="notice notice-warn mt-16" role="status">{{ icone('eye') }}<p><strong>Prévia da equipe.</strong> Esta história está como
+  "{{ SITUACOES_HISTORIA[h.situacao] | lower }}" e não aparece para o público. <a href="{{ url_for('acervo.equipe_editar', hid=h.id) }}">Voltar para a edição</a></p></div>
+{% endif %}
+
+<article aria-labelledby="t-historia">
+  <div class="historia-topo{% if capa %} com-capa{% endif %}">
+    {% if capa %}
+    <figure class="historia-capa">
+      <img src="{{ url_for('acervo.midia_publica', hid=h.id, mid=capa.id) }}" alt="{{ capa.legenda }}"{% if capa.largura_px %} width="{{ capa.largura_px }}" height="{{ capa.altura_px }}"{% endif %}>
+      <figcaption>{{ capa.credito }} · {{ capa.licenca }}</figcaption>
+    </figure>
+    {% endif %}
+    <div class="stack">
+      <p class="eyebrow">{{ lugar.tipo_nome }} · {{ lugar.nome }}</p>
+      <h1 id="t-historia" class="historia-titulo">{{ h.titulo }}</h1>
+      {% if h.resumo %}<p class="historia-resumo">{{ h.resumo }}</p>{% endif %}
+      {{ hm.tocador(p) }}
+      <div class="lugar-links">
+        {% if lugar.tipo != 'ponto' %}<a class="btn btn-secondary btn-sm" href="{{ url_for('publico.rota', para=lugar.tipo ~ ':' ~ lugar.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+        <a class="btn btn-secondary btn-sm" href="{{ lugar.url }}">{{ icone('building-2' if lugar.tipo == 'local' else ('door-open' if lugar.tipo == 'sala' else 'map-pin')) }}Ver o lugar</a>
+        {% for link in links %}<a class="btn btn-secondary btn-sm" href="{{ link.url }}">{{ icone(link.icone) }}{{ link.rotulo }}</a>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack mt-24">
+    <details class="dobra"{% if not frases %} hidden{% endif %}>
+      <summary>{{ icone('file-text') }}{% if audio %}Ler a transcrição{% else %}Ler o texto{% endif %} · cerca de {{ minutos }} min</summary>
+      <div class="dobra-corpo">{{ hm.leitura(p) }}</div>
+    </details>
+    {% if texto_frases %}
+    <details class="dobra">
+      <summary>{{ icone('book-open') }}Texto escrito sobre esta história</summary>
+      <div class="dobra-corpo"><div class="transcricao">{% for par in texto_frases %}<p>{{ par | join(' ') }}</p>{% endfor %}</div></div>
+    </details>
+    {% endif %}
+
+    {% if fotos | length > 1 %}
+    <section aria-labelledby="t-fotos">
+      <h2 id="t-fotos" class="mb-8">Fotos</h2>
+      <div class="galeria" tabindex="0" role="region" aria-label="Fotos da história (role para o lado)">
+        {% for f in fotos %}
+        <figure>
+          <img src="{{ url_for('acervo.midia_publica', hid=h.id, mid=f.id) }}" alt="{{ f.legenda }}" loading="lazy"{% if f.largura_px %} width="{{ f.largura_px }}" height="{{ f.altura_px }}"{% endif %}>
+          <figcaption>{{ f.legenda }}<span class="d-block creditos">{{ f.credito }} · {{ f.licenca }}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card card-soft" aria-labelledby="t-creditos">
+      <h2 id="t-creditos">{{ icone('info') }} De onde vem esta história</h2>
+      <dl class="kv">
+        <dt>Narração</dt><dd>{% if audio %}{{ narrador.rotulo }}, com autorização por escrito{% else %}Voz sintética do navegador lendo o texto da equipe{% endif %}</dd>
+        {% if h.periodo %}<dt>Época</dt><dd>{{ h.periodo }}</dd>{% endif %}
+        {% if h.origem == 'fonte_publica' %}<dt>Texto</dt><dd>Escrito pela equipe do Mapa do Campus a partir das fontes públicas abaixo</dd>{% endif %}
+        {% if h.publicado_em %}<dt>Publicada em</dt><dd>{{ h.publicado_em | data_br }}</dd>{% endif %}
+      </dl>
+      {% if h.fontes %}
+      <h3 class="mt-16">Fontes</h3>
+      <ol class="fontes-lista">
+        {% for f in h.fontes %}<li>{% if f.url %}<a href="{{ f.url }}" rel="noopener">{{ f.titulo }}</a>{% else %}{{ f.titulo }}{% endif %}{% if f.acesso %} <span class="small muted">(acesso em {{ f.acesso | data_br }})</span>{% endif %}</li>{% endfor %}
+      </ol>
+      {% endif %}
+    </section>
+
+    {% if outras_p %}
+    <section aria-labelledby="t-outras">
+      <h2 id="t-outras" class="mb-16">Mais histórias deste lugar</h2>
+      <div class="cartoes-historia">{% for o in outras_p %}{{ hm.cartao(o) }}{% endfor %}</div>
+    </section>
+    {% endif %}
+
+    {% if not previa %}
+    {% set pf = form_pedido or {} %}
+    {% set erros = pf.erros if pf else {} %}
+    <details class="dobra" id="pedido"{% if erros %} open{% endif %}>
+      <summary>{{ icone('message-square-warning') }}Você aparece nesta história ou viu um erro?</summary>
+      <div class="dobra-corpo">
+        <p class="small">Quem autorizou a voz, a foto ou o nome pode retirar a autorização quando quiser (LGPD, art. 8º, § 5º). A equipe confere e tira do ar.</p>
+        {% if erros %}<div class="notice notice-danger mt-8" role="alert">{{ icone('circle-alert') }}<p>Revise os campos marcados.</p></div>{% endif %}
+        <form method="post" action="{{ url_for('acervo.pedido', hid=h.id) }}" class="stack mt-16" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="isca" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+          <div class="field">
+            <label for="pedido-tipo">O que você pede? <span class="req" aria-hidden="true">*</span></label>
+            <select id="pedido-tipo" name="tipo" class="select" required{{ m.invalido(erros, 'tipo') }}>
+              <option value="">Escolha</option>
+              {% for k, nome in tipos_pedido.items() %}<option value="{{ k }}"{% if pf.tipo == k %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+            </select>
+            {{ m.campo_erro(erros, 'tipo') }}
+          </div>
+          <div class="field">
+            <label for="pedido-desc">Conte em poucas palavras <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="pedido-desc" name="descricao" class="textarea" maxlength="600" required{{ m.invalido(erros, 'descricao', 'pedido-desc-dica') }}>{{ pf.descricao or '' }}</textarea>
+            <span class="hint" id="pedido-desc-dica">De 10 a 600 caracteres, sem e-mail, telefone ou CPF.</span>
+            {{ m.campo_erro(erros, 'descricao') }}
+          </div>
+          <div class="field">
+            <label for="pedido-contato">Seu e-mail, para a resposta</label>
+            <input id="pedido-contato" name="contato" class="input" type="email" autocomplete="email" maxlength="120" value="{{ pf.contato or '' }}"{{ m.invalido(erros, 'contato', 'pedido-contato-dica') }}>
+            <span class="hint" id="pedido-contato-dica">Opcional. Só a equipe vê, e ele é apagado quando o pedido é encerrado.</span>
+            {{ m.campo_erro(erros, 'contato') }}
+          </div>
+          <div><button class="btn btn-primary" type="submit">{{ icone('send') }}Enviar pedido</button></div>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

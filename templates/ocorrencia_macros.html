@@ -1,0 +1,34 @@
+{# Ocorrências (07/12/2026): faixa de emergência, selo da situação e cartão da ocorrência. #}
+
+{% macro emergencia(compacta=false, assedio=false) -%}
+<aside class="oc-emergencia{% if compacta %} is-compacta{% endif %}" aria-labelledby="oc-emerg-t" id="tour-oc-emergencia">
+  <p class="oc-emergencia-titulo" id="oc-emerg-t">{{ icone('siren') }}<strong>Em perigo agora? Ligue.</strong> Este mapa não chama ninguém.</p>
+  <ul class="oc-numeros" role="list">
+    {% for n, nome in EMERGENCIA %}<li><a class="oc-numero" href="tel:{{ n }}"><strong>{{ n }}</strong><span>{{ nome }}</span></a></li>{% endfor %}
+    {% if assedio %}<li><a class="oc-numero" href="tel:{{ LIGUE_180[0] }}"><strong>{{ LIGUE_180[0] }}</strong><span>{{ LIGUE_180[1] }}</span></a></li>{% endif %}
+  </ul>
+  {% if not compacta %}
+  <p class="small">Segurança do campus: {{ canal if canal else CANAL_A_CONFIRMAR }}. Fontes: <a href="{{ FONTE_EMERGENCIA[1] }}" rel="noopener">Anatel</a>{% if assedio %},
+    <a href="{{ LIGUE_180[2] }}" rel="noopener">Ligue 180</a> e <a href="{{ OUVIDORIA[1] }}" rel="noopener">{{ OUVIDORIA[0] }}</a>{% endif %}.</p>
+  {% endif %}
+</aside>
+{%- endmacro %}
+
+{% macro situacao(o) -%}
+{% set classe = {'nova': 'badge-warn', 'em_analise': 'badge-warn', 'encaminhada': 'badge-outline', 'resolvida': 'badge-ok', 'descartada': 'badge-outline'}[o.situacao] %}
+<span class="badge {{ classe }}">{{ SITUACOES[o.situacao] }}</span>
+{%- endmacro %}
+
+{% macro linha_do_tempo(eventos, internos=false) -%}
+<ol class="oc-tempo">
+  {% for e in eventos %}
+  <li class="oc-tempo-item{% if e.interno %} is-interno{% endif %}">
+    <span class="oc-tempo-quando">{{ e.quando | data_br(true) }}</span>
+    <span class="oc-tempo-texto">
+      {% if e.tipo == 'criada' %}Recebida{% elif e.tipo == 'situacao' %}{{ SITUACOES.get(e.para, e.para) }}{% elif e.tipo == 'setor' %}Setor: {{ e.para or 'nenhum' }}{% elif e.tipo == 'nota' %}Nota interna{% elif e.tipo == 'voto' %}Voto do público{% elif e.tipo == 'email' %}E-mail{% else %}{{ e.tipo | capitalize }}{% endif %}{% if e.texto %}: {{ e.texto }}{% endif %}
+      {% if internos %}<span class="small muted"> · {{ e.quem }}{% if e.interno %} · só a equipe{% endif %}</span>{% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

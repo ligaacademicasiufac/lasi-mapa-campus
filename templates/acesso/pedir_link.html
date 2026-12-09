@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block titulo %}Redefinir a senha{% endblock %}
+{% block conteudo %}
+<section class="page-head wrap-narrow">
+  <p class="eyebrow">Área da equipe</p>
+  <h1>Redefinir a senha</h1>
+</section>
+<div class="card stack wrap-narrow">
+  {% if not email_ligado %}
+  <p>O envio de e-mails está desligado neste servidor. Peça à administração do projeto um link novo: na tela Contas, ou no servidor com
+    <code>python gerenciar.py usuario-redefinir --email seu@email</code>.</p>
+  {% elif enviado %}
+  <div class="notice notice-ok" role="status">{{ icone('mail') }}<p>Se houver uma conta ativa com esse e-mail, a mensagem com o link sai em alguns minutos. O link vale por 2 horas.</p></div>
+  {% else %}
+  <form method="post" class="stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="email">E-mail da sua conta</label>
+      <input id="email" name="email" type="email" class="input" autocomplete="email" required>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icone('send') }}Enviar o link</button></div>
+  </form>
+  {% endif %}
+  <p class="small"><a href="{{ url_for('acesso.entrar') }}">Voltar para Entrar</a></p>
+</div>
+{% endblock %}

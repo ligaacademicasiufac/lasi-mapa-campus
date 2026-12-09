@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): QR codes colocados nas plantas como âncoras ("você está aqui"). #}
+{% block titulo %}QR codes nas plantas{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('interior_equipe.lista') }}">Plantas</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">QR codes nas plantas</span>
+</nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Equipe · Âncoras</p>
+  <h1>QR codes nas plantas</h1>
+  <p class="lead">Cada QR code colado numa porta pode virar um ponto da planta. Quem lê o QR vê "você está aqui" e o guia com câmera parte dali, inclusive dentro do prédio, onde o GPS não funciona.</p>
+</section>
+
+{% if linhas %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="QR codes nas plantas">
+  <table class="table" data-tabela data-filtro="Filtrar QR codes nas plantas">
+    <caption class="sr-only">QR codes colocados nas plantas</caption>
+    <thead><tr><th scope="col">QR code</th><th scope="col">Prédio e andar</th><th scope="col">Planta</th><th scope="col">Situação do QR</th></tr></thead>
+    <tbody>
+    {% for x in linhas %}
+      {% set q = qrs.get(x.codigo) %}
+      <tr>
+        <th scope="row">{% if x.codigo %}<span class="mono">{{ x.codigo }}</span>{% else %}<span class="badge badge-warn">sem código</span>{% endif %}</th>
+        <td><a href="{{ url_for('interior_equipe.editor', chave=x.chave, andar=x.andar) }}">{{ nome_curto(x.loc) if x.loc else x.chave }}, {{ nome_andar(x.andar) | lower }}</a></td>
+        <td>v{{ x.versao }} {{ SITUACOES[x.situacao] | lower }}</td>
+        <td>{% if q %}{{ STATUS_QR.get(q.status, q.status) }}{% if q.status == 'removido' %} <span class="badge badge-warn">não vale como âncora</span>{% endif %}{% else %}<span class="small muted">-</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty card">{{ icone('qr-code') }}
+  <h2 class="empty-titulo">Nenhum QR code nas plantas ainda</h2>
+  <p class="small">No editor da planta, escolha a ferramenta "QR code", toque no ponto da parede onde a placa está colada e escolha o código. Só QR codes que apontam para o prédio ou para uma sala dele aparecem na lista.</p>
+</div>
+{% endif %}
+<p class="small mt-16">Os QR codes são gerados em <a href="{{ url_for('equipe.qrcodes') }}">Equipe, QR codes</a>. Só a versão publicada da planta vale para o público.</p>
+{% endblock %}

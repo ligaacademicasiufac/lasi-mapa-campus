@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Mapa{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}" defer></script>{% endblock %}
+{% block main_classe %}mapa-pagina{% endblock %}
+{% block conteudo %}
+{# Rodada 5 (08/12/2026, agente Descoberta, o briefing interno da equipe D1): a página inicial é uma central. A busca "Para onde
+   você vai?", 6 blocos grandes com as tarefas (antes o mapa e um painel de filtros, e nada levava à câmera, ao guia 3D
+   nem à vista de satélite) e o mapa embaixo. Os filtros ficam no botão "Camadas". O "Quem é você?" da rodada 4 virou os
+   blocos: as mesmas tarefas, sem a escolha de perfil antes. #}
+{% set busca_ep = rota_salas('busca') %}
+<div class="mapa-layout">
+  <section class="mapa-painel mapa-topo hub" aria-labelledby="titulo-mapa">
+    <h1 id="titulo-mapa" class="mapa-titulo">Para onde você vai?</h1>
+    <p class="hub-linha">Campus Rio Branco da UFAC.</p>
+    <form class="busca hub-busca" action="{{ url_for(busca_ep) if busca_ep else url_for('publico.buscar') }}" method="get" role="search"
+          data-busca="{{ url_for('publico.api_busca') }}" id="tour-busca">
+      <label for="q" class="sr-only">Para onde você vai? Sala, bloco, curso ou serviço</label>
+      <div class="busca-linha">
+        <div class="input-icon grow">{{ icone('search') }}<input id="q" name="q" class="input" type="search" value="{{ q }}" autocomplete="off"
+          placeholder="Sala, bloco, curso ou serviço" aria-controls="resultados" data-atalho-busca></div>
+        <button class="btn btn-primary" type="submit">Buscar</button>
+      </div>
+    </form>
+    <div id="resultados" class="resultados" aria-live="polite">
+      {% if q %}
+        {% if resultados %}
+        <p class="small muted">{{ resultados | length }} resultado(s) para "{{ q }}"</p>
+        <ul class="lista-resultados">
+          {% for r in resultados %}
+          <li><a href="{{ r.url }}" data-chave="{{ r.chave }}" data-tipo="{{ r.tipo }}">{{ icone(r.icone) }}<span><strong>{{ r.titulo }}</strong><span class="small muted">{{ r.subtitulo }}</span></span></a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small">Nada encontrado para "{{ q }}". Tente o código do bloco, como A07.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+    <nav class="hub-blocos" aria-label="O que você quer fazer" id="tour-blocos">
+      <ul role="list">
+        {% for href, ic, rotulo, ident in [
+          (ir_url(), 'door-open', 'Ir para uma sala', 'tour-bloco-ir'),
+          (url_for('vista.vista'), 'box', 'Mapa 3D com andares', 'tour-bloco-3d'),
+          (url_for('camera.inicio'), 'camera', 'Câmera', 'tour-bloco-camera'),
+          (url_for('mapa3d.banheiros'), 'bath', 'Banheiros', 'tour-bloco-banheiros'),
+          (url_for('ocorrencias.nova'), 'flag', 'Reportar problema', 'tour-bloco-reportar'),
+          (url_for('camera.guias'), 'sparkles', 'Guia 3D', 'tour-bloco-guia')] %}
+        <li><a class="hub-bloco" href="{{ href }}" id="{{ ident }}"><span class="hub-bloco-ic" aria-hidden="true">{{ icone(ic) }}</span><span class="hub-bloco-rotulo">{{ rotulo }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </section>
+
+  <section class="mapa-area" aria-label="Mapa do campus" id="tour-mapa">
+    <div class="mapbox">
+      <div id="mapa" class="mapa mapa-grande" data-mapa="principal" data-api="{{ url_for('publico.api_mapa') }}" data-tiles="{{ tiles }}"
+           data-destaque="{{ destaque }}" data-ponto="{{ ponto }}" data-url-local="{{ url_for('publico.local', chave='__C__') }}"
+           data-url-rota="{{ url_for('publico.rota', para='__P__') }}"></div>
+      <p class="notice notice-warn mapa-offline" role="status" hidden>{{ icone('wifi-off') }}<span><strong>Sem conexão com o fundo do mapa.</strong> Os prédios e as vias vêm do extrato salvo no site.</span></p>
+    </div>
+    <p class="small muted mapa-alternativa">Teclado: setas movem, + e - aproximam. Em lista: <a href="{{ url_for('publico.lugares') }}">Lugares</a>.</p>
+    <noscript><p class="notice notice-warn">{{ icone('info') }}O mapa precisa de JavaScript. Use a <a href="{{ url_for('publico.lugares') }}">lista de lugares</a> e a busca.</p></noscript>
+  </section>
+
+  <section class="mapa-painel mapa-resto" aria-label="Prédio escolhido e camadas do mapa">
+    {# no celular o prédio escolhido abre numa folha por baixo do mapa (interface.css) #}
+    <div id="selecionado" class="card card-tight selecionado" hidden tabindex="-1" aria-live="polite"></div>
+
+    <details class="hub-camadas" id="tour-camadas">
+      <summary class="btn btn-secondary">{{ icone('layers') }}Camadas</summary>
+      <fieldset class="camadas">
+        <legend class="label">Mostrar no mapa</legend>
+        <div class="chips" data-filtros>
+          <button type="button" class="chip" aria-pressed="true" data-categoria="todas">Tudo</button>
+          {% for k in ['ensino', 'administracao', 'alimentacao', 'cultura', 'biblioteca', 'convivencia', 'estacionamento'] %}
+            {% if contagem.get(k) %}<button type="button" class="chip" aria-pressed="false" data-categoria="{{ k }}">{{ CATEGORIAS[k] }} <span class="count">{{ contagem[k] }}</span></button>{% endif %}
+          {% endfor %}
+          <button type="button" class="chip" aria-pressed="false" data-categoria="com_salas">Com salas</button>
+        </div>
+      </fieldset>
+      <div class="legenda legenda-chips" aria-label="Legenda do mapa">
+        <span><i class="leg leg-predio"></i>Prédio</span>
+        <span><i class="leg leg-sem-nome"></i>Sem nome no OSM</span>
+        <span><i class="leg leg-estac"></i>Estacionamento</span>
+        <span><i class="leg leg-corredor"></i>Corredor coberto</span>
+        <span><i class="leg leg-ponto"></i>Ponto do mapa oficial</span>
+      </div>
+      <p class="small">{{ m.fonte_osm(base) }}.
+        {% if base.ufac and base.ufac.nurca %}Salas: NURCA, {{ base.ufac.nurca.semestre }}.{% endif %}
+        <a href="{{ url_for('publico.dados') }}">Fontes e datas</a></p>
+    </details>
+  </section>
+</div>
+{% endblock %}

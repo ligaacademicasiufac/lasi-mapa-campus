@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{# Mapa 3D em camadas (pedido da equipe LASI, 07/12/2026): a vista do pacote A com andares, salas, banheiros, ocorrências e
+   vista aérea. vista.js desenha o mapa; mapa3d.js acrescenta as camadas e os controles. #}
+{% block titulo %}Mapa 3D do campus{% endblock %}
+{% block css %}{{ v.css() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d.css') }}">{% endblock %}
+{% block js %}{{ v.js() }}<script src="{{ url_for('static', filename='js/mapa3d.js') }}" defer></script>{% endblock %}
+{% block main_classe %}vista-pagina m3-pagina{% endblock %}
+{% block conteudo %}
+<div class="vista-layout m3-layout" data-mapa3d data-api="{{ url_for('mapa3d.api_mapa3d') }}" data-sala="{{ url_for('mapa3d.vista_sala') }}"
+     data-ocorrencias="{{ url_for('ocorrencias.api_publica') }}" data-perto="{{ url_for('mapa3d.api_banheiros_perto') }}"
+     data-nova="{{ url_for('ocorrencias.nova') }}" data-planta="{{ url_for('interior.lista') }}">
+  <div class="vista-cabeca">
+    <h1 id="tour-mapa3d-titulo">Mapa 3D do campus</h1>
+    {# os mesmos data-modo da vista (vista.js); "Vista aérea" agora é a camada da foto do satélite #}
+    <div class="vista-modos so-js" role="group" aria-label="Modo de ver" hidden>
+      <button type="button" data-modo="aerea" aria-pressed="{{ 'true' if modo == 'aerea' else 'false' }}">{{ icone('map') }}Plano</button>
+      <button type="button" data-modo="3d" aria-pressed="{{ 'true' if modo != 'aerea' else 'false' }}">{{ icone('box') }}Maquete 3D</button>
+    </div>
+  </div>
+
+  <section aria-label="Mapa do campus em 3D" class="vista-mapa-secao" id="tour-mapa3d-mapa">
+    {{ v.mapa(modo=('aerea' if modo == 'aerea' else '3d'), foco=foco, rotulo='Mapa 3D do campus: prédios por andar. Use as setas para mover e + e - para aproximar') }}
+    {# controles do mapa 3D (aparecem quando o mapa abre) #}
+    {# aparece com o JavaScript (app.js); some se o navegador não desenhar WebGL (mapa3d.css) #}
+    <div class="m3-controles so-js" data-m3-controles hidden>
+      <div class="m3-pilha" role="group" aria-labelledby="m3-pilha-t" id="tour-mapa3d-andares">
+        <p class="m3-pilha-titulo" id="m3-pilha-t">{{ icone('layers') }}<span data-m3-pilha-nome>Andares</span></p>
+        <div class="m3-pilha-botoes" data-m3-pilha></div>
+        <button type="button" class="m3-botao m3-separar" data-m3-separar aria-pressed="false">{{ icone('arrow-up-down') }}Separar andares</button>
+      </div>
+      <div class="m3-acoes">
+        {# rodada 5 (08/12/2026, agente Descoberta, D5): a foto do satélite (CBERS-4A) e o pergaminho ficavam escondidos
+           entre 13 camadas; agora são uma troca só, à vista (mapa3d.js, data-m3-fundo-op) #}
+        <div class="m3-fundo" role="group" aria-label="Fundo do mapa" id="tour-mapa3d-estilo">
+          <button type="button" data-m3-fundo-op="mapa" aria-pressed="true">{{ icone('map') }}Mapa</button>
+          <button type="button" data-m3-fundo-op="satelite" aria-pressed="false" id="tour-mapa3d-satelite">{{ icone('satellite') }}Satélite</button>
+          <button type="button" data-m3-fundo-op="pergaminho" aria-pressed="false">{{ icone('scroll') }}Pergaminho</button>
+        </div>
+        <button type="button" class="m3-botao" data-m3-banheiro id="tour-mapa3d-banheiro">{{ icone('bath') }}<span>Banheiro perto</span></button>
+        <a class="m3-botao m3-botao-reportar" href="{{ url_for('ocorrencias.nova') }}" data-m3-reportar>{{ icone('flag') }}<span>Reportar</span></a>
+      </div>
+      <div class="m3-mini" data-m3-mini aria-hidden="true"></div>
+      <p class="m3-leve" data-m3-leve hidden role="status">{{ icone('zap') }}<span>Modo leve: menos detalhes para o mapa andar liso.</span>
+        <button type="button" class="m3-link" data-m3-leve-desligar>Desligar</button></p>
+    </div>
+  </section>
+
+  <aside class="vista-lado" aria-label="Detalhes, camadas e legenda">
+    <div id="vista-painel" class="vista-painel" aria-live="polite" tabindex="-1" data-vista-painel>
+      <p class="vista-dica">{{ icone('map-pin') }}<span>Toque num prédio para ver os andares e as salas.</span></p>
+      <div class="vista-numeros">
+        <div class="vista-numero"><strong>{{ dados.n_predios }}</strong><span>prédios</span></div>
+        <div class="vista-numero"><strong data-m3-num="com_planta">-</strong><span>com planta</span></div>
+        <div class="vista-numero"><strong data-m3-num="banheiros">-</strong><span>banheiros</span></div>
+      </div>
+    </div>
+
+    <section aria-labelledby="t-m3-camadas" id="tour-mapa3d-camadas">
+      <h2 id="t-m3-camadas" class="vista-legenda-titulo">Camadas</h2>
+      {# rodada 5 (D5): as 5 camadas mais usadas à vista; as outras em "Mais camadas". A vista aérea virou "Satélite" #}
+      <div class="vista-chips m3-camadas" data-m3-camadas>
+        {% for k, rotulo, ic, ligada in [
+          ('salas', 'Salas', 'door-open', true), ('banheiros', 'Banheiros', 'bath', true), ('acessibilidade', 'Acessibilidade', 'accessibility', true),
+          ('estacionamentos', 'Estacionamentos', 'square-parking', true), ('ocorrencias', 'Ocorrências', 'flag', true)] %}
+        <button type="button" class="vista-chip m3-chip" data-m3-camada="{{ k }}" aria-pressed="{{ 'true' if ligada else 'false' }}">{{ icone(ic) }}{{ rotulo }}</button>
+        {% endfor %}
+      </div>
+      <details class="m3-mais-camadas">
+        <summary>Mais camadas{{ icone('chevron-down', 'i i-sm') }}</summary>
+        <div class="vista-chips m3-camadas">
+          {% for k, rotulo, ic, ligada in [
+            ('predios', 'Prédios', 'building-2', true), ('andares', 'Andares', 'layers', true), ('nomes', 'Nomes', 'list', true),
+            ('servicos', 'Pontos de serviço', 'map-pin', true), ('rotas', 'Rotas e caminhos', 'route', true),
+            ('verde', 'Verde e água', 'trees', true), ('pesquisa', 'Pesquisa', 'flask-conical', false)] %}
+          <button type="button" class="vista-chip m3-chip" data-m3-camada="{{ k }}" aria-pressed="{{ 'true' if ligada else 'false' }}">{{ icone(ic) }}{{ rotulo }}</button>
+          {% endfor %}
+        </div>
+      </details>
+    </section>
+
+    <details class="vista-dobra" aria-labelledby="t-categorias" open>
+      <summary><h2 id="t-categorias" class="vista-legenda-titulo">Legenda</h2></summary>
+      <div class="vista-chips mt-8" data-vista-categorias>
+        {% for k, c in CATEGORIAS_VISTA.items() %}
+        <button type="button" class="vista-chip cat-{{ k }}" data-categoria="{{ k }}" aria-pressed="true"><span class="vista-cor"></span>{{ c.nome }} <span class="count">{{ dados.contagem[k] }}</span></button>
+        {% endfor %}
+      </div>
+      <p class="vista-legenda-titulo mt-8">Salas</p>
+      <div class="vista-fatos">
+        {% for k, e in ETIQUETAS_SALA.items() %}<span class="vista-fato m3-etq m3-etq-{{ k }}"><span class="vista-cor"></span>{{ e.nome }}</span>{% endfor %}
+      </div>
+      <div class="vista-fatos mt-8">
+        <span class="vista-fato is-aviso">Tom claro: andares estimados</span>
+        <span class="vista-fato"><span class="vista-cor vista-cor-corredor"></span>Corredor coberto</span>
+      </div>
+    </details>
+
+    <nav class="vista-chips" aria-label="Mais do campus">
+      <a class="vista-botao" href="{{ url_for('vista.vista_lista') }}">{{ icone('list') }}Em lista</a>
+      <a class="vista-botao" href="{{ url_for('mapa3d.banheiros') }}">{{ icone('bath') }}Banheiros</a>
+      <a class="vista-botao" href="{{ url_for('ocorrencias.inicio') }}">{{ icone('flag') }}Ocorrências</a>
+      <a class="vista-botao" href="{{ url_for('vista.estacionamentos') }}">{{ icone('square-parking') }}Estacionar</a>
+      <button type="button" class="vista-botao" data-m3-exportar>{{ icone('download') }}Imagem da maquete</button>
+    </nav>
+
+    <details class="vista-dobra vista-nota">
+      <summary>{{ icone('info') }}<span>Fontes</span></summary>
+      <p>{{ v.fonte_osm(dados.fonte) }}. Andares: OSM, levantamento em campo ou 1 estimado. Salas: só plantas publicadas.
+        Vista aérea: {{ MAPA3D_AEREA.atribuicao }}, {{ MAPA3D_AEREA.resolucao_m }} m por pixel
+        (<a href="{{ MAPA3D_AEREA.url_item }}" rel="noopener">INPE</a>, <a href="{{ MAPA3D_AEREA.licenca_url }}" rel="noopener">licença</a>).
+        <a href="{{ url_for('vista.vista_lista') }}">Mesma informação em texto</a>.</p>
+    </details>
+  </aside>
+</div>
+{% endblock %}

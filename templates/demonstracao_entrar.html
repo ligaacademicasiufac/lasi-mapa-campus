@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{# Confirmação antes de trocar a persona (rodada 5, 08/12/2026): o link do site e do fim dos tours abre esta tela; a troca
+   é um POST com CSRF. #}
+{% set rotulo = alvo.rotulo | replace(' (sem conta)', '') %}
+{% block titulo %}Entrar como {{ rotulo }}{% endblock %}
+{% block conteudo %}
+<section class="demo-entrar stack" aria-labelledby="entrar-t">
+  <h1 id="entrar-t">Entrar como {{ rotulo }}</h1>
+  <p>Usuário de teste. Nada aqui é real.</p>
+  <p class="muted">{{ alvo.faz }}</p>
+  <form method="post" action="{{ url_for('demo.entrar_confirmar', papel=alvo.papel) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if tour %}<input type="hidden" name="tour" value="{{ tour }}">{% endif %}
+    <button class="btn btn-primary" type="submit" id="tour-entrar">{{ icone('play') }}{{ 'Entrar e começar o tour' if tour else 'Entrar' }}</button>
+    <a class="btn btn-secondary" href="{{ url_for('demo.pagina') }}">Ver todos os usuários</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% import 'interior_macros.html' as gm %}
+{# Rodada 5 (agente Salas): o caminho até uma sala, celular primeiro. (1) destino, (2) de onde você sai, (3) passo a
+   passo com o mapa ou a planta ampliada em cada passo, (4) chegada. Sem JavaScript: a lista de passos e os desenhos
+   inteiros. ir.py monta tudo; planta.js amplia e move os desenhos; ir.js troca os passos. #}
+{% block titulo %}Ir até {{ info.nome }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block js %}<link rel="stylesheet" href="{{ url_for('static', filename='css/salas.css') }}">
+{% if maquete_ir %}<link rel="stylesheet" href="{{ url_for('static', filename='css/maquete.css') }}">
+<script src="{{ url_for('static', filename='js/maquete-ir.js') }}" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/planta.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ir.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set _sem_de = url_for('ir.rota', destino=info.valor, sem_escadas='1' if sem_escadas else None) %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('ir.inicio', de=de or None) }}">Ir para uma sala</a>
+  <span aria-current="page" class="sr-only">{{ info.nome }}</span>{# o nome já é o h1 logo abaixo: menos palavras na tela #}
+</nav>
+
+<section class="ir-destino" id="tour-ir-destino" aria-labelledby="t-destino">
+  <div class="ir-destino-cabeca">
+    <span class="ir-destino-pino" aria-hidden="true">{{ icone('map-pin') }}</span>
+    <div>
+      <h1 id="t-destino" class="ir-destino-nome">{{ info.nome }}</h1>
+      <p class="ir-destino-onde">{% if info.loc %}{{ predio_curto(info.loc) }}{% endif %}{% if info.andar is not none %} · {{ nome_andar(info.andar) }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="selos-linha ir-selos">
+    {% if info.sugerida %}<span class="badge badge-warn">{{ icone('info', 'i i-sm') }}Planta sugerida</span>{% endif %}
+    {% if info.local_sugerido %}<span class="badge badge-warn">{{ icone('info', 'i i-sm') }}Localização sugerida</span>{% endif %}
+    {% if info.loc and not info.pp %}<span class="badge">{{ icone('info', 'i i-sm') }}Planta ainda não levantada</span>{% endif %}
+  </div>
+  <div class="ir-destino-acoes">
+    {% if rt %}<p class="ir-tempo"><strong>{{ rt.minutos }} min</strong> <span>· {{ rt.metros }} m</span></p>
+    <a class="btn btn-primary btn-lg ir-comecar" id="ir-comecar" href="#ir-passos">{{ icone('footprints') }}Começar</a>{% endif %}
+    <a class="chip ir-chip{% if sem_escadas %} is-active{% endif %}" id="tour-ir-sem-escadas" href="{{ url_sem_escadas }}">{{ icone('accessibility') }}Sem escadas{% if sem_escadas %}<span class="sr-only"> (ligado)</span>{% endif %}</a>
+  </div>
+</section>
+
+<section class="ir-origem{% if r.partida %} is-escolhida{% endif %}" id="tour-ir-origem" aria-labelledby="t-origem">
+  {% if r.partida %}
+  <h2 id="t-origem" class="sr-only">De onde você sai</h2>
+  <p class="ir-origem-atual">{{ icone('locate-fixed') }}<span>Saindo {{ r.partida.de_nome or ("de " ~ r.partida.nome) }}</span>
+    <a class="btn btn-ghost btn-sm" href="{{ _sem_de }}#tour-ir-origem">Trocar</a></p>
+  {% else %}
+  <h2 id="t-origem">De onde você sai?</h2>
+  <div class="ir-origens">
+    <button type="button" class="ir-opcao so-js" data-ir-gps data-url="{{ url_for('ir.rota', destino=info.valor) }}"
+            data-sem-escadas="{{ '1' if sem_escadas else '' }}" hidden>{{ icone('locate-fixed') }}<span>Minha localização</span></button>
+    <details class="ir-opcao ir-opcao-dobra">
+      <summary>{{ icone('qr-code') }}<span>QR code da porta</span></summary>
+      <form method="get" action="{{ url_for('ir.rota', destino=info.valor) }}" class="ir-form">
+        <label for="ir-qr">Código embaixo do QR</label>
+        <div class="ir-form-linha"><input class="input" id="ir-qr" name="qr" inputmode="text" autocomplete="off" placeholder="Q0001"
+             pattern="[Qq]\d{4,6}" maxlength="7" required>
+          {% if sem_escadas %}<input type="hidden" name="sem_escadas" value="1">{% endif %}
+          <button class="btn btn-secondary" type="submit">Usar</button></div>
+        {% if leitor_qr %}<a class="small" href="{{ leitor_qr }}">{{ icone('camera', 'i i-sm') }}Ler com a câmera</a>{% endif %}
+      </form>
+    </details>
+    <details class="ir-opcao ir-opcao-dobra">
+      <summary>{{ icone('building-2') }}<span>Um prédio</span></summary>
+      <form method="get" action="{{ url_for('ir.rota', destino=info.valor) }}" class="ir-form">
+        <label for="ir-predio">Prédio de onde você sai</label>
+        <div class="ir-form-linha"><select class="select" id="ir-predio" name="de" required>
+            <option value="">Escolha</option>
+            {% for l in predios %}{% if not info.loc or l.chave != info.loc.chave %}<option value="local:{{ l.chave }}">{{ predio_curto(l) }}</option>{% endif %}{% endfor %}
+          </select>
+          {% if sem_escadas %}<input type="hidden" name="sem_escadas" value="1">{% endif %}
+          <button class="btn btn-secondary" type="submit">Usar</button></div>
+      </form>
+    </details>
+    {% if entradas %}
+    <details class="ir-opcao ir-opcao-dobra">
+      <summary>{{ icone('door-open') }}<span>Já estou no prédio</span></summary>
+      <ul class="ir-entradas" role="list">
+        {% for e in entradas %}<li><a class="btn btn-secondary" href="{{ url_for('ir.rota', destino=info.valor, de='entrada:' ~ e.valor, sem_escadas='1' if sem_escadas else None) }}">{{ e.nome }}{% if e.andar %} · {{ nome_andar(e.andar) }}{% endif %}</a></li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if r.erro %}<div class="notice notice-danger mt-8" role="alert">{{ icone('circle-alert') }}<p>{{ r.erro }}</p></div>{% endif %}
+</section>
+
+{{ simbolos }}
+<section class="ir-passos{% if rt %} tem-rota{% endif %}" id="ir-passos" aria-labelledby="t-passos">
+  <h2 id="t-passos" class="ir-passos-titulo{% if rt %} sr-only{% endif %}">{% if rt %}Passo a passo{% else %}Onde fica{% endif %}</h2>
+  {% if rt %}
+  {% set p0 = rt.passos[0] %}
+  <div class="ir-passo" id="tour-ir-passo" tabindex="-1" data-total="{{ rt.passos | length }}">
+    {{ gm.seta(p0.seta, 'guia-seta ir-passo-seta', id='ir-passo-seta') }}
+    <div class="ir-passo-texto" aria-live="polite">
+      <span class="ir-passo-contador" id="ir-passo-contador">Passo 1 de {{ rt.passos | length }}</span>
+      <span class="ir-passo-instrucao" id="ir-passo-instrucao">{{ p0.texto }}</span>
+      <span class="ir-passo-detalhe" id="ir-passo-detalhe">{{ p0.detalhe }}{% if p0.metros %}{{ ' · ' if p0.detalhe }}{{ p0.metros }} m{% endif %}</span>
+    </div>
+    <div class="ir-passo-botoes so-js" hidden>
+      <button type="button" class="btn ir-anterior" id="ir-anterior">{{ icone('arrow-left') }}Anterior</button>
+      <button type="button" class="btn btn-primary ir-proximo" id="ir-proximo">Próximo{{ icone('arrow-right') }}</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ir-vistas" id="tour-ir-planta">
+    {% if svg_campus %}
+    <figure class="ir-vista" data-vista="ir-campus">
+      <figcaption class="ir-vista-titulo">{{ icone('map') }}Campus{% if info.loc %} · {{ predio_curto(info.loc) }} em destaque{% endif %}</figcaption>
+      <div class="guia-planta-caixa ir-desenho" id="ir-campus">{{ svg_campus }}</div>
+    </figure>
+    {% endif %}
+    {% if desenhos %}
+    {# rodada 6 (agente Maquete): a maquete por padrão nos passos de dentro, em aparelho capaz; a planta 2D a um toque #}
+    {% if maquete_ir %}{% with mi=maquete_ir, nome=predio_curto(info.loc) %}{% include 'maquete_embutida.html' %}{% endwith %}{% endif %}
+    {% for d in desenhos %}
+    <figure class="ir-vista" data-vista="{{ d.id }}" data-andar="{{ d.andar }}" data-predio="{{ d.predio }}">
+      <figcaption class="ir-vista-titulo">{{ icone('layers') }}{{ d.predio_nome }} · {{ d.nome[:1] | upper }}{{ d.nome[1:] }}</figcaption>
+      <div class="guia-planta-caixa ir-desenho{% if d.svg_em_pe %} tem-em-pe{% endif %}" id="{{ d.id }}">{{ d.svg }}{% if d.svg_em_pe %}{{ d.svg_em_pe }}{% endif %}</div>
+    </figure>
+    {% endfor %}
+    {% if info.pp and info.pp.andares | length > 1 %}
+    {# andares: abas (trocam a planta) e a pilha com o andar do destino e o andar por onde se entra #}
+    <div class="ir-andares" id="tour-ir-andares">
+      <nav class="guia-andares chips" aria-label="Andares de {{ predio_curto(info.loc) }}" data-ir-abas>
+        {% for p in pilha | reverse %}<a class="chip{% if p.destino %} is-active{% endif %}" href="#{{ p.id }}" data-andar="{{ p.andar }}">{{ p.nome[:1] | upper }}{{ p.nome[1:] }}</a>{% endfor %}
+      </nav>
+      <ol class="ir-pilha" aria-label="Andares, de cima para baixo">
+        {% for p in pilha %}<li class="{% if p.destino %}is-destino{% endif %}{% if p.partida %} is-partida{% endif %}" data-andar="{{ p.andar }}">
+          <span class="ir-pilha-nome">{{ p.nome[:1] | upper }}{{ p.nome[1:] }}</span>
+          {% if p.destino %}<span class="ir-pilha-marca">{{ icone('map-pin', 'i i-sm') }}destino</span>{% endif %}
+          {% if p.partida and not p.destino %}<span class="ir-pilha-marca is-voce">{{ icone('locate-fixed', 'i i-sm') }}você entra aqui</span>{% endif %}
+        </li>{% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+    {{ gm.legenda(rota=rt is not none, aqui=true) }}
+    {% elif info.loc and not info.pp %}
+    <p class="ir-sem-planta">{{ icone('info') }}A equipe ainda vai desenhar a planta deste prédio.{% if info.andar is not none %} Procure a sala no {{ nome_andar(info.andar) | lower }}.{% endif %}</p>
+    {% endif %}
+  </div>
+
+  {% if rt %}
+  <details class="ir-todos" id="ir-todos" open>
+    <summary>Todos os passos ({{ rt.passos | length }})</summary>
+    <ol class="guia-passos ir-lista-passos" id="ir-lista-passos">
+      {% for p in rt.passos %}
+      <li data-passo="{{ loop.index0 }}"{% if loop.first %} class="is-atual"{% endif %}>
+        {{ gm.seta(p.seta, 'guia-seta-mini') }}
+        <span><strong>{{ p.texto }}</strong>{% if p.detalhe %}<span class="small muted">{{ p.detalhe }}</span>{% endif %}</span>
+        <span class="small muted nowrap">{% if p.metros %}{{ p.metros }} m{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+  <div class="ir-acoes">
+    {# rodada 6 (agente Maquete, M4): o trajeto de dentro na maquete 3D #}
+    {% if url_maquete %}<a class="btn btn-primary" id="tour-ir-maquete" href="{{ url_maquete }}">{{ icone('box') }}Ver na maquete</a>{% endif %}
+    {% if rt.fora %}<a class="btn btn-secondary" id="tour-ir-camera" href="{{ url_ar }}">{{ icone('navigation') }}Com câmera</a>{% endif %}
+    {% if info.loc %}<a class="btn btn-secondary" id="tour-ir-3d" href="{{ url_3d }}">{{ icone('box') }}Ver em 3D</a>{% endif %}
+  </div>
+  {% elif info.loc %}
+  <div class="ir-acoes">
+    {% if url_maquete %}<a class="btn btn-primary" id="tour-ir-maquete" href="{{ url_maquete }}">{{ icone('box') }}Ver na maquete</a>{% endif %}
+    {% if info.loc %}<a class="btn btn-secondary" id="tour-ir-3d" href="{{ url_3d }}">{{ icone('box') }}Ver em 3D</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{% if rt %}
+<section class="ir-chegada" id="tour-ir-chegada" aria-labelledby="t-chegada">
+  <h2 id="t-chegada">{{ icone('flag') }}Você chegou: {{ info.nome }}</h2>
+  <p class="ir-chegada-onde">{% if info.loc %}{{ predio_curto(info.loc) }}{% endif %}{% if info.andar is not none %} · {{ nome_andar(info.andar) }}{% endif %}</p>
+  {% if chegada %}
+  <ul class="ir-chegada-fatos" role="list">
+    {% if chegada.agora and chegada.agora.situacao == 'em_uso' %}<li><span class="badge badge-warn">{{ icone('clock', 'i i-sm') }}Turma até {{ chegada.agora.ate }}</span>{% if chegada.agora.cursos %} {{ chegada.agora.cursos | join(', ') }}{% endif %}</li>
+    {% elif chegada.agora and chegada.agora.situacao == 'livre' %}<li><span class="badge badge-ok">{{ icone('clock', 'i i-sm') }}Livre agora no plano</span></li>{% endif %}
+    {% if chegada.proxima %}<li>Próxima turma às {{ chegada.proxima.inicio }}</li>{% endif %}
+  </ul>
+  {% endif %}
+  <div class="ir-acoes">
+    {% if info.s %}<a class="btn btn-secondary" href="{{ url_for('publico.sala', chave=info.s.chave) }}">{{ icone('door-open') }}Página da sala</a>
+    {% set _holo = holograma_oferta('sala', info.s.chave) if holograma_oferta is defined else none %}
+    {% if _holo %}<a class="btn btn-secondary" href="{{ _holo.url }}">{{ icone('sparkles') }}Guia 3D</a>{% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('ocorrencias.nova', sala=info.s.chave) }}">{{ icone('flag') }}Reportar problema</a>
+    {% elif info.loc %}<a class="btn btn-ghost" href="{{ url_for('ocorrencias.nova', local=info.loc.chave) }}">{{ icone('flag') }}Reportar problema</a>{% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('ir.inicio') }}">{{ icone('search') }}Outro destino</a>
+  </div>
+</section>
+{% else %}
+<p class="ir-proximo"><a href="{{ url_for('ir.inicio') }}">{{ icone('search') }}Buscar outro destino</a></p>
+{% endif %}
+{% if info.sugerida or info.local_sugerido %}
+<details class="ir-saiba">
+  <summary>{{ icone('info', 'i i-sm') }}Por que "sugerida"?</summary>
+  <p>Esta planta é uma sugestão do app para a demonstração. A equipe confere no levantamento em campo.{% if info.local_motivo %} O prédio foi sugerido porque {{ info.local_motivo }}.{% endif %}</p>
+</details>
+{% endif %}
+{{ gm.modelos_setas() }}
+<script type="application/json" id="ir-dados">{{ dados_js | tojson }}</script>
+{% endblock %}

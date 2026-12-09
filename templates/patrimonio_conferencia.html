@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% import 'patrimonio_macros.html' as pm with context %}
+{% block titulo %}Conferência · {{ s.titulo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/patrimonio.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+{% set marcar = url_for('acervo.patrimonio_marcar', cid=c.id) %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('acervo.patrimonio_inicio') }}">Patrimônio</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('acervo.patrimonio_sala', chave=s.chave) }}">{{ s.nome }}</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Conferência</span></nav>
+<section class="page-head page-head-compacta" id="tour-conferencia">
+  <p class="eyebrow">Conferência de patrimônio · {{ s.local.nome if s.local else (s.bloco_nome or '') }}</p>
+  <h1 class="title-long">{{ s.titulo }}</h1>
+</section>
+
+<div class="progresso-conferencia" data-progresso-conferencia>
+  <div class="row"><strong data-feitos>{{ e.feitos }} de {{ e.total }} conferidos</strong><span class="small muted" data-mensagem aria-live="polite"></span></div>
+  <div class="progress"><span data-largura="{{ e.pct }}" data-barra-conferencia></span></div>
+</div>
+
+<section class="ler-codigo mt-16 mb-24" id="marcar" aria-labelledby="t-ler">
+  <h2 id="t-ler" class="cartao-titulo">{{ icone('scan-barcode') }} Achou um bem? Digite ou leia o tombamento</h2>
+  <form method="post" action="{{ marcar }}" class="stack" data-ler-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="busca-linha">
+      <label class="sr-only" for="tombamento">Número de tombamento</label>
+      <input id="tombamento" name="tombamento" class="input" autocomplete="off" autocapitalize="characters" maxlength="40" required placeholder="Nº de tombamento" data-tombamento>
+      <button class="btn btn-primary" type="submit">{{ icone('check') }}Marcar</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-secondary btn-sm" data-ler-codigo hidden>{{ icone('camera') }}Ler o código de barras</button>
+      <input type="file" accept="image/*" capture="environment" data-foto-codigo hidden aria-label="Foto da plaqueta de tombamento">
+      <span class="small muted" data-codigo-estado aria-live="polite"></span>
+    </div>
+    <details>
+      <summary class="small">Bem sem cadastro? Diga o que é</summary>
+      <div class="field mt-8"><label for="descricao-novo">Descrição (só para bem sem cadastro)</label>
+        <input id="descricao-novo" name="descricao" class="input" maxlength="300" placeholder="Ex.: cadeira giratória preta"></div>
+    </details>
+    <p class="hint">O app decide pelo cadastro: desta sala marca "encontrado"; de outra sala, "achado aqui, registrado em outra sala"; sem cadastro, "bem sem cadastro".</p>
+  </form>
+</section>
+
+<section aria-labelledby="t-esperados" class="mb-24">
+  <h2 id="t-esperados" class="mb-16">Bens esperados nesta sala</h2>
+  {% if e.esperados %}
+  <ul class="lista-conferencia" data-lista-esperados>
+    {% for x in e.esperados %}{% set b = x.bem %}{% set mk = x.marca %}
+    <li class="item-conferencia" data-item="{{ b.tombamento }}"{% if mk %} data-resultado="{{ mk.resultado }}"{% endif %}>
+      <div class="cabeca"><span><span class="tomb">{{ b.tombamento }}</span> · {{ b.descricao }}</span>
+        <span class="marca-atual" data-marca>{{ RESULTADOS[mk.resultado] if mk else 'não conferido' }}{% if mk and mk.estado_novo %}: {{ ESTADOS[mk.estado_novo] }}{% endif %}</span></div>
+      <span class="small muted">{{ [b.marca, b.modelo, b.numero_serie] | select | join(' · ') }}{% if b.estado %} · estado: {{ ESTADOS[b.estado] }}{% endif %}</span>
+      <div class="botoes-conferencia">
+        <form method="post" action="{{ marcar }}" data-marcar><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tombamento" value="{{ b.tombamento }}">
+          <button class="btn btn-secondary" name="resultado" value="encontrado" type="submit" aria-pressed="{{ 'true' if mk and mk.resultado == 'encontrado' else 'false' }}">{{ icone('circle-check') }}Encontrado</button>
+          <button class="btn btn-secondary" name="resultado" value="nao_encontrado" type="submit" aria-pressed="{{ 'true' if mk and mk.resultado == 'nao_encontrado' else 'false' }}">{{ icone('circle-x') }}Não encontrado</button>
+        </form>
+        <form method="post" action="{{ marcar }}" class="estado-escolha" data-marcar><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="tombamento" value="{{ b.tombamento }}"><input type="hidden" name="resultado" value="estado_mudou">
+          <label class="sr-only" for="estado-{{ loop.index }}">Estado que você viu</label>
+          <select id="estado-{{ loop.index }}" name="estado_novo" class="select">{% for k, nome in ESTADOS.items() %}<option value="{{ k }}"{% if (mk and mk.estado_novo == k) or (not mk and b.estado == k) %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+          <button class="btn btn-secondary" type="submit" aria-pressed="{{ 'true' if mk and mk.resultado == 'estado_mudou' else 'false' }}">Estado mudou</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty card">{{ icone('package') }}<h3>Nenhum bem registrado nesta sala</h3><p class="small">Marque acima o que você encontrar: tudo entra no relatório como divergência.</p></div>
+  {% endif %}
+</section>
+
+<section aria-labelledby="t-extras" class="mb-24">
+  <h2 id="t-extras" class="mb-16">Achados que não eram desta sala</h2>
+  <ul class="lista-conferencia" data-lista-extras>
+    {% for i in e.extras %}
+    <li class="item-conferencia" data-resultado="{{ i.resultado }}"><div class="cabeca"><span class="tomb">{{ i.tombamento }}</span><span class="marca-atual">{{ RESULTADOS[i.resultado] }}</span></div>
+      {% if i.descricao %}<span class="small">{{ i.descricao }}</span>{% endif %}
+      <form method="post" action="{{ url_for('acervo.patrimonio_desmarcar', cid=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tombamento" value="{{ i.tombamento }}">
+        <button class="btn btn-ghost btn-sm" type="submit">{{ icone('rotate-ccw') }}Desfazer</button></form></li>
+    {% endfor %}
+  </ul>
+  <p class="small muted" data-sem-extras{% if e.extras %} hidden{% endif %}>Nenhum até agora.</p>
+</section>
+
+<form method="post" action="{{ url_for('acervo.patrimonio_concluir', cid=c.id) }}" class="card stack form-campo" id="concluir">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>{{ icone('file-signature') }} Concluir e gerar o relatório</h2>
+  <p class="small">Os bens esperados que ficarem sem marca entram como "não encontrado". O estado de conservação muda no cadastro do app;
+    mudança de sala e bens novos ficam no relatório para o setor de patrimônio acertar no sistema da Ufac.</p>
+  <div class="field"><label for="conferente_nome">Nome de quem conferiu <span class="req" aria-hidden="true">*</span></label>
+    <input id="conferente_nome" name="conferente_nome" class="input" maxlength="120" required autocomplete="name"></div>
+  <div class="field"><label for="conferente_setor">Setor</label><input id="conferente_setor" name="conferente_setor" class="input" maxlength="120"></div>
+  <div class="field"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes" class="textarea" maxlength="1000" rows="3"></textarea></div>
+  <label class="check-linha"><input type="checkbox" name="declaro" value="1" required> Declaro que conferi esta sala pessoalmente nesta data.</label>
+  <div><button class="btn btn-primary" type="submit">{{ icone('check') }}Concluir</button></div>
+</form>
+{{ pm.aviso_interno() }}
+{% endblock %}

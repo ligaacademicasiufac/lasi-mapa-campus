@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% import 'vista_macros.html' as v with context %}
+{% block titulo %}No campus{% endblock %}
+{% block css %}{{ v.css() }}{% endblock %}
+{% block js %}{{ v.js() }}{% endblock %}
+{% block conteudo %}
+<section class="vista-topo-pagina">
+  <h1>No campus</h1>
+  {# passada de interface (06/12/2026): números em cartões que levam à lista de cada um #}
+  <div class="kpis kpis-pagina">
+    <a class="kpi" href="{{ url_for('vista.vista_lista') }}"><span class="kpi-num">{{ predios.n_predios }}</span><span class="kpi-label">prédios</span></a>
+    <a class="kpi" href="{{ url_for('vista.estacionamentos') }}"><span class="kpi-num">{{ n_estac }}</span><span class="kpi-label">estacionamentos</span></a>
+    <a class="kpi" href="{{ url_for('vista.pesquisa') }}"><span class="kpi-num">{{ n_pesquisa }}</span><span class="kpi-label">espaços de pesquisa</span></a>
+    <a class="kpi" href="#lista"><span class="kpi-num">{{ total }}</span><span class="kpi-label">pontos</span></a>
+  </div>
+  <div class="vista-resumo">
+    <span class="vista-fato">{{ icone('trees') }}<strong>{{ resumo.verde_n }}</strong> áreas verdes · {{ '{:,}'.format(resumo.verde_m2).replace(',', '.') }} m²</span>
+    <span class="vista-fato">{{ icone('droplet') }}<strong>{{ resumo.agua_n }}</strong> lagos e alagados</span>
+    <span class="vista-fato">{{ icone('trophy') }}<strong>{{ resumo.esporte_n }}</strong> quadras e pistas</span>
+  </div>
+</section>
+
+<nav class="vista-filtros" aria-label="Grupos">
+  <a class="chip{% if not grupo and not tipo %} is-active{% endif %}" href="{{ url_for('vista.pontos.campus') }}#lista">Tudo <span class="count">{{ total }}</span></a>
+  {% for k, nome in GRUPOS.items() if resumo.grupos[k] %}
+  <a class="chip grp-{{ k }}{% if grupo == k %} is-active{% endif %}" href="{{ url_for('vista.pontos.campus', grupo=k) }}#lista"{% if grupo == k %} aria-current="true"{% endif %}><span class="vista-cor vista-cor-redonda"></span>{{ nome }} <span class="count">{{ resumo.grupos[k] }}</span></a>
+  {% endfor %}
+</nav>
+{% if grupo or tipo %}
+<nav class="vista-filtros" aria-label="Tipos">
+  {% for t, n in resumo.tipos | dictsort if (not grupo or tipo_info(t).grupo == grupo) and (not tipo or tipo_info(t).grupo == tipo_info(tipo).grupo) %}
+  <a class="chip{% if tipo == t %} is-active{% endif %}" href="{{ url_for('vista.pontos.campus', tipo=t) }}#lista"{% if tipo == t %} aria-current="true"{% endif %}>{{ icone(tipo_info(t).icone, 'i i-sm') }}{{ tipo_info(t).nome }} <span class="count">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{{ v.mapa(modo='aerea', foco='pontos', grupo=grupo, tipo=tipo, rotulo='Mapa dos pontos do campus', embutida=true) }}
+<details class="como-funciona">
+  <summary>{{ icone('circle-help') }}<span>De onde vêm os pontos</span></summary>
+  <div class="como-funciona-corpo">
+    <p class="small">{{ v.fonte_osm(fonte) }}, e o cadastro da equipe (o que o OSM não tem: reprografia, cantinas, pontos de táxi...).</p>
+    {% if (resumo.resumo or {}).get('com_horario') is not none %}
+    <p class="small">Com horário no OSM: {{ resumo.resumo.com_horario }}. Com acessibilidade no OSM: {{ resumo.resumo.com_wheelchair }}.</p>
+    {% endif %}
+  </div>
+</details>
+
+{# sem filtro, a lista inteira fica recolhida: os grupos acima levam a cada parte dela #}
+<{{ 'section' if (grupo or tipo) else 'details' }} class="vista-grupo" id="lista" aria-labelledby="t-lista">
+  {% if not (grupo or tipo) %}<summary>{% endif %}
+  <h2 id="t-lista">{{ icone('list') }}{% if tipo %}{{ tipo_info(tipo).nome }}{% elif grupo %}{{ GRUPOS[grupo] }}{% else %}Todos os pontos em lista{% endif %} <span class="count small muted">{{ lista | length }}</span></h2>
+  {% if not (grupo or tipo) %}</summary>{% endif %}
+  {% if lista %}
+  <ul class="vista-itens">
+    {% for p in lista %}
+    <li class="vista-item grp-{{ p.info.grupo }}" id="{{ p.id | replace(':', '-') | replace('/', '-') }}">
+      <div class="vista-item-topo">{{ icone(p.info.icone, 'i i-sm') }}
+        {% if p.origem == 'equipe' %}<a href="{{ url_for('vista.pontos.ponto', ident=p.id.split(':')[1]) }}"><strong>{{ p.nome }}</strong></a>{% else %}<strong>{{ p.nome or p.info.nome }}</strong>{% endif %}
+        {% if p.nome %}<span class="small muted">{{ p.info.nome }}</span>{% endif %}
+        {% if p.perto %}<span class="small">perto de {{ p.perto }}</span>{% endif %}
+        {% if p.horario %}<span class="small">{{ icone('clock', 'i i-sm') }}{{ p.horario }}</span>{% endif %}
+        {% if p.tags and p.tags.get('opening_hours') %}<span class="small">{{ icone('clock', 'i i-sm') }}{{ p.tags.opening_hours }}</span>{% endif %}
+        <span class="badge badge-outline">{{ 'Equipe' if p.origem == 'equipe' else 'OSM' }}</span>
+        {% if p.lonlat %}<a class="small" href="{{ url_for('vista.vista') }}#ponto={{ p.id }}">{{ icone('box', 'i i-sm') }}no mapa</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vista-vazio">{{ icone('search-x') }}Nada deste tipo no campus ainda.</p>
+  {% endif %}
+</{{ 'section' if (grupo or tipo) else 'details' }}>
+{% endblock %}

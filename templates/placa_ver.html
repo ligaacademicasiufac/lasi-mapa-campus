@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block titulo %}Placa 3D · {{ q.codigo }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acervo.css') }}">{% endblock %}
+{% block conteudo %}
+{% macro dec(v) %}{{ ('%.1f' | format(v)).replace('.', ',') }}{% endmacro %}
+{% set parametros = {'texto': op.texto, 'modulo': op.modulo, 'letra': op.letra, 'furos': '1' if op.furos else '0'} %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('equipe.qrcodes') }}">QR codes</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('equipe.qrcode_ver', codigo=q.codigo) }}">{{ q.codigo }}</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Placa 3D</span></nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">Placa 3D para imprimir · {{ q.codigo }}</p>
+  <h1 class="title-long">{{ nome }}</h1>
+  <p class="lead">QR code em relevo, nome em letras em relevo e em Braille, num arquivo STL para a impressora 3D do makerspace.</p>
+</section>
+
+{% if erro %}<div class="notice notice-danger mb-16" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+
+<div class="duas-colunas">
+  <div class="stack">
+    {% if projeto %}
+    <div class="placa-previa"><img src="{{ url_for('acervo.placa_svg', codigo=q.codigo, **parametros) }}" width="{{ (projeto.largura * 3) | round | int }}" height="{{ (projeto.altura * 3) | round | int }}"
+         alt="Vista de cima da placa: QR code em cima, o texto {{ projeto.linhas | join(' ') }} em letras em relevo e o mesmo texto em Braille embaixo"></div>
+    <div class="row">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('acervo.placa_stl', codigo=q.codigo, **parametros) }}">{{ icone('download') }}Baixar placa.stl</a>
+      <a class="btn btn-secondary" href="{{ url_for('acervo.placa_svg', codigo=q.codigo, **parametros) }}">{{ icone('image') }}Prévia em SVG</a>
+    </div>
+    <div class="numeros-placa">
+      <div><strong>{{ '%.0f' | format(projeto.largura) }} × {{ '%.0f' | format(projeto.altura) }} mm</strong><span>largura × altura</span></div>
+      <div><strong>{{ '%.0f' | format(projeto.espessura + projeto.relevo) }} mm</strong><span>espessura total ({{ dec(ESPESSURA) }} de base + {{ dec(RELEVO) }} de relevo)</span></div>
+      <div><strong>{{ '{:,}'.format(projeto.triangulos).replace(',', '.') }}</strong><span>triângulos ({{ projeto.bytes_stl | tamanho }})</span></div>
+      <div><strong>{{ projeto.caixas_qr }}</strong><span>caixas no QR ({{ projeto.modulos_escuros }} módulos escuros juntados)</span></div>
+      <div><strong>{{ '%.0f' | format(projeto.massa_g) }} g</strong><span>de PLA (estimativa)</span></div>
+      <div><strong>{{ (projeto.minutos // 60) | int }} h {{ '%02d' | format(projeto.minutos % 60) }}</strong><span>de impressão (premissa)</span></div>
+      <div><strong>R$ {{ ('%.2f' | format(projeto.custo_pla)).replace('.', ',') }}</strong><span>de filamento (estimativa)</span></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <form method="get" class="card form-placa" aria-labelledby="t-opcoes">
+      <h2 id="t-opcoes">{{ icone('settings') }} Opções</h2>
+      <div class="field"><label for="texto">Texto da placa</label>
+        <input id="texto" name="texto" class="input" maxlength="40" value="{{ op.texto }}" aria-describedby="texto-dica">
+        <span class="hint" id="texto-dica">Curto: o código ou o nome da sala. Até 3 linhas de letras de {{ op.letra }} mm.</span></div>
+      <div class="linha">
+        <div class="field"><label for="modulo">Módulo do QR code</label>
+          <select id="modulo" name="modulo" class="select">{% for v in OPCOES_MODULO %}<option value="{{ v }}"{% if v == op.modulo %} selected{% endif %}>{{ ('%.1f' | format(v)).replace('.', ',') }} mm</option>{% endfor %}</select></div>
+        <div class="field"><label for="letra">Altura das letras</label>
+          <select id="letra" name="letra" class="select">{% for v in OPCOES_LETRA %}<option value="{{ v }}"{% if v == op.letra %} selected{% endif %}>{{ v }} mm</option>{% endfor %}</select></div>
+      </div>
+      <label class="check-linha"><input type="hidden" name="furos" value="0"><input type="checkbox" name="furos" value="1"{% if op.furos %} checked{% endif %}> Dois furos de {{ dec(FURO) }} mm para parafuso (sem furos: fita dupla face)</label>
+      <div><button class="btn btn-secondary" type="submit">{{ icone('refresh-cw') }}Atualizar a prévia</button></div>
+    </form>
+
+    {% if projeto %}
+    <section class="card" aria-labelledby="t-braille">
+      <h2 id="t-braille">Braille</h2>
+      <p class="braille-texto" lang="pt-BR" aria-label="Texto em Braille: {{ projeto.texto }}">{{ projeto.braille_unicode }}</p>
+      <p class="small">Pontos de cada cela: <code>{{ projeto.braille_pontos }}</code></p>
+      <p class="small muted">Grau 1 (sem abreviações), pela Grafia Braille para a Língua Portuguesa (MEC). Ponto de {{ dec(projeto.diametro_ponto) }} mm de diâmetro e
+        {{ dec(projeto.altura_ponto) }} mm de altura, em calota; {{ dec(NBR.entre_pontos_mm) }} mm entre pontos, {{ dec(NBR.entre_celas_mm) }} mm entre celas e
+        {{ dec(NBR.entre_linhas_mm) }} mm entre linhas (ABNT NBR 9050). Peça a uma pessoa que lê Braille para conferir a primeira placa.</p>
+    </section>
+    {% endif %}
+
+    <details class="dobra">
+      <summary>{{ icone('printer') }}Como imprimir no makerspace</summary>
+      <div class="dobra-corpo">
+        <ol class="falta-lista">
+          <li>Filamento: PLA em lugar coberto; PETG onde bate sol ou chuva (aguenta mais calor e umidade).</li>
+          <li>Duas cores para o contraste: base clara e relevo escuro (a NBR 9050 pede diferença de luminância de 60 pontos ou mais para texto).
+            No fatiador, troque o filamento (M600 ou pausa) na altura <strong>{{ dec(ESPESSURA) }} mm</strong>, o topo da base.</li>
+          <li>Camadas de 0,12 a 0,16 mm (os pontos Braille têm 0,7 mm de altura), primeira camada de 0,2 mm, bico de 0,4 mm.</li>
+          <li>Preenchimento de 20% a 30%, 3 paredes e 4 camadas no topo e no fundo. Placa deitada na mesa, sem suporte.</li>
+          <li>Tempo e massa acima são estimativas: premissas de {{ PREMISSAS.g_h | int }} g por hora, {{ PREMISSAS.extras }} min de aquecimento e troca de cor,
+            {{ (PREMISSAS.preenchimento * 100) | int }}% de enchimento efetivo da base e PLA a R$ {{ ('%.2f' | format(PREMISSAS.preco)).replace('.', ',') }} o quilo
+            (<a href="{{ PREMISSAS.fonte_preco }}" rel="noopener">preço consultado em 06/12/2026</a>). O fatiador dá o número real.</li>
+        </ol>
+      </div>
+    </details>
+    <details class="dobra">
+      <summary>{{ icone('map-pin') }}Onde instalar</summary>
+      <div class="dobra-corpo">
+        <p class="small">Na parede ao lado da porta, do lado da maçaneta, com o centro entre 1,20 m e 1,60 m do piso (ABNT NBR 9050, 5.4.1). Informação tátil não vai na folha
+          da porta. Antes de instalar, registre a autorização dos QR codes em Registros e marque o QR como "instalado".</p>
+      </div>
+    </details>
+  </div>
+</div>
+{% endblock %}

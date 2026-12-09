@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block titulo %}Mapa 3D · equipe{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vista.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mapa3d.css') }}">{% endblock %}
+{% block conteudo %}
+{% import '_macros.html' as m with context %}{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta">
+  <h1 id="tour-m3-equipe">Banheiros e salas no 3D</h1>
+  <p class="muted">O que você cadastra aqui aparece no mapa 3D.</p>
+</section>
+<div class="kpis kpis-largos">
+  <div class="kpi"><span class="kpi-label">Banheiros no mapa</span><strong class="kpi-valor">{{ banheiros | selectattr('situacao', 'equalto', 'publicado') | list | length }}</strong></div>
+  <div class="kpi"><span class="kpi-label">Salas com importância</span><strong class="kpi-valor">{{ imps | length }}</strong></div>
+  <div class="kpi"><span class="kpi-label">Salas ligadas a prédios</span><strong class="kpi-valor">{{ n_salas }}</strong></div>
+</div>
+
+<section class="stack mt-16" aria-labelledby="banheiros">
+  <div class="row row-between"><h2 id="banheiros">{{ icone('bath') }}Banheiros por andar</h2>
+    {% if pode('editar') %}<a class="btn btn-primary" href="{{ url_for('mapa3d_equipe.banheiro') }}" id="tour-m3-novo-banheiro">{{ icone('plus') }}Novo banheiro</a>{% endif %}</div>
+  {% if banheiros %}
+  <div class="table-wrap" role="region" aria-labelledby="banheiros" tabindex="0">
+    <table class="table">
+      <thead><tr><th scope="col">Prédio</th><th scope="col">Andar</th><th scope="col">Tipos</th><th scope="col">Situação</th><th scope="col">Conferido</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
+      <tbody>
+        {% for r in (banheiros if todas else banheiros[:10]) %}
+        <tr><th scope="row">{{ r.predio }}<br><span class="small muted">{{ r.nome }}</span></th><td>{{ andar_nome(r.andar) }}</td>
+          <td>{{ r.tipos_lista | map('extract', TIPOS_BANHEIRO) | join(', ') }}</td><td>{{ SITUACOES[r.situacao] }}</td>
+          <td>{{ r.verificado_em | data_br if r.verificado_em else '-' }}</td>
+          <td>{% if pode('editar') %}<a href="{{ url_for('mapa3d_equipe.banheiro', bid=r.id) }}">Editar</a>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not todas and banheiros | length > 10 %}{{ m.mostrar_todas(banheiros | length, 'Mostrar todos', 'banheiros') }}{% endif %}
+  {% else %}
+  <div class="vazio"><p><strong>Nenhum banheiro cadastrado.</strong> No levantamento em campo, registre cada banheiro com o andar e os tipos.</p>
+    {% if pode('editar') %}<a class="btn btn-primary" href="{{ url_for('mapa3d_equipe.banheiro') }}">{{ icone('plus') }}Cadastrar o primeiro</a>{% endif %}</div>
+  {% endif %}
+</section>
+
+<section class="stack mt-24" aria-labelledby="salas">
+  <h2 id="salas">{{ icone('door-open') }}Importância das salas</h2>
+  <p class="small muted">Etiquetas: {% for k, e in ETIQUETAS.items() %}<span class="m3-etq m3-etq-{{ k }}"><span class="vista-cor"></span> {{ e.nome }}</span>{% if not loop.last %} · {% endif %}{% endfor %}.</p>
+  <div class="table-wrap" role="region" aria-labelledby="salas" tabindex="0">
+    <table class="table">
+      <thead><tr><th scope="col">Sala</th><th scope="col">Andar</th><th scope="col">Importância</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
+      <tbody>
+        {% for s in (salas[:200] if todas else salas[:10]) %}{% set i = imps.get(s.chave) %}
+        <tr><th scope="row">{{ s.titulo }}</th><td>{{ andar_nome(s.andar) }}</td>
+          <td>{% if i %}{{ i.etiquetas | map('extract', ETIQUETAS) | map(attribute='nome') | join(', ') }} · {{ PESOS[i.peso] }}{% else %}<span class="muted">-</span>{% endif %}</td>
+          <td>{% if pode('editar') %}<a href="{{ url_for('mapa3d_equipe.importancia', chave=s.chave) }}">Definir</a>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not todas and salas | length > 10 %}{{ m.mostrar_todas([salas | length, 200] | min, 'Mostrar todas', 'salas') }}{% endif %}
+  {% if todas and salas | length > 200 %}<p class="small muted">Mostrando 200 de {{ salas | length }} salas (as com importância primeiro).</p>{% endif %}
+</section>
+{% endblock %}

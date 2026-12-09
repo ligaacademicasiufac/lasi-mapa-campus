@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{# Guia 3D ("holograma"), pedido da equipe LASI de 07/12/2026: o personagem conta a história publicada do lugar.
+   Sem JavaScript: o texto da história e os fatos (modo texto). Com JavaScript: AR do celular (WebXR), AR simplificado
+   (câmera e sensores), 3D sem câmera. Nada da câmera sai do celular. #}
+{% block titulo %}Guia 3D · {{ lg.nome }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/holograma.css') }}">{% endblock %}
+{% block js %}{% if d.js %}<script type="module" src="{{ url_for('static', filename='js/holograma.js') }}"></script>{% endif %}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ lg.url }}">{{ lg.nome }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">Guia 3D</span>
+</nav>
+<section class="page-head page-head-compacta holo-cabeca" id="tour-holo">
+  <h1 class="title-long">{{ lg.nome }}</h1>
+</section>
+{% if previa %}<div class="notice notice-warn" role="status">{{ icone('eye') }}<p><strong>Prévia da equipe.</strong> {% if d.origem == 'previa' %}Este é o rascunho: o público só vê depois que a coordenação publicar.{% else %}O lugar ainda não tem rascunho: esta é a versão automática.{% endif %}</p></div>{% endif %}
+{% for aviso in d.avisos %}<div class="notice notice-warn" role="status">{{ icone('triangle-alert') }}<p>{{ aviso }}</p></div>{% endfor %}
+
+{% if d.retirado %}
+<section class="empty holo-vazio" aria-labelledby="t-holo-fora">
+  {{ icone('eye-off') }}
+  <h2 id="t-holo-fora" class="empty-titulo">O guia deste lugar está fora do ar</h2>
+  <p>A equipe tirou o guia do ar para ajustar. A história continua na página do lugar.</p>
+  <div class="acoes-grandes"><a class="btn btn-primary" href="{{ lg.url }}">{{ icone('building-2') }}Ver o lugar</a></div>
+</section>
+{% elif d.vazio %}
+<section class="empty holo-vazio" aria-labelledby="t-holo-vazio">
+  {{ icone('history') }}
+  <h2 id="t-holo-vazio" class="empty-titulo">Este lugar ainda não tem história</h2>
+  <p>O guia 3D conta só histórias publicadas. Para gravar uma: a equipe entrevista quem conhece o lugar, registra a
+    autorização por escrito e a coordenação publica.</p>
+  <div class="acoes-grandes">
+    <a class="btn btn-primary" href="{{ lg.url }}">{{ icone('building-2') }}Ver o lugar</a>
+    {% if lg.tipo in ('sala', 'local') %}<a class="btn btn-secondary" href="{{ url_for('publico.rota', para=lg.tipo ~ ':' ~ lg.chave) }}">{{ icone('route') }}Como chegar</a>{% endif %}
+    {% if equipe_liberada() %}<a class="btn btn-secondary" href="{{ url_for('acervo.equipe_nova') }}">{{ icone('mic') }}Gravar uma história</a>{% endif %}
+  </div>
+</section>
+{% else %}
+<div class="holo-inicio" id="holo-inicio">
+  <div class="holo-escolha">
+    <button type="button" class="btn btn-primary holo-modo so-js" data-modo="ar" hidden>{{ icone('camera') }}<span>Ver com a câmera</span></button>
+    <button type="button" class="btn btn-secondary holo-modo so-js" data-modo="3d" hidden>{{ icone('box') }}<span>Ver em 3D, sem câmera</span></button>
+    <a class="btn btn-secondary" href="#holo-texto" data-modo="texto">{{ icone('type') }}<span>Ler em texto</span></a>
+  </div>
+  <p class="small holo-suporte" id="holo-suporte" role="status" aria-live="polite"></p>
+  <p class="holo-nota">{{ icone('volume-2') }}<span>{{ d.narrador }}</span></p>
+  <p class="holo-nota">{{ icone('shield-check') }}<span>A câmera fica no seu celular. Nada é gravado nem enviado.</span></p>
+  <noscript><p class="small">O guia em 3D precisa de JavaScript. A história e os fatos estão logo abaixo, em texto.</p></noscript>
+</div>
+{% endif %}
+
+{% if not d.retirado %}
+<section class="holo-texto{% if modo_texto %} is-foco{% endif %}" id="holo-texto" aria-labelledby="t-holo-texto" tabindex="-1">
+  {% if d.historia %}
+  <h2 id="t-holo-texto">{{ d.historia.titulo }}</h2>
+  {# rodada 5: quem narra aparece uma vez, ao lado dos modos (acima); aqui só o período #}
+  {% if d.p.h.periodo %}<p class="small muted">{{ d.p.h.periodo }}</p>{% endif %}
+  <div class="holo-leitura">
+    {% if d.video %}{% for par in d.legendas | groupby('p') %}<p>{% for f in par.list %}{{ f.texto }} {% endfor %}</p>{% endfor %}
+    {% else %}{% for par in d.p.frases %}<p>{% for f in par %}{{ f }} {% endfor %}</p>{% endfor %}{% endif %}
+  </div>
+  <p class="small"><a href="{{ url_for('acervo.ver', hid=d.historia.id) }}">Fontes, fotos e a página da história</a></p>
+  {% else %}
+  <h2 id="t-holo-texto">O que dá para saber daqui</h2>
+  {% endif %}
+  {% if d.fatos %}
+  <h3 class="mt-16">Fatos do lugar</h3>
+  <ul class="holo-fatos" role="list">
+    {% for f in d.fatos %}
+    <li class="holo-fato">{{ icone(f.icone) }}<span><strong>{{ f.rotulo }}</strong> {{ f.texto }}{% if f.url %} · <a href="{{ f.url }}">ir até lá</a>{% endif %}
+      <span class="tiny muted d-block">{{ f.fonte }}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% elif d.historia %}<p class="small muted">Ainda sem fatos levantados para este lugar.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if d.js %}
+<div class="holo-palco" id="holo-palco" hidden role="dialog" aria-modal="true" aria-labelledby="holo-palco-nome" data-modo="">
+  <video id="holo-camera" class="holo-camera" playsinline muted autoplay aria-hidden="true"></video>
+  <canvas id="holo-canvas" class="holo-canvas" tabindex="0" role="img"
+          aria-label="Guia 3D: personagem contando a história de {{ lg.nome }}. Setas giram, + e - mudam o tamanho."></canvas>
+  <div class="holo-topo">
+    <span class="holo-palco-nome" id="holo-palco-nome">{{ lg.nome }}</span>
+    <span class="holo-selo" id="holo-selo"></span>
+    <button type="button" class="holo-fechar" id="holo-fechar" aria-label="Fechar o guia">{{ icone('x') }}</button>
+  </div>
+  <p class="holo-dica" id="holo-dica" role="status" aria-live="polite"></p>
+  <ol class="holo-cartoes" id="holo-cartoes" aria-label="Fatos do lugar" aria-live="polite"></ol>
+  <div class="holo-base">
+    {# legenda sem aria-live: quem usa leitor de tela já ouve a narração (ou lê o texto da página); assim não fala duas vezes #}
+    <p class="holo-legenda" id="holo-legenda"></p>
+    <div class="holo-progresso" aria-hidden="true"><span id="holo-progresso"></span></div>
+    <div class="holo-botoes">
+      <button type="button" id="holo-tocar" class="is-principal">{{ icone('pause') }}<span>Pausar</span></button>
+      <button type="button" id="holo-legendas" aria-pressed="true">{{ icone('captions') }}<span>Legendas</span></button>
+      <button type="button" id="holo-trocar">{{ icone('box') }}<span>Sem câmera</span></button>
+      {% if d.js.urls.rota %}<a id="holo-rota" href="{{ d.js.urls.rota }}" hidden>{{ icone('route') }}<span>Como chegar</span></a>{% endif %}
+    </div>
+    <p class="holo-narrador tiny" id="holo-narrador">{{ d.narrador }}</p>
+  </div>
+  <audio id="holo-audio" preload="none"></audio>
+  <video id="holo-pessoa" playsinline preload="none" aria-hidden="true" hidden></video>
+  <template id="holo-modelos-cartoes">{% for f in d.fatos %}<li class="holo-cartao" data-fato="{{ loop.index0 }}">{{ icone(f.icone) }}<span><strong>{{ f.rotulo }}</strong><span>{{ f.texto }}</span>{% if f.url %} <a href="{{ f.url }}">Ir até lá</a>{% endif %}</span></li>{% endfor %}</template>
+</div>
+<script type="application/json" id="holograma-dados">{{ d.js | tojson }}</script>
+{% endif %}
+{% endblock %}

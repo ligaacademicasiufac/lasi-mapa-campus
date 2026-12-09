@@ -1,0 +1,49 @@
+{# Pacote B (Guia): setas grandes das instruções, usadas na vista interna, no guia com câmera e nas listas de passos. #}
+
+{% set SETAS = {
+  'frente': "<polygon points='50,6 86,46 62,46 62,94 38,94 38,46 14,46'/>",
+  'direita': "<path d='M30 94V56Q30 34 52 34H64V18L94 44 64 70V54H52Q50 54 50 56V94Z'/>",
+  'esquerda': "<path d='M70 94V56Q70 34 48 34H36V18L6 44 36 70V54H48Q50 54 50 56V94Z'/>",
+  'volta': "<path d='M72 94V40Q72 14 46 14Q20 14 20 40V58H6L29 88 52 58H38V40Q38 32 46 32Q54 32 54 40V94Z'/>",
+  'subir': "<polygon points='8,92 8,78 30,78 30,62 52,62 52,46 74,46 74,30 92,30 92,92'/><polygon points='26,8 44,30 33,30 33,46 19,46 19,30 8,30'/>",
+  'descer': "<polygon points='8,92 8,78 30,78 30,62 52,62 52,46 74,46 74,30 92,30 92,92'/><polygon points='26,48 44,26 33,26 33,10 19,10 19,26 8,26'/>",
+  'elevador': "<path d='M18 6H82V94H18ZM28 16V84H72V16Z'/><polygon points='50,22 65,42 35,42'/><polygon points='50,78 65,58 35,58'/>",
+  'entrar': "<path d='M60 8H92V92H60V82H82V18H60Z'/><polygon points='8,42 38,42 38,26 62,50 38,74 38,58 8,58'/>",
+  'sair': "<path d='M8 8H40V18H18V82H40V92H8Z'/><polygon points='34,42 64,42 64,26 92,50 64,74 64,58 34,58'/>",
+  'chegada': "<path d='M20 6H30V94H20Z'/><polygon points='30,10 88,10 72,30 88,50 30,50'/>",
+} %}
+
+{% macro seta(tipo, classe='guia-seta', rotulo='', id='') -%}
+<svg class="{{ classe }}"{% if id %} id="{{ id }}"{% endif %} viewBox="0 0 100 100" {% if rotulo %}role="img" aria-label="{{ rotulo }}"{% else %}aria-hidden="true"{% endif %} focusable="false" data-seta="{{ tipo }}" data-angulo="0"><g class="guia-seta-giro">{{ SETAS.get(tipo, SETAS['frente']) | safe }}</g></svg>
+{%- endmacro %}
+
+{# Modelos das setas para o JavaScript copiar (sem repetir os desenhos no código). #}
+{% macro modelos_setas() -%}
+<template id="guia-modelos-setas">{% for k in SETAS %}{{ seta(k, 'guia-seta') }}{% endfor %}</template>
+{%- endmacro %}
+
+{# Legenda das plantas: cor, ícone e palavra de cada uso de sala (rodada 6: pela tabela interior.USOS; usos = a lista de
+   interior.usos_lista com os usos do prédio; sem ela, os 6 de sempre), os ícones e as marcas da rota. #}
+{% macro legenda(rota=false, aqui=false, usos=none) -%}
+<ul class="guia-legenda" aria-label="Legenda da planta">
+  {% for u in (usos if usos is not none else usos_planta()) %}
+  <li data-uso="{{ u.chave }}"><svg class="guia-leg-cor" viewBox="0 0 20 14" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="18.5" height="12.5" rx="3" fill="{{ u.cor }}" stroke="#4b4c63" stroke-width="1.5"/></svg>{{ icone(u.icone, 'i i-sm guia-leg-icone') }}{{ u.rotulo }}</li>
+  {% endfor %}
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#guia-sym-entrada"/></svg>Entrada</li>
+  {% if rota %}<li><i class="guia-leg-rota"></i>Caminho</li><li><i class="guia-leg-destino"></i>Destino</li>{% endif %}
+  {% if aqui %}<li><i class="guia-leg-aqui"></i>Você está aqui</li>{% endif %}
+</ul>
+{%- endmacro %}
+
+{# Lista de passos em texto: a alternativa sem câmera e sem planta, com a mesma informação. #}
+{% macro lista_passos(passos, id='guia-passos') -%}
+<ol class="guia-passos" id="{{ id }}">
+  {% for p in passos %}
+  <li data-passo="{{ loop.index0 }}"{% if loop.first %} class="is-atual"{% endif %}>
+    {{ seta(p.seta, 'guia-seta-mini') }}
+    <span><strong>{{ p.texto }}</strong>{% if p.detalhe %}<span class="small muted">{{ p.detalhe }}</span>{% endif %}</span>
+    <span class="small muted nowrap">{% if p.metros %}{{ p.metros }} m{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

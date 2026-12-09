@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{# Pacote B (Guia): uma versão da planta, só para leitura (equipe). Mostra também os espaços restritos. #}
+{% block titulo %}Versão {{ linha.versao }} · {{ nome_curto }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('interior_equipe.lista') }}">Plantas</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('interior_equipe.predio', chave=loc.chave) }}">{{ nome_curto }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">{{ nome_andar(linha.andar) }}, versão {{ linha.versao }}</span>
+</nav>
+<section class="page-head page-head-compacta">
+  <p class="eyebrow">{{ nome_andar(linha.andar) }} · {{ SITUACOES[linha.situacao] }}</p>
+  <h1>Versão {{ linha.versao }}</h1>
+  <p class="lead">{{ loc.nome }}</p>
+</section>
+{{ simbolos }}
+<div class="duas-colunas">
+  <div class="stack">
+    <div class="guia-planta-caixa">{{ svg }}</div>
+    <p class="tiny muted">Visão da equipe: espaços restritos aparecem com o nome em cinza. No site público eles ficam sem nome e não são destino nem passagem.</p>
+  </div>
+  <div class="stack">
+    <section class="card" aria-labelledby="t-dados">
+      <h2 id="t-dados">Dados da versão</h2>
+      <dl class="kv">
+        <dt>Criada</dt><dd>{{ linha.criado_em | data_br(true) }}{% if linha.criado_por %} por {{ linha.criado_por }}{% endif %}</dd>
+        <dt>Atualizada</dt><dd>{{ linha.atualizado_em | data_br(true) }}{% if linha.atualizado_por %} por {{ linha.atualizado_por }}{% endif %}</dd>
+        {% if linha.enviado_em %}<dt>Enviada para revisão</dt><dd>{{ linha.enviado_em | data_br(true) }}{% if linha.enviado_por %} por {{ linha.enviado_por }}{% endif %}</dd>{% endif %}
+        {% if linha.publicado_em %}<dt>Publicada</dt><dd>{{ linha.publicado_em | data_br(true) }}{% if linha.publicado_por %} por {{ linha.publicado_por }}{% endif %}</dd>{% endif %}
+        <dt>Fonte</dt><dd>{{ linha.fonte or 'não informada' }}</dd>
+        <dt>Nota</dt><dd>{{ linha.nota or '-' }}</dd>
+        {% if linha.nota_revisao %}<dt>Nota da revisão</dt><dd>{{ linha.nota_revisao }}</dd>{% endif %}
+      </dl>
+    </section>
+    <section class="card" aria-labelledby="t-itens">
+      <h2 id="t-itens">O que tem</h2>
+      <ul class="checks">
+        {% for k, nome in TIPOS.items() %}{% if contagem.get(k) %}<li><span>{{ nome }}</span><span class="num">{{ contagem[k] }}</span></li>{% endif %}{% endfor %}
+      </ul>
+    </section>
+    <div class="row">
+      <a class="btn btn-secondary" href="{{ url_for('interior_equipe.predio', chave=loc.chave) }}#andar-{{ linha.andar }}">{{ icone('arrow-left') }}Voltar ao prédio</a>
+      {% if linha.situacao in ('rascunho', 'em_revisao') %}<a class="btn btn-primary" href="{{ url_for('interior_equipe.editor', chave=loc.chave, andar=linha.andar) }}">{{ icone('pencil') }}Abrir no editor</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

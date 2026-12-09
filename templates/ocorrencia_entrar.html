@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block titulo %}Confirmar e-mail para reportar{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em"><a href="{{ url_for('ocorrencias.inicio') }}">Ocorrências</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Confirmar e-mail</span></nav>
+<section class="page-head page-head-compacta">
+  <h1>Confirme o seu e-mail da UFAC</h1>
+  <p class="muted">Mandamos um link de uso único. Vale {{ LINK_MIN }} minutos. Sem senha.</p>
+</section>
+{% if enviado %}
+<div class="notice notice-ok" role="status">{{ icone('mail') }}<p>Pronto: se <strong>{{ enviado }}</strong> for da UFAC, o link chega em instantes. Abra no mesmo aparelho.</p></div>
+{% endif %}
+{% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+<form method="post" class="stack form-campo" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="proximo" value="{{ proximo }}">
+  <div class="field">
+    <label for="email">E-mail da UFAC</label>
+    <input id="email" name="email" type="email" class="input input-lg" autocomplete="email" inputmode="email" required placeholder="nome@sou.ufac.br"{% if erro %} aria-invalid="true"{% endif %}>
+    <span class="hint">Usamos o e-mail só para avisar sobre as suas ocorrências.</span>
+  </div>
+  <div class="acao-fixa"><button class="btn btn-primary btn-lg" type="submit">{{ icone('send') }}Enviar o link</button></div>
+</form>
+{% if modo_demo %}
+<form method="post" action="{{ url_for('ocorrencias.demo_estudante') }}" class="mt-16">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="proximo" value="{{ proximo }}">
+  <button class="btn btn-secondary" type="submit">Demonstração: entrar como Estudante</button>
+</form>
+{% endif %}
+<p class="small muted mt-16">Problema de segurança? Você pode <a href="{{ url_for('ocorrencias.nova', categoria='furto_roubo') }}">reportar sem identificação</a>.</p>
+{% endblock %}

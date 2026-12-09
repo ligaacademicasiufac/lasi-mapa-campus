@@ -1,0 +1,42 @@
+{# Pacote A (Mapa): salas primeiro na página do prédio, por andar, com filtros e os links da vista 3D, da planta e das histórias.
+   Usa as variáveis da página do prédio (publico.local): l, salas, andares. #}
+<section class="card salas-bloco mt-16" id="salas" aria-labelledby="t-salas-bloco" data-salas-bloco>
+  {# passada de interface (06/12/2026): "Ver em 3D", a planta e as histórias foram para as ações do topo da página #}
+  <div class="salas-bloco-topo">
+    <h2 id="t-salas-bloco">{{ icone('door-open') }}Salas <span class="count small muted">{{ salas | length }}</span></h2>
+  </div>
+  {% if salas %}
+  {% set tipos_aqui = salas | map(attribute='tipo') | unique | list %}
+  <div class="salas-filtro so-js" role="group" aria-label="Filtrar salas" hidden>
+    {% if andares | length > 1 %}
+    <button type="button" class="chip" aria-pressed="true" data-filtro-andar="">Todos</button>
+    {% for andar, lista in andares %}<button type="button" class="chip" aria-pressed="false" data-filtro-andar="{{ 'nd' if andar is none else andar }}">{{ andar_nome(andar) }} <span class="count">{{ lista | length }}</span></button>{% endfor %}
+    {% endif %}
+    {% if tipos_aqui | length > 1 %}
+    {% for t in tipos_aqui %}<button type="button" class="chip" aria-pressed="false" data-filtro-tipo="{{ t }}">{{ TIPOS.get(t, {}).get('nome', t) }}</button>{% endfor %}
+    {% endif %}
+    {% if salas | length > 6 %}<label class="sr-only" for="filtro-sala">Procurar sala neste prédio</label>
+    <input id="filtro-sala" class="input" type="search" placeholder="Número, nome ou curso" data-filtro-texto>{% endif %}
+  </div>
+  {% for andar, lista in andares %}
+  <div class="salas-andar" data-andar="{{ 'nd' if andar is none else andar }}">
+    <h3>{{ andar_nome(andar) }} <span class="count">{{ lista | length }}</span></h3>
+    <ul class="salas-grade">
+      {% for s in lista %}
+      <li class="sala-cartao" data-tipo="{{ s.tipo }}" data-texto="{{ (s.titulo ~ ' ' ~ (s.codigo or '') ~ ' ' ~ (s.cursos | join(' '))) | lower }}">
+        <a href="{{ url_for('publico.sala', chave=s.chave) }}">
+          <span class="sala-num">{{ s.codigo or s.numero or '·' }}</span>
+          <span class="sala-nome">{{ s.nome }}</span>
+          <span class="sala-meta"><span>{{ TIPOS.get(s.tipo, {}).get('nome', '') }}</span>{% if s.capacidade %}<span>{{ s.capacidade }} lugares</span>{% endif %}{% if s.cursos and s.origem == 'nurca' %}<span>{{ s.cursos | join(', ') }}</span>{% endif %}</span>
+          {% if not s.local_confirmado %}<span class="badge badge-warn">Ligação a conferir</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  <p class="salas-vazio" data-filtro-vazio hidden>{{ icone('search-x') }}Nenhuma sala com esse filtro.</p>
+  {% else %}
+  <div class="salas-vazio">{{ icone('door-open') }}<span>Nenhuma sala ligada a este prédio ainda. A equipe liga as salas no levantamento em campo.</span></div>
+  {% endif %}
+</section>

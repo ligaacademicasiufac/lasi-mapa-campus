@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block titulo %}Salas agora{% endblock %}
+{% block conteudo %}
+{# rodada 5 (08/12/2026, agente Descoberta, BRIEF_SIMPLES A.2 e A.3): números em cartões, cada bloco com as salas num
+   "Ver as salas", os 10 primeiros blocos e "Mostrar todos (N)" (?todas=1, sem JavaScript); a explicação da fonte foi
+   para o "Saiba mais". #}
+{% set todas = request.args.get('todas') == '1' %}
+<section class="page-head page-head-compacta" id="tour-agora">
+  <h1>Salas agora</h1>
+  <p class="lead">{{ info.dia }}, {{ info.hora }}, pelo plano do semestre.</p>
+</section>
+
+{% if info.situacao == 'sem_dados' %}
+<div class="empty">{{ icone('calendar') }}<h2 class="empty-titulo">Ainda não há distribuição de salas</h2><p class="small">A equipe precisa rodar a coleta dos dados da UFAC.</p>
+  <a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">Ver os lugares</a></div>
+{% elif info.situacao == 'fora_periodo' %}
+<div class="empty">{{ icone('calendar') }}<h2 class="empty-titulo">Fora do período letivo</h2>
+  <p class="small">O período {{ info.periodo }} vai de {{ info.periodo_inicio | data_br }} a {{ info.periodo_fim | data_br }}.</p>
+  <a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">Ver os lugares</a></div>
+{% elif info.situacao in ('fora', 'intervalo') %}
+<div class="empty">{{ icone('clock') }}<h2 class="empty-titulo">{% if info.situacao == 'intervalo' %}Intervalo entre turnos{% else %}Fora do horário das aulas{% endif %}</h2>
+  <p class="small">Aulas de segunda a sexta, das 7h30 às 22h30, e no sábado.</p>
+  <a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">Ver os lugares</a></div>
+{% else %}
+<div class="kpis">
+  <div class="kpi"><span class="kpi-num">{{ info.em_uso }}</span><span class="kpi-label">com turma ({{ info.turno }})</span></div>
+  <div class="kpi"><span class="kpi-num">{{ info.livres }}</span><span class="kpi-label">livres no plano</span></div>
+</div>
+<div class="stack mt-24">
+  {% for b in (info.blocos if todas else info.blocos[:10]) %}
+  <section class="card card-tight" aria-labelledby="b-{{ loop.index }}">
+    <div class="row between">
+      <h2 id="b-{{ loop.index }}" class="agora-bloco">{% if b.local %}<a href="{{ url_for('publico.local', chave=b.local.chave) }}">{{ b.nome }}</a>{% else %}{{ b.nome }}{% endif %}</h2>
+      <span class="badge {{ 'badge-warn' if b.em_uso == b.salas | length else 'badge-info' }}">{{ icone('clock', 'i i-sm') }}{{ b.em_uso }} de {{ b.salas | length }} em uso</span>
+    </div>
+    <details class="agora-salas">
+      <summary>Ver as salas<span class="sr-only"> de {{ b.nome }}</span></summary>
+      {% if not b.local %}<p class="small texto-aviso">Bloco ainda sem prédio no mapa.</p>{% endif %}
+      <ul class="list-rows mt-8 lista-agora">
+        {% for x in b.salas %}
+        <li><a href="{{ url_for('publico.sala', chave=x.sala.chave) }}"><strong>{{ x.sala.nome }}</strong></a>
+          {% if x.em_uso %}<span class="badge badge-warn">{{ icone('clock', 'i i-sm') }}Em uso até {{ x.ate }}</span> <span class="small">{{ x.cursos | join(', ') }}</span>
+          {% else %}<span class="badge badge-ok">{{ icone('circle-check', 'i i-sm') }}Livre</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+  {% endfor %}
+</div>
+{% if not todas and info.blocos | length > 10 %}{{ m.mostrar_todas(info.blocos | length, 'Mostrar todos') }}{% endif %}
+{% endif %}
+
+<details class="como-funciona mt-24">
+  <summary>{{ icone('circle-help') }}<span>Saiba mais</span></summary>
+  <div class="como-funciona-corpo">
+    <p class="small">{% if info.origem == 'grade_csv' %}Pela grade de horários de {{ info.periodo }} importada pela equipe.
+    {% else %}Pela distribuição do NURCA de {{ info.periodo }}: a sala aparece em uso no turno inteiro em que um curso a ocupa.{% endif %}
+    É informativo; a alocação oficial é do NURCA e da PROGRAD.</p>
+    <p class="small">Piloto em tempo real: {% if pilotos %}{{ pilotos | length }} sala(s){% else %}Aguardando sensor e o relatório de impacto (RIPD){% endif %}.
+      <a href="{{ url_for('ocupacao.piloto_publico') }}">Como funciona o piloto</a></p>
+  </div>
+</details>
+{% endblock %}

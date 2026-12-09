@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% import 'interior_macros.html' as gm %}
+{% block titulo %}{{ nome_curto }} por dentro{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guia.css') }}">
+{% if externo %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endif %}{% endblock %}
+{% block js %}<link rel="stylesheet" href="{{ url_for('static', filename='css/salas.css') }}">{# rodada 5: plantas fáceis de ler #}
+{% if pp %}<script src="{{ url_for('static', filename='js/planta.js') }}" defer></script>{% endif %}
+{% if externo %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}" defer></script>{% endif %}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('publico.local', chave=loc.chave) }}">{{ nome_curto }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">Por dentro</span>
+</nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ loc.nome }}</h1>
+  {% if pp %}
+  <div class="selos-linha">
+    {% if pp.sugerida %}<span class="badge badge-warn">{{ icone('info', 'i i-sm') }}Planta sugerida</span>{% endif %}
+    <span class="badge badge-outline">{{ icone('layers', 'i i-sm') }}{{ pp.andares | length }} andar{{ 'es' if pp.andares | length != 1 }}</span>
+  </div>
+  {# rodada 6 (agente Maquete, M4): Maquete 3D primeiro; esta página é a aba "Planta 2D" #}
+  <nav class="chips mt-8" aria-label="Vista do prédio">
+    <a class="chip" href="{{ url_for('maquete.pagina', chave=loc.chave) }}" id="tour-planta-maquete">{{ icone('box', 'i i-sm') }}Maquete 3D</a>
+    <span class="chip" aria-current="page">{{ icone('map', 'i i-sm') }}Planta 2D</span>
+  </nav>
+  <div class="row mt-8">
+    <a class="btn btn-primary" href="#rota" id="tour-planta-ir">{{ icone('route') }}Como chegar à sala</a>
+  </div>
+  {% else %}
+  <div class="row">
+    <a class="btn btn-secondary" href="{{ url_for('publico.rota', para='local:' ~ loc.chave) }}">{{ icone('route') }}Como chegar ao prédio</a>
+  </div>
+  {% endif %}
+</section>
+
+{% if not pp %}
+<section class="card guia-vazio" aria-labelledby="t-vazio">
+  {{ icone('map') }}
+  <h2 id="t-vazio">Planta ainda não levantada</h2>
+  <p>A equipe do mapa desenha a planta de cada andar no levantamento em campo: salas, corredores, portas, escadas, rampas, elevadores e banheiros. Depois da revisão, ela aparece aqui com o caminho até cada sala.</p>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('publico.local', chave=loc.chave) }}">{{ icone('door-open') }}Salas do prédio</a>
+  </div>
+  <p class="small muted">Você é da equipe? Desenhe em Equipe, Plantas.</p>
+</section>
+{% else %}
+{{ simbolos }}
+{% if ancora %}
+<div class="guia-faixa" role="status">{{ icone('map-pin') }}
+  <div><h2>Você está aqui</h2><p>{{ nome_andar(ancora.andar) }}, perto do QR code {{ ancora.codigo }}. O ponto verde na planta.</p></div>
+</div>
+{% endif %}
+
+<div class="stack mt-16 guia-planta-larga">
+    {% if pp.andares | length > 1 %}
+    <nav class="guia-andares chips" aria-label="Andares" data-guia-abas id="tour-planta-andares">
+      {% for a in pp.andares %}
+      <a class="chip{% if a == andar_ativo %} is-active{% endif %}" href="{{ links_andar[a] }}" data-andar="{{ a }}"{% if a == andar_ativo %} aria-current="true"{% endif %}>{{ nome_andar(a) }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <div id="planta">
+    {% for a, svg, svg_em_pe in svgs %}
+    <section class="guia-andar" id="andar-{{ a }}" data-andar="{{ a }}" aria-labelledby="t-andar-{{ a }}">
+      <h2 id="t-andar-{{ a }}"{% if pp.andares | length > 1 %} class="sr-only"{% endif %}>{{ nome_andar(a) }}</h2>
+      <div class="guia-planta-caixa{% if svg_em_pe %} tem-em-pe{% endif %}{% if rota or ancora %} tem-rota{% endif %}"{% if loop.first %} id="tour-planta"{% endif %}>{{ svg }}{% if svg_em_pe %}{{ svg_em_pe }}{% endif %}</div>
+      {{ gm.legenda(rota=rota, aqui=ancora, usos=usos_legenda) }}
+      <details class="mt-8">
+        <summary>Salas do {{ nome_andar(a) | lower }} em texto</summary>
+        {% if salas_por_andar[a] %}
+        <ul class="list-rows mt-8">
+          {% for d in salas_por_andar[a] %}
+          <li><a href="?para={{ d.valor }}&amp;de={{ de }}{% if sem_escadas %}&amp;sem_escadas=1{% endif %}#rota">{{ d.nome }}</a>
+            {% if d.sala %} · <a class="small" href="{{ url_for('publico.sala', chave=d.sala) }}">página da sala</a>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="small mt-8">Nenhuma sala com nome neste andar.</p>{% endif %}
+      </details>
+    </section>
+    {% endfor %}
+    </div>
+</div>
+
+<div class="duas-colunas mt-16">
+  <div class="stack">
+    <section class="card" id="rota" aria-labelledby="t-rota">
+      <h2 id="t-rota">{{ icone('route') }} Como chegar à sala</h2>
+      <form method="get" action="{{ url_for('interior.ver', chave=loc.chave) }}#rota" class="guia-rota-form">
+        {% if ancora %}<input type="hidden" name="aqui" value="{{ ancora.codigo }}">{% endif %}
+        <div class="field">
+          <label for="guia-para">Para onde?</label>
+          <select id="guia-para" name="para" class="select" required>
+            <option value="">Escolha</option>
+            {% if tem_banheiro %}<option value="banheiro"{% if para == 'banheiro' %} selected{% endif %}>Banheiro mais perto</option>{% endif %}
+            {% if tem_banheiro_acessivel %}<option value="banheiro_acessivel"{% if para == 'banheiro_acessivel' %} selected{% endif %}>Banheiro acessível mais perto</option>{% endif %}
+            {% for a in pp.andares %}
+            {% if salas_por_andar[a] %}
+            <optgroup label="{{ nome_andar(a) }}">
+              {% for d in salas_por_andar[a] %}<option value="{{ d.valor }}"{% if para == d.valor %} selected{% endif %}>{{ d.nome }}</option>{% endfor %}
+            </optgroup>
+            {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="guia-de">De onde?</label>
+          <select id="guia-de" name="de" class="select">
+            {% if ancora %}<option value="qr:{{ ancora.codigo }}"{% if de == 'qr:' ~ ancora.codigo %} selected{% endif %}>Você está aqui (QR {{ ancora.codigo }})</option>{% endif %}
+            {% for e in entradas %}<option value="{{ e.valor }}"{% if de == e.valor %} selected{% endif %}>{{ e.nome }} ({{ nome_andar(e.andar) | lower }}){% if e.acessivel is sameas false %}, com degrau{% elif e.acessivel %}, sem degrau{% endif %}</option>{% endfor %}
+          </select>
+        </div>
+        <label class="check"><input type="checkbox" name="sem_escadas" value="1"{% if sem_escadas %} checked{% endif %}> <span>Sem escadas</span></label>
+        <div><button class="btn btn-primary btn-lg" type="submit">{{ icone('route') }}Mostrar caminho</button></div>
+      </form>
+    </section>
+
+    {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+
+    {% if rota %}
+    {% set p0 = rota.passos[0] %}
+    <section class="stack" aria-labelledby="t-passos">
+      <h2 id="t-passos" class="sr-only">Passo a passo</h2>
+      <div class="guia-cartao" id="guia-cartao" data-total="{{ rota.passos | length }}" data-metros="{{ rota.metros }}">
+        {{ gm.seta(p0.seta, 'guia-seta', id='guia-cartao-seta') }}
+        <div class="guia-cartao-texto" aria-live="polite">
+          <span class="guia-cartao-metros" id="guia-cartao-metros">{% if p0.metros %}{{ p0.metros }} m{% endif %}</span>
+          <span class="guia-cartao-instrucao" id="guia-cartao-instrucao">{{ p0.texto }}</span>
+          <span class="guia-cartao-detalhe" id="guia-cartao-detalhe">{{ p0.detalhe }}</span>
+          <span class="guia-cartao-contador" id="guia-cartao-contador">Passo 1 de {{ rota.passos | length }} · {{ rota.metros }} m no total</span>
+        </div>
+        <div class="guia-cartao-botoes so-js" hidden>
+          <button type="button" class="btn" id="guia-anterior">{{ icone('arrow-left') }}Voltar</button>
+          <button type="button" class="btn" id="guia-proximo">Próximo{{ icone('chevron-right') }}</button>
+        </div>
+      </div>
+      <div class="row">
+        <a class="btn btn-primary" href="{{ dados_js.ar }}">{{ icone('navigation') }}Seguir com a câmera</a>
+        {% if rota.sem_escadas %}<span class="badge badge-ok">Sem escadas</span>{% endif %}
+      </div>
+      {{ gm.lista_passos(rota.passos) }}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% if campus %}
+    {# rodada 5: onde o prédio fica no campus (o bloco em amarelo), o mesmo desenho do /ir #}
+    <figure class="ir-vista" aria-labelledby="t-onde">
+      <figcaption class="ir-vista-titulo" id="t-onde">{{ icone('map') }}Onde fica no campus</figcaption>
+      <div class="guia-planta-caixa sem-visor guia-campus">{{ campus }}</div>
+    </figure>
+    {% endif %}
+    {% if externo %}
+    <section class="card" aria-labelledby="t-fora">
+      <h2 id="t-fora">{{ icone('map') }} Até a {{ externo.entrada.nome | lower }}</h2>
+      <p class="small muted">De {{ externo.nome_de }}: {{ externo.externo.distancia_m }} m a pé até o prédio, mais {{ externo.interno.metros }} m dentro. Cerca de {{ externo.minutos }} min.</p>
+      <ol class="passos-rota">
+        {% for p in externo.externo.passos %}<li><span>{{ p.texto }}</span>{% if p.distancia_m %}<span class="small muted nowrap">{{ p.distancia_m }} m</span>{% endif %}</li>{% endfor %}
+      </ol>
+      <div class="mapbox mt-16">
+        <div class="mapa mapa-rota" data-mapa="rota" data-api="{{ url_for('publico.api_mapa') }}" data-tiles="{{ tiles }}" data-destaque="{{ loc.chave }}"
+             role="region" aria-label="Mapa com o caminho até o prédio (os passos estão em texto acima)"></div>
+      </div>
+      <script type="application/json" id="dados-rota">{{ dados_rota_externa | tojson }}</script>
+    </section>
+    {% endif %}
+
+    {# rodada 5: as ações secundárias juntas em "Mais opções" (BRIEF_SIMPLES A.1) #}
+    <details class="card card-soft"{% if de_fora %} open{% endif %}>
+      <summary>{{ icone('route') }} Mais opções</summary>
+      <div class="row mt-8">
+        <a class="btn btn-secondary" href="{{ url_for('publico.rota', para='local:' ~ loc.chave) }}">{{ icone('route') }}Como chegar ao prédio</a>
+        <a class="btn btn-secondary" href="{{ url_for('ar.guia', para='local:' ~ loc.chave) }}">{{ icone('navigation') }}Guia com câmera</a>
+      </div>
+      <h3 class="mt-16">Vindo de fora do prédio?</h3>
+      <form method="get" action="{{ url_for('interior.ver', chave=loc.chave) }}#rota" class="guia-rota-form mt-8">
+        <input type="hidden" name="para" value="{{ para }}">
+        {% if sem_escadas %}<input type="hidden" name="sem_escadas" value="1">{% endif %}
+        <div class="field">
+          <label for="guia-de-fora">Saindo de</label>
+          <select id="guia-de-fora" name="de_fora" class="select">
+            <option value="">Escolha</option>
+            {% if paradas %}<optgroup label="Paradas de ônibus">{% for p in paradas %}<option value="{{ p.valor }}"{% if de_fora == p.valor %} selected{% endif %}>{{ p.nome }}</option>{% endfor %}</optgroup>{% endif %}
+            <optgroup label="Prédios">{% for l in locais %}{% if l.chave != loc.chave %}<option value="local:{{ l.chave }}"{% if de_fora == 'local:' ~ l.chave %} selected{% endif %}>{{ l.nome }}</option>{% endif %}{% endfor %}</optgroup>
+          </select>
+        </div>
+        <div><button class="btn btn-secondary" type="submit"{% if not para %} disabled{% endif %}>{{ icone('route') }}Rota completa</button>
+          {% if not para %}<span class="small muted">Escolha antes a sala, acima.</span>{% endif %}</div>
+      </form>
+    </details>
+
+    <details class="card card-soft">
+      <summary>{{ icone('shield-check') }} Acessibilidade e serviços</summary>
+      <ul class="checks mt-8">
+        {% for a, c in recursos %}
+        <li><span>{{ nome_andar(a) }}</span><span class="small">
+          {% if c.entrada %}{{ c.entrada }} entrada{{ 's' if c.entrada > 1 }}{% if c.entrada_acessivel %} ({{ c.entrada_acessivel }} sem degrau){% endif %} · {% endif %}
+          {% if c.rampa %}{{ c.rampa }} rampa{{ 's' if c.rampa > 1 }} · {% endif %}
+          {% if c.elevador %}{{ c.elevador }} elevador{{ 'es' if c.elevador > 1 }} · {% endif %}
+          {% if c.escada %}{{ c.escada }} escada{{ 's' if c.escada > 1 }} · {% endif %}
+          {{ c.banheiro }} banheiro{{ 's' if c.banheiro != 1 }}{% if c.banheiro_acessivel %} ({{ c.banheiro_acessivel }} acessível){% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="tiny muted mt-8">Só o que a equipe desenhou na planta. Item sem marcação de acessível ainda não foi conferido.</p>
+    </details>
+
+    {% set fontes = [] %}{% for a in pp.andares %}{% if pp.plantas[a].fonte and pp.plantas[a].fonte not in fontes %}{% set _ = fontes.append(pp.plantas[a].fonte) %}{% endif %}{% endfor %}
+    <details class="card card-soft">
+      <summary>{{ icone('info') }} Sobre esta planta</summary>
+      <p class="small muted mt-8">{% if pp.sugerida %}Sugestão do app para a demonstração. A equipe confere no levantamento em campo.{% else %}Planta desenhada pela equipe do projeto no levantamento em campo.{% endif %}{% for a in pp.andares %}{% set pl = pp.plantas[a] %} {{ nome_andar(a) }}: versão {{ pl.versao }} publicada em {{ pl.publicado_em | data_br }}{{ ';' if not loop.last else '.' }}{% endfor %}
+        {% if fontes %}Fonte: {{ fontes | join('; ') }}.{% endif %}
+        Contorno do prédio: OpenStreetMap (ODbL). Viu algo diferente? Use o <a href="{{ url_for('publico.local', chave=loc.chave) }}#informar-erro">Informar erro</a> da página do prédio.</p>
+    </details>
+  </div>
+</div>
+{{ gm.modelos_setas() }}
+<script type="application/json" id="guia-dados">{{ dados_js | tojson }}</script>
+{% endif %}
+{% endblock %}

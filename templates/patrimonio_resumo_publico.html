@@ -1,0 +1,10 @@
+{# Pacote C (Acervo): resumo de recursos que a equipe escolheu mostrar na página pública da sala (ex.: "Projetor: sim").
+   Incluído com uma linha em publico/sala.html. Nenhum dado de bem vai ao público: só o nome escolhido e "sim". #}
+{% set _rp = resumo_patrimonio_publico(s.chave) if (s is defined and s) else none %}
+{% if _rp %}
+<section class="card" aria-labelledby="t-recursos-patrimonio">
+  <h2 id="t-recursos-patrimonio">{{ icone('package') }} Na sala, pelo patrimônio</h2>
+  <ul class="checks">{% for r in _rp.rotulos %}<li><span>{{ r }}</span><span class="estado is-sim">{{ icone('circle-check', 'i i-sm') }}Sim</span></li>{% endfor %}</ul>
+  <p class="tiny muted mt-8">{% if _rp.conferido_em %}Inventário conferido na sala em {{ _rp.conferido_em | data_br }}.{% elif _rp.importado_em %}Segundo o cadastro de patrimônio da Ufac, importado em {{ _rp.importado_em | data_br }}.{% else %}Segundo o cadastro de patrimônio.{% endif %}</p>
+</section>
+{% endif %}

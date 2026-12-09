@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{# Rodada 6 (08/12/2026, agente Maquete): a maquete 3D do prédio. Sem JavaScript ou sem WebGL: a lista de salas por
+   andar e as plantas em SVG da rodada 5; ?sala=<andar>:<id> abre o cartão da sala também sem JavaScript. #}
+{% block titulo %}Maquete 3D · {{ nome_curto }}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/salas.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/maquete.css') }}">{% endblock %}
+{% block js %}{% if pp %}<script type="module" src="{{ url_for('static', filename='js/maquete.js') }}"></script>{% endif %}{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('publico.lugares') }}">Lugares</a> {{ icone('chevron-right', 'i i-sm') }}
+  <a href="{{ url_for('publico.local', chave=loc.chave) }}">{{ nome_curto }}</a> {{ icone('chevron-right', 'i i-sm') }}
+  <span aria-current="page">Maquete 3D</span>
+</nav>
+<section class="page-head page-head-compacta">
+  <h1 class="title-long">{{ loc.nome }}</h1>
+  {% if pp %}
+  <div class="selos-linha">
+    <span class="badge badge-info">{{ icone('box', 'i i-sm') }}Maquete 3D</span>
+    {% if pp.sugerida %}<span class="badge badge-warn">{{ icone('info', 'i i-sm') }}Planta sugerida</span>{% endif %}
+    <span class="badge badge-outline">{{ icone('layers', 'i i-sm') }}{{ pp.andares | length }} andar{{ 'es' if pp.andares | length != 1 }}</span>
+  </div>
+  {% endif %}
+</section>
+{% if not pp %}
+<section class="card guia-vazio" aria-labelledby="mq-t-vazio">
+  {{ icone('map') }}
+  <h2 id="mq-t-vazio">Planta ainda não levantada</h2>
+  <p>A maquete aparece quando a equipe publicar a planta dos andares.</p>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('publico.local', chave=loc.chave) }}">{{ icone('building-2') }}Ver o prédio</a>
+  </div>
+</section>
+{% else %}
+<svg class="mq-sprite" aria-hidden="true" focusable="false">{% for nome, corpo in sprite %}<symbol id="mq-i-{{ nome }}" viewBox="0 0 24 24">{{ corpo | safe }}</symbol>{% endfor %}</svg>
+<div class="mq{% if rota %} mq-com-rota{% endif %}" id="maquete" data-api="{{ api }}" data-predio="{{ loc.chave }}"{% if andar_ativo is not none %} data-andar="{{ andar_ativo }}"{% endif %}{% if escolhida %} data-sala="{{ escolhida.andar.andar }}:{{ escolhida.sala.id }}"{% endif %}>
+  <section class="mq-modelo" id="tour-maquete" aria-labelledby="mq-t-modelo">
+    <h2 id="mq-t-modelo" class="sr-only">Maquete do prédio</h2>
+    <div class="mq-barra" id="tour-maquete-andares">
+      <div class="chips mq-andares" role="group" aria-label="Andar mostrado">
+        <button type="button" class="chip" data-andar="todos" aria-pressed="true">{{ icone('layers', 'i i-sm') }}Todos</button>
+        {% for d in m.andares %}<button type="button" class="chip" data-andar="{{ d.andar }}" aria-pressed="false">{{ d.nome }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" class="chip mq-teto" id="mq-teto" aria-pressed="true">{{ icone('eye-off', 'i i-sm') }}Tirar o teto</button>
+    </div>
+    <div class="mq-palco" id="mq-palco">
+      <canvas id="mq-canvas" class="mq-canvas" tabindex="0" role="img"
+              aria-label="Maquete 3D do {{ nome_curto }}. Setas giram, + e − aproximam, 0 centraliza. A lista de salas fica ao lado."></canvas>
+      <div class="mq-rotulos" id="mq-rotulos" aria-hidden="true"></div>
+      <div class="mq-zoom" id="tour-maquete-zoom" role="group" aria-label="Vista">
+        <button type="button" class="mq-redondo" id="mq-mais" aria-label="Aproximar" title="Aproximar">{{ icone('plus') }}</button>
+        <button type="button" class="mq-redondo" id="mq-menos" aria-label="Afastar" title="Afastar">{{ icone('minus') }}</button>
+        <button type="button" class="mq-redondo" id="mq-centro" aria-label="Centralizar" title="Centralizar">{{ icone('crosshair') }}</button>
+      </div>
+      <p class="mq-aviso" id="mq-aviso" role="status">{{ icone('box', 'i i-sm') }}<span>Maquete 3D precisa de JavaScript. A lista e a planta estão abaixo.</span></p>
+      <p class="mq-dica" id="mq-dica" hidden>Arraste para girar. Dois dedos ou botão direito movem. Roda ou pinça aproximam.</p>
+      {% if rota and not rota.erro %}{# celular: o passo atual e os botões por cima da maquete (a lista de passos fica abaixo) #}
+      <div class="mq-passo-barra" id="mq-passo-barra" role="group" aria-label="Passo do trajeto">
+        <button type="button" class="mq-redondo" data-passo-mudar="-1" aria-label="Passo anterior">{{ icone('chevron-left') }}</button>
+        <p id="mq-passo-barra-t">{{ rota.passos | length }} passos</p>
+        <button type="button" class="mq-redondo" data-passo-mudar="1" aria-label="Próximo passo">{{ icone('chevron-right') }}</button>
+      </div>
+      {% endif %}
+    </div>
+    <div class="chips mq-legenda" id="tour-maquete-legenda" role="group" aria-label="Mostrar só um uso">
+      {% for k in m.ordem_usos %}{% set u = usos[k] %}
+      <button type="button" class="chip mq-uso" data-uso="{{ k }}" aria-pressed="false"><span class="mq-amostra mq-cor-{{ k }}" aria-hidden="true"></span>{{ icone(u.icone, 'i i-sm') }}{{ u.rotulo }}</button>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if rota %}
+  {# M3: o trajeto na maquete (?para=<andar>:<id>&de=<entrada>&sem_escadas=1); os passos saem aqui também sem JavaScript #}
+  <section class="mq-rota" id="mq-rota" aria-labelledby="tour-maquete-trajeto">
+    <h2 id="tour-maquete-trajeto">{{ icone('route') }}{% if rota.erro %}Trajeto{% else %}Até {{ rota.nome }}{% endif %}</h2>
+    {% if rota.erro %}
+    <p class="mq-rota-erro" role="alert">{{ icone('info', 'i i-sm') }}<span>{{ rota.erro }}</span></p>
+    {% else %}
+    {% set meios = {'escada': 'Pela escada', 'elevador': 'Pelo elevador', 'rampa': 'Pela rampa'} %}
+    <ul class="mq-fatos">
+      <li>{{ icone('log-in', 'i i-sm') }}<span>{{ rota.partida }}</span></li>
+      <li>{{ icone('footprints', 'i i-sm') }}<span>{{ rota.metros }} m</span></li>
+      {% for meio in rota.meios %}<li>{{ icone('arrow-up-down', 'i i-sm') }}<span>{{ meios.get(meio, meio) }}</span></li>{% endfor %}
+    </ul>
+    <div class="mq-rota-nav" id="tour-maquete-rota" role="group" aria-label="Passos do trajeto">
+      <button type="button" class="btn btn-secondary btn-sm" id="mq-anterior">{{ icone('chevron-left', 'i i-sm') }}Anterior</button>
+      <p class="mq-passo-n" id="mq-passo-n" aria-live="polite">{{ rota.passos | length }} passos</p>
+      <button type="button" class="btn btn-primary btn-sm" id="mq-proximo">Próximo{{ icone('chevron-right', 'i i-sm') }}</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm mq-inteiro" id="mq-inteiro" aria-pressed="true">{{ icone('maximize-2', 'i i-sm') }}Ver trajeto inteiro</button>
+    <ol class="mq-passos" id="mq-passos" tabindex="0" aria-label="Passos do trajeto (setas trocam o passo)">
+      {% for p in rota.passos %}<li class="mq-passo" data-passo="{{ loop.index0 }}"><span class="mq-passo-seta" aria-hidden="true">{{ icone(p.icone, 'i') }}</span><span class="mq-passo-texto"><strong>{{ p.texto }}</strong>{% if p.detalhe or p.metros %}<small>{{ p.detalhe }}{% if p.detalhe and p.metros %} · {% endif %}{% if p.metros %}{{ p.metros }} m{% endif %}</small>{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    <form class="mq-de" method="get" action="{{ url_for('maquete.pagina', chave=loc.chave) }}">
+      <input type="hidden" name="para" value="{{ rota.para }}">
+      <label for="mq-de">{{ icone('log-in', 'i i-sm') }}Saindo de</label>
+      <select id="mq-de" name="de">
+        {% if rota.de not in entradas | map(attribute='valor') | list %}<option value="{{ rota.de }}" selected>{{ rota.partida or rota.de }}</option>{% endif %}
+        {% for e in entradas %}<option value="{{ e.valor }}"{% if e.valor == rota.de %} selected{% endif %}>{{ e.nome }}</option>{% endfor %}
+      </select>
+      <label class="mq-check"><input type="checkbox" id="mq-sem-escadas" name="sem_escadas" value="1"{% if sem_escadas %} checked{% endif %}>{{ icone('accessibility', 'i i-sm') }}Sem escadas</label>
+      <button type="submit" class="btn btn-secondary btn-sm">{{ icone('route', 'i i-sm') }}Mostrar trajeto</button>
+    </form>
+    <p class="mq-rota-links">{% if rota.ir %}<a href="{{ rota.ir }}">{{ icone('map-pin', 'i i-sm') }}Vindo de fora do prédio</a>{% endif %}
+      <a href="{{ url_for('maquete.pagina', chave=loc.chave) }}">{{ icone('x', 'i i-sm') }}Sair do trajeto</a></p>
+  </section>
+  {% endif %}
+
+  {% set s = escolhida.sala if escolhida else none %}
+  {% set u = usos[s.uso] if s else none %}
+  <aside class="mq-cartao" id="mq-cartao" aria-labelledby="mq-cartao-t" tabindex="-1"{% if not s %} hidden{% endif %}>
+    <div class="mq-cartao-topo">
+      <h2 id="mq-cartao-t" data-campo="nome">{{ s.nome if s else 'Sala' }}</h2>
+      <a class="mq-redondo mq-fechar" id="mq-fechar" href="{{ url_for('maquete.pagina', chave=loc.chave) }}" aria-label="Fechar o cartão">{{ icone('x') }}</a>
+    </div>
+    <ul class="mq-fatos">
+      <li><span class="mq-amostra{% if s %} mq-cor-{{ s.uso }}{% endif %}" data-campo="amostra" aria-hidden="true"></span><span data-campo="uso-icone">{{ icone(u.icone if u else 'square', 'i i-sm') }}</span><span data-campo="uso">{{ u.rotulo if u else '' }}</span></li>
+      <li>{{ icone('layers', 'i i-sm') }}<span data-campo="andar">{{ escolhida.andar.nome if s else '' }}</span></li>
+      <li>{{ icone('square', 'i i-sm') }}<span data-campo="area">{{ ('%.0f' % s.area_m2) if s else '' }} m²</span></li>
+      <li data-campo="agora-item"{% if not (escolhida and escolhida.agora) %} hidden{% endif %}>{{ icone('clock', 'i i-sm') }}<span data-campo="agora">{% if escolhida and escolhida.agora %}Turma agora até {{ escolhida.agora.ate }}{% endif %}</span></li>
+    </ul>
+    <div class="mq-acoes">
+      <a class="btn btn-primary" data-campo="ir" href="{{ s.rota if s and s.rota else '#' }}"{% if not (s and s.rota) %} hidden{% endif %}>{{ icone('route') }}Ir até aqui</a>
+      <a class="btn btn-secondary" data-campo="planta" href="{{ s.planta if s else '#' }}">{{ icone('map') }}Ver na planta</a>
+      <a class="btn btn-ghost" data-campo="pagina" href="{{ s.pagina if s and s.pagina else '#' }}"{% if not (s and s.pagina) %} hidden{% endif %}>{{ icone('door-open') }}Página da sala</a>
+    </div>
+  </aside>
+
+  <section class="mq-lista" id="tour-maquete-lista" aria-labelledby="mq-t-lista">
+    <h2 id="mq-t-lista">{{ icone('door-open') }}Salas por andar</h2>
+    {% for d in m.andares %}
+    <h3 class="mq-lista-andar" id="mq-lista-{{ d.andar }}">{{ icone('layers', 'i i-sm') }}{{ d.nome }} <span class="badge badge-outline">{{ d.salas | length }}</span></h3>
+    <ul class="mq-salas" aria-labelledby="mq-lista-{{ d.andar }}">
+      {% for x in d.salas %}<li><a class="mq-sala" href="{{ url_for('maquete.pagina', chave=loc.chave, sala='%d:%s' % (d.andar, x.id)) }}#mq-cartao" data-sala="{{ d.andar }}:{{ x.id }}" data-uso="{{ x.uso }}"><span class="mq-amostra mq-cor-{{ x.uso }}" aria-hidden="true"></span>{{ icone(usos[x.uso].icone, 'i i-sm') }}<span>{{ x.nome }}</span><span class="sr-only">, {{ usos[x.uso].rotulo }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+
+  <section class="mq-plantas" id="mq-plantas" aria-labelledby="mq-t-plantas">
+    <h2 id="mq-t-plantas">{{ icone('map') }}Planta de cada andar</h2>
+    {{ simbolos }}
+    {% for a, svg in plantas %}
+    <figure class="mq-planta">
+      <figcaption>{{ icone('layers', 'i i-sm') }}{{ m.andares[loop.index0].nome }}</figcaption>
+      {{ svg }}
+    </figure>
+    {% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

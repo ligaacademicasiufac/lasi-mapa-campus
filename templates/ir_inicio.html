@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{# Rodada 5 (agente Salas): "Para onde você vai?" — a busca de salas, blocos, cursos e banheiros que leva ao passo a passo. #}
+{% block titulo %}{% if q %}{{ q }} · {% endif %}Ir para uma sala{% endblock %}
+{% block js %}<link rel="stylesheet" href="{{ url_for('static', filename='css/salas.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="ir-topo" aria-labelledby="t-ir">
+  <h1 id="t-ir">Ir para uma sala</h1>
+  {% include 'ir_busca_form.html' %}
+  {% if atalhos or sem_escadas is defined %}
+  <ul class="ir-atalhos" aria-label="Atalhos">
+    {% for a in atalhos %}<li><a class="chip ir-chip" href="{{ a.url }}">{{ icone(a.icone) }}{{ a.rotulo }}</a></li>{% endfor %}
+    <li><a class="chip ir-chip{% if sem_escadas %} is-active{% endif %}" id="tour-ir-sem-escadas-busca"
+           href="{{ url_for('ir.inicio', q=q or None, de=de or None, sem_escadas=None if sem_escadas else '1') }}">{{ icone('accessibility') }}Sem escadas{% if sem_escadas %}<span class="sr-only"> (ligado)</span>{% endif %}</a></li>
+  </ul>
+  {% endif %}
+</section>
+
+{% if q %}
+<section class="ir-resultados" id="tour-ir-resultados" aria-labelledby="t-res">
+  <h2 id="t-res" class="ir-resultados-titulo" aria-live="polite">{% if total %}{{ total }} resultado{{ 's' if total != 1 }}{% else %}Nada encontrado{% endif %}</h2>
+  {% if resultados %}
+  <ol class="ir-lista" role="list">
+    {% for r in resultados %}
+    <li><a class="ir-item" href="{{ r.url }}">
+      {% if r.mini %}{{ r.mini }}{% else %}<span class="ir-item-icone">{{ icone(r.icone or 'map-pin') }}</span>{% endif %}
+      <span class="ir-item-texto"><strong>{{ r.titulo }}</strong><span>{{ r.linha }}</span>
+        {% if r.sugerida or r.local_sugerido %}<span class="badge badge-warn ir-selo">{{ icone('info', 'i i-sm') }}{{ 'Localização sugerida' if r.local_sugerido else 'Planta sugerida' }}</span>{% endif %}</span>
+      <span class="ir-item-ir" aria-hidden="true">{{ icone('chevron-right') }}</span>
+    </a></li>
+    {% endfor %}
+  </ol>
+  {% if total > resultados | length and not todas %}
+  <p class="mt-16"><a class="btn btn-secondary" href="{{ url_for('ir.inicio', q=q, de=de or None, sem_escadas='1' if sem_escadas else None, todas='1') }}">Mostrar todas ({{ total }})</a></p>
+  {% endif %}
+  {% else %}
+  <div class="card ir-vazio">
+    {% if 'banheir' in q | lower %}<p>{{ icone('bath') }} <a href="{{ url_for('mapa3d.banheiros') }}">Ver os banheiros cadastrados</a></p>{% endif %}
+    <p>Tente o número da sala ou o código do bloco, como <a href="{{ url_for('ir.inicio', q='A07') }}">A07</a>.</p>
+    <p><a class="btn btn-secondary" href="{{ url_for('publico.lugares') }}">{{ icone('building-2') }}Ver todos os lugares</a></p>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<section class="ir-como" aria-labelledby="t-como">
+  <h2 id="t-como" class="sr-only">Como funciona</h2>
+  <ol class="ir-como-passos" role="list">
+    <li>{{ icone('search') }}<span>Busque a sala</span></li>
+    <li>{{ icone('map-pin') }}<span>Diga de onde sai</span></li>
+    <li>{{ icone('footprints') }}<span>Siga os passos</span></li>
+  </ol>
+  <p class="ir-proximo"><a href="{{ url_for('publico.mapa') }}">{{ icone('map') }}Ver o mapa do campus</a></p>
+</section>
+{% endif %}
+{% endblock %}

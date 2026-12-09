@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import 'ocorrencia_macros.html' as oc with context %}
+{% block titulo %}Ocorrência recebida{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ocorrencias.css') }}">{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta">
+  <p class="badge badge-ok">{{ icone('circle-check', 'i i-sm') }}Recebida</p>
+  <h1>Obrigado. Protocolo {{ o.protocolo }}</h1>
+  <p class="muted">{{ c.nome }}. Prazo da equipe para olhar: {{ c.sla_horas }} h.</p>
+</section>
+{% if c.grupo == 'seguranca' %}{{ oc.emergencia(compacta=true, assedio=(o.categoria == 'assedio')) }}{% endif %}
+{% if acompanhar %}
+<div class="card stack oc-codigo" role="status">
+  <h2>{{ icone('key-round') }}Guarde este código</h2>
+  <p>Você enviou sem identificação. Para acompanhar, use o protocolo e o código abaixo. Ele não aparece de novo.</p>
+  <p class="oc-codigo-valor"><span>Protocolo <strong>{{ acompanhar.protocolo }}</strong></span><span>Código <strong>{{ acompanhar.codigo }}</strong></span></p>
+</div>
+{% endif %}
+<ol class="lp-etapas-lista oc-etapas mt-16" aria-label="O que acontece agora">
+  <li class="lp-etapa-feita">Recebida</li>
+  <li aria-current="step">A equipe olha e encaminha ao setor</li>
+  <li>Resolvida{% if relator and not o.anonima %}: você recebe um e-mail{% endif %}</li>
+</ol>
+<div class="row mt-16">
+  <a class="btn btn-primary" href="{{ url_for('ocorrencias.ver', protocolo=o.protocolo) }}">Ver a ocorrência</a>
+  <a class="btn btn-secondary" href="{{ url_for('ocorrencias.inicio') }}">Voltar às ocorrências</a>
+  <a class="btn btn-ghost" href="{{ url_for('vista.vista') }}">Mapa 3D</a>
+</div>
+{% endblock %}

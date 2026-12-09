@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{# Leitor do QR da porta (rodada 5, agente Descoberta). Com BarcodeDetector (Chrome do Android e outros), a câmera lê o QR
+   e abre a sala ou o prédio. Sem ele (iPhone, computador), a câmera do próprio celular lê o QR. O código impresso embaixo
+   do QR também serve, sem JavaScript. #}
+{% block titulo %}Ler o QR da porta{% endblock %}
+{% block js %}<script src="{{ url_for('static', filename='js/camera_qr.js') }}" defer></script>{% endblock %}
+{% block conteudo %}
+<nav class="migalhas" aria-label="Você está em">
+  <a href="{{ url_for('camera.inicio') }}">Câmera</a> {{ icone('chevron-right', 'i i-sm') }} <span aria-current="page">Ler o QR</span>
+</nav>
+<section class="cam cam-leitor" aria-labelledby="qr-titulo" data-leitor-qr>
+  <h1 id="qr-titulo">Ler o QR da porta</h1>
+  <p class="cam-linha">Abre a sala ou o prédio.</p>
+  {% if erro %}<div class="notice notice-danger" role="alert">{{ icone('circle-alert') }}<p>{{ erro }}</p></div>{% endif %}
+  <div class="cam-ler so-js" hidden id="tour-qr-ler">
+    <button type="button" class="btn btn-primary btn-lg" data-qr-ligar>{{ icone('camera') }}Abrir a câmera</button>
+    <div class="cam-video-caixa" data-qr-caixa hidden>
+      <video class="cam-video" data-qr-video playsinline muted aria-label="Imagem da câmera"></video>
+      <span class="cam-mira" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="btn btn-secondary" data-qr-parar hidden>{{ icone('circle-x') }}Parar a câmera</button>
+    <p class="small cam-sem-leitor" data-qr-sem hidden>{{ icone('smartphone') }}<span>Este navegador não lê QR. Use a câmera do celular.</span></p>
+  </div>
+  <p class="cam-status" role="status" aria-live="polite" data-qr-status></p>
+  <form class="cam-codigo card" method="get" action="{{ url_for('camera.leitor') }}" id="tour-qr-codigo">
+    <label class="label" for="qr-codigo">Ou digite o código do QR</label>
+    <div class="busca-linha">
+      <input id="qr-codigo" name="codigo" class="input" value="{{ codigo }}" placeholder="Q0001" autocomplete="off" autocapitalize="characters"
+             inputmode="text" pattern="[Qq] ?[0-9]{4,6}" aria-describedby="qr-codigo-dica">
+      <button class="btn btn-primary" type="submit">Abrir</button>
+    </div>
+    <span class="hint" id="qr-codigo-dica">Exemplo: Q0001.</span>
+  </form>
+  <p class="cam-privacidade small">{{ icone('lock') }}<span>A imagem fica no celular. Nada é gravado nem enviado.</span></p>
+  <p class="small"><a href="{{ url_for('camera.guias') }}">{{ icone('sparkles', 'i i-sm') }}Lugares com guia 3D</a></p>
+</section>
+{% endblock %}

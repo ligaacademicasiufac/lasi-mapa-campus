@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block titulo %}Levantamento em campo{% endblock %}
+{% block corpo %}pagina-campo{% endblock %}
+{% block conteudo %}
+<section class="page-head page-head-compacta" id="tour-levantamento">
+  <p class="eyebrow">Levantamento em campo</p>
+  <h1>Visitar blocos e salas</h1>
+  <p class="lead">No local, bloco por bloco: o prédio, a acessibilidade e cada sala.</p>
+</section>
+{% if sem_predio %}
+<details class="notice notice-warn mb-16 dobra-aviso">
+  <summary>{{ icone('triangle-alert') }}<span><strong>{{ sem_predio | length }} blocos do NURCA sem prédio no mapa</strong>, a conferir no local</span></summary>
+  <p class="small mt-8">{{ sem_predio | map(attribute='nome') | join(', ') }}.</p>
+</details>
+{% endif %}
+<details class="como-funciona mb-16">
+  <summary>{{ icone('circle-help') }}<span>Como funciona</span></summary>
+  <div class="como-funciona-corpo"><p class="small">Abra no celular, no local. Para cada bloco: confirme o prédio do mapa, confira a acessibilidade
+    e passe sala por sala. Cada sala conferida ganha a data de hoje e entra nos indicadores K2, K3 e K4.</p></div>
+</details>
+<ul class="lista-campo">
+  {% for g in grupos %}
+  <li class="card card-tight">
+    <a class="campo-item" href="{{ url_for('levantamento.bloco', chave=g.chave) }}">
+      <span class="campo-nome"><strong>{{ g.nome }}</strong>
+        <span class="small muted d-block">{% if g.local %}{{ g.local.nome }}{% else %}sem prédio no mapa{% endif %}</span></span>
+      <span class="campo-marcas">
+        {% if g.ccet %}<span class="badge badge-info">CCET</span>{% endif %}
+        {% if g.local is none %}<span class="badge badge-danger">A conferir no local</span>
+        {% elif not g.confirmado %}<span class="badge badge-warn">Ligação a conferir</span>{% endif %}
+        <span class="badge {{ 'badge-ok' if g.salas and g.completas == g.salas | length else '' }}">{{ g.completas }} de {{ g.salas | length }} salas</span>
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
